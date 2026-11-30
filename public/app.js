@@ -72,11 +72,11 @@ async function recoverStaleSession() {
       setPoints(r.player.points);
       state._pingAckGen = -1; // collects gate until a ping under the new session acks this city
       if (V.on) voiceCleanup(); // voice was joined under the forgotten id; user taps once to rejoin
-      pushToast('The game server slept and forgot this session - you are back as ' + r.player.name + '. Points restart on this free demo host.', 'session-recover', true);
+      pushToast('The game server slept and forgot this session - you are back as ' + r.player.name + '. Points restart on this free demo host.', 'session-recover');
       return true;
     } catch {
       if (acc === state.account) { state.account = null; try { localStorage.removeItem(LS_KEY); } catch {} }
-      pushToast('The game server is unreachable right now - you can keep exploring, progress will not save.', 'session-recover', true);
+      pushToast('The game server is unreachable right now - you can keep exploring, progress will not save.', 'session-recover');
       return false;
     } finally { setTimeout(() => { sessionRecovery = null; }, 5000); }
   })();
