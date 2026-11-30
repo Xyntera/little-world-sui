@@ -1259,6 +1259,16 @@ async function main() {
           return res.end(buf);
         } catch { return send(res, 502, { error: 'sui proxy failed' }); }
       }
+      if (req.method === 'POST' && url.pathname === '/ely-rpc') { // same-origin proxy to the fixed Elysium RPC (browser CORS blocks direct calls); passport feature
+        try {
+          const chunks = []; let len = 0;
+          for await (const chunk of req) { chunks.push(chunk); len += chunk.length; if (len > 1048576) break; }
+          const upstream = await fetch(process.env.ELY_RPC_UPSTREAM || 'https://rpc.elysium.kinetiq.xyz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: Buffer.concat(chunks) }); // fixed upstream only, server holds no keys
+          const buf = Buffer.from(await upstream.arrayBuffer());
+          res.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type') || 'application/json' });
+          return res.end(buf);
+        } catch { return send(res, 502, { error: 'elysium proxy failed' }); }
+      }
       if (parts[0] === 'api') return await handleApi(req, res, url, parts);
       if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, url.pathname);
       return send(res, 405, { error: 'method not allowed' });
