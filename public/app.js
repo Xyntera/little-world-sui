@@ -47,8 +47,40 @@ async function api(path, opts) {
     headers: Object.assign({ 'Content-Type': 'application/json' },
       state.account && state.account.token ? { Authorization: 'Bearer ' + state.account.token } : {}),
   }, opts || {}));
-  if (!res.ok) { let m = 'api ' + res.status; try { const j = await res.clone().json(); if (j && j.error) m = j.error; } catch {} const e = new Error(m); e.status = res.status; throw e; }
+  if (!res.ok) {
+    let m = 'api ' + res.status; try { const j = await res.clone().json(); if (j && j.error) m = j.error; } catch {}
+    if (res.status === 404 && m === 'player not found' && path !== '/join' && state.account && state.account.playerId) {
+      // The free host's disk resets when it sleeps, so a saved session outlives its server-side
+      // player. Rejoin silently with the same name/look instead of showing the raw 404 text.
+      recoverStaleSession();
+      m = 'Session expired while the game server slept - reconnecting you now.';
+    }
+    const e = new Error(m); e.status = res.status; throw e;
+  }
   return res.json();
+}
+let sessionRecovery = null;
+async function recoverStaleSession() {
+  if (sessionRecovery) return sessionRecovery;
+  const acc = state.account;
+  sessionRecovery = (async () => {
+    try {
+      const r = await api('/join', { method: 'POST', body: JSON.stringify({ name: (acc && acc.name) || 'Guest', district: 'none', adult: true, look: (acc && acc.look) || {} }) });
+      if (acc !== state.account) return false; // account changed while rejoining; leave the newer one alone
+      state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: acc ? acc.district : -1, look: r.player.look };
+      saveAccount();
+      setPoints(r.player.points);
+      state._pingAckGen = -1; // collects gate until a ping under the new session acks this city
+      if (V.on) voiceCleanup(); // voice was joined under the forgotten id; user taps once to rejoin
+      pushToast('The game server slept and forgot this session - you are back as ' + r.player.name + '. Points restart on this free demo host.', 'session-recover', true);
+      return true;
+    } catch {
+      if (acc === state.account) { state.account = null; try { localStorage.removeItem(LS_KEY); } catch {} }
+      pushToast('The game server is unreachable right now - you can keep exploring, progress will not save.', 'session-recover', true);
+      return false;
+    } finally { setTimeout(() => { sessionRecovery = null; }, 5000); }
+  })();
+  return sessionRecovery;
 }
 async function boundedRead(path){
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);
