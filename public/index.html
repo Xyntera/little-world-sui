@@ -41,6 +41,7 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
       <button class="lk-pill lk-wallet-badge" id="wallet-badge" type="button" hidden></button>
       <button class="lk-pill" id="points-pill"><span id="points-num">0</span> <span class="lk-pill-dim">points</span></button>
       <span class="lk-pill lk-pill-static" title="People online right now"><span id="presence-num">1</span> <span class="lk-pill-dim">exploring together</span></span>
+      <span class="lk-pill lk-pill-static" id="drop-chip" hidden title="Daily drop: reach the spot today for bonus points"></span>
       <button class="lk-icon" id="btn-menu" title="Menu" aria-label="Open menu with more options" aria-haspopup="true" aria-expanded="false" aria-controls="mmenu" hidden>Menu</button>
       <div class="lk-hud-icons">
         <button class="lk-icon" id="btn-messages" hidden>Messages</button>
@@ -129,7 +130,7 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
     <h1 class="lk-h1">Who is winning the world?</h1>
     <p class="lk-sub">Every collected thing counts for you and for the city you are in.</p>
     <div class="lk-you"><span>🏆 <strong id="board-points">0</strong> points</span><span class="lk-pill-dim" id="board-you-note"></span></div>
-    <div class="lk-tabs"><button data-board="cities">Cities</button><button data-board="countries">Countries</button><button data-board="districts">Picked countries</button></div>
+    <div class="lk-tabs"><button data-board="players">Explorers</button><button data-board="cities">Cities</button><button data-board="countries">Countries</button><button data-board="districts">Picked countries</button></div>
     <ol class="lk-board" id="board-list"></ol>
     <p class="lk-note">Live board from this site's own backend.</p>
   </aside>

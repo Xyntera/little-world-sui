@@ -118,6 +118,7 @@ async function initPostgres(databaseUrl) {
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS pos jsonb not null default '{}'`);;
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS city text not null default 'kerala'`);
   await pool.query(`CREATE TABLE IF NOT EXISTS privy_links (privy_id text primary key, player_id text not null, email text not null default '', at timestamptz not null default now())`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS drop_claims (day text not null, player_id text not null, at timestamptz not null default now(), primary key (day, player_id))`);
   await pool.query(`CREATE TABLE IF NOT EXISTS city_stats (id text primary key, points bigint not null default 0)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS ludo_games (id text primary key, data jsonb not null, updated_at bigint not null)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS voice_reports (id serial primary key, reporter text not null, target text not null, room text not null, reason text not null, at bigint not null)`);
@@ -184,6 +185,11 @@ async function initPostgres(databaseUrl) {
         [p.id, p.token, p.name, p.district, p.points, p.look, p.auth, p.joinedAt, p.lastSeen, p.pos || {}, p.city || 'kerala']);
     },
     async setToken(id, hashed, expectedOld) { await pool.query('UPDATE players SET token=$2 WHERE id=$1 AND token=$3', [id, hashed, expectedOld]); },
+    async founderOrder() { const r = await pool.query('SELECT id FROM players ORDER BY joined_at, id LIMIT 1000'); return r.rows.map(x => x.id); },
+    async playerCount() { const r = await pool.query('SELECT count(*)::int AS n FROM players'); return r.rows[0].n; },
+    async claimDrop(day, pid) { const r = await pool.query('INSERT INTO drop_claims (day, player_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [day, pid]); return r.rowCount === 1; },
+    async dropClaimCount(day) { const r = await pool.query('SELECT count(*)::int AS n FROM drop_claims WHERE day=$1', [day]); return r.rows[0].n; },
+    async topPlayers(n) { const r = await pool.query('SELECT id,name,district,city,points,look,auth,pos,joined_at AS "joinedAt",last_seen AS "lastSeen" FROM players ORDER BY points DESC, joined_at LIMIT $1', [n]); return r.rows; },
     async getPrivyLink(privyId) { const r = await pool.query('SELECT privy_id, player_id, email FROM privy_links WHERE privy_id=$1', [privyId]); return r.rows[0] || null; },
     async putPrivyLink(privyId, playerId, email) { await pool.query('INSERT INTO privy_links (privy_id, player_id, email) VALUES ($1,$2,$3) ON CONFLICT (privy_id) DO UPDATE SET player_id=$2, email=$3', [privyId, playerId, email]); },
     async privyLinkOfPlayer(playerId) { const r = await pool.query('SELECT privy_id, email FROM privy_links WHERE player_id=$1 LIMIT 1', [playerId]); return r.rows[0] || null; },
@@ -304,6 +310,11 @@ function initJson(file) {
     async getPlayer(id) { return data.players[id] || null; },
     async putPlayer(p) { const old = data.players[p.id]; data.players[p.id] = old ? Object.assign({}, p, { points: old.points }) : p; save(); },
     async setToken(id, hashed, expectedOld) { const p = data.players[id]; if (p && p.token === expectedOld) { p.token = hashed; save(); } },
+    async founderOrder() { return Object.values(data.players).sort((x, y) => String(x.joinedAt).localeCompare(String(y.joinedAt)) || String(x.id).localeCompare(String(y.id))).slice(0, 1000).map(p => p.id); },
+    async playerCount() { return Object.keys(data.players).length; },
+    async claimDrop(day, pid) { data.drops = data.drops || {}; const d = (data.drops[day] = data.drops[day] || {}); if (d[pid]) return false; d[pid] = 1; save(); return true; },
+    async dropClaimCount(day) { return Object.keys(((data.drops || {})[day]) || {}).length; },
+    async topPlayers(n) { return Object.values(data.players).sort((x, y) => Number(y.points) - Number(x.points)).slice(0, n); },
     async getPrivyLink(privyId) { const l = (data.privy || {})[privyId]; return l ? { privy_id: privyId, player_id: l.player_id, email: l.email } : null; },
     async putPrivyLink(privyId, playerId, email) { data.privy = data.privy || {}; data.privy[privyId] = { player_id: playerId, email }; save(); },
     async privyLinkOfPlayer(playerId) { for (const [k, l] of Object.entries(data.privy || {})) if (l.player_id === playerId) return { privy_id: k, email: l.email }; return null; },
@@ -615,9 +626,27 @@ function cleanLook(raw, base) {
   return out;
 }
 function publicPlayer(p) {
-  return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, wallet: p.wallet || null, walletVerified: Boolean(p.walletVerified), joinedAt: p.joinedAt };
+  return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, wallet: p.wallet || null, walletVerified: Boolean(p.walletVerified), joinedAt: p.joinedAt, founder: (typeof founderCache !== 'undefined' && founderCache.map.get(p.id)) || null };
 }
 
+/* ---- Season 1: founder numbers, daily drop, public season board (Dec 2). Points only: no payouts, no on-chain spend. ---- */
+const state_transit_guard = b => Boolean(b && b.y > 3); // airborne/flight pings never claim
+const FOUNDER_CAP = 1000, DROP_REWARD = 100, DROP_RADIUS = 7;
+let founderCache = { at: 0, map: new Map() };
+async function founderMap() {
+  if (Date.now() - founderCache.at < 60e3 && founderCache.map.size) return founderCache.map;
+  try { const ids = await store.founderOrder(); const m = new Map(); ids.forEach((id, i) => m.set(id, i + 1)); founderCache = { at: Date.now(), map: m }; } catch { founderCache.at = Date.now(); }
+  return founderCache.map;
+}
+const utcDay = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
+function dropOfDay(day = utcDay()) { // deterministic from the date: same drop for everyone, no storage needed
+  const keys = CITIES.map(c => c[0]).filter(id => Array.isArray(SPOTS[id]) && SPOTS[id].length);
+  const h = crypto.createHash('sha256').update('vagro-drop:' + day).digest();
+  const city = keys[h.readUInt32BE(0) % keys.length], list = SPOTS[city], spot = list[h.readUInt32BE(4) % list.length];
+  const c = CITIES.find(x => x[0] === city);
+  const endsAt = Date.parse(day + 'T00:00:00Z') + 86400e3;
+  return { day, city, cityName: c ? c[1] : city, x: spot[0], z: spot[1], reward: DROP_REWARD, radius: DROP_RADIUS, endsAt };
+}
 /* ---- Privy email sign-in (Dec 2): link a verified email to an explorer, or recover it on another device.
    The App Secret (PRIVY_APP_SECRET) is only ever read here on the server, never sent to the browser. ---- */
 const PRIVY_APP_ID = process.env.PRIVY_APP_ID || 'cmx54i6kt01je0gjh5s3vz9zy';
@@ -1165,9 +1194,13 @@ async function handleApi(req, res, url, parts) {
         return send(res, 200, { exploringTogether: await presenceCount(), pvDenied: !!body?.pv, positionSuppressed: true });
       }
       if (body && CITIES.some(c => c[0] === body.city)) player.city = body.city;
+      let dropGot = 0;
       if (body && typeof body === 'object' && isFinite(+body.x) && isFinite(+body.z)) {
         const pcity = CITIES.some(c => c[0] === body.city) ? body.city : (player.city || 'kerala');
         if (trackPos(player.id, pcity, +body.x, +body.z, Date.now()) === 'too-fast') { rejects.ping++; return send(res, 200, { exploringTogether: await presenceCount() }); }
+        { const d = dropOfDay(); if (pcity === d.city && Math.hypot(+body.x - d.x, +body.z - d.z) <= d.radius && body.moving !== undefined && !state_transit_guard(body)) {
+            if (await store.claimDrop(d.day, player.id)) { await store.addPoints(player.id, d.reward); dropGot = d.reward; }
+        } }
         // parked-vehicle claim: one holder per vehicle per city, in memory (single dyno); stale claims expire
         let pv = typeof body.pv === 'string' && /^[a-z]{2,12}:[0-8]$/.test(body.pv) ? body.pv : null, pvDenied = false;
         if(pv && pv.split(':')[0] !== pcity){pv=null;pvDenied=true;} // Canonical 0..8 IDs only: client builds at most nine sequential shared bays. This does not prove a particular bay spawned.
@@ -1215,7 +1248,7 @@ async function handleApi(req, res, url, parts) {
       }
       citySeenAt.set(player.id, { city: player.city || 'kerala', t: Date.now() });
       await store.putPlayer(player);
-      return send(res, 200, { exploringTogether: await presenceCount(), pvDenied: !!(body && body.pv && player.pos && !player.pos.pv) });
+      return send(res, 200, { exploringTogether: await presenceCount(), pvDenied: !!(body && body.pv && player.pos && !player.pos.pv), dropClaimed: dropGot || undefined });
     }
     if (action === 'events') {
       const now = Date.now(), eid = parts[4] || '', sub = parts[5] || '';
@@ -1397,6 +1430,17 @@ async function handleApi(req, res, url, parts) {
     const now = Date.now();
     return send(res, 200, { city, stage: Events.STAGE_CITIES.includes(city), now: new Date(now).toISOString(), kinds: Events.KINDS, durable: store.showStore === true && !eventsDirty, events: Events.list(eventsDb, now, city, null, await eventPresence(now)) });
   }
+  if (req.method === 'GET' && url.pathname === '/api/season') { // public: names + points only
+    const fm = await founderMap(); const top = await store.topPlayers(10);
+    const d = dropOfDay();
+    return send(res, 200, {
+      season: 'Season 1', top: top.map((p, i) => ({ rank: i + 1, name: p.name, points: Number(p.points), founder: fm.get(p.id) || null })),
+      founders: { claimed: Math.min(FOUNDER_CAP, await store.playerCount()), cap: FOUNDER_CAP },
+      drop: { cityName: d.cityName, reward: d.reward, endsAt: d.endsAt, claimed: await store.dropClaimCount(d.day) },
+    });
+  }
+  if (req.method === 'GET' && url.pathname === '/api/drop') { const d = dropOfDay(); return send(res, 200, { drop: d, claimed: await store.dropClaimCount(d.day), now: Date.now() }); }
+  if (req.method === 'GET' && url.pathname === '/api/founder') { const n = (await founderMap()).get(String(url.searchParams.get('id') || '')) || null; return send(res, 200, { founder: n, cap: FOUNDER_CAP }); }
   if (url.pathname.startsWith('/api/privy/')) { /* Privy email sign-in: init (send code) / verify (link or recover) */
     if (!PRIVY_ON) return send(res, 503, { error: 'email sign-in is not configured' });
     const ip = clientIp(req);

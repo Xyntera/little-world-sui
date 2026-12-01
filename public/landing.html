@@ -103,6 +103,29 @@
     </div>
   </section>
 
+  <section class="wrap" id="season" style="padding:10px 20px 30px">
+    <h2 style="font-size:26px;margin-bottom:6px">Season 1 is live</h2>
+    <p style="color:var(--dim);margin-bottom:14px">Top explorers by points. Founders are the first 1000 explorers, each with a numbered founder badge. Points only, free to play.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+      <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px"><strong style="color:var(--gold)">Leaderboard</strong><ol id="season-top" style="margin:8px 0 0 22px;font-size:15px"></ol></div>
+      <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px"><strong style="color:var(--gold)">Founders</strong><p id="season-founders" style="margin-top:8px;font-size:15px"></p><strong style="color:var(--gold);display:block;margin-top:14px">Today's drop</strong><p id="season-drop" style="margin-top:6px;font-size:15px"></p></div>
+    </div>
+  </section>
+  <script>
+    (function () {
+      function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+      function load() {
+        fetch('/api/season').then(function (r) { return r.json(); }).then(function (d) {
+          document.getElementById('season-top').innerHTML = (d.top || []).map(function (p) { return '<li>' + esc(p.name) + (p.founder ? ' <span style="color:var(--gold)">#' + p.founder + '</span>' : '') + ' <span style="color:var(--dim)">' + p.points + '</span></li>'; }).join('') || '<li style="color:var(--dim)">No scores yet.</li>';
+          document.getElementById('season-founders').textContent = d.founders.claimed + ' of ' + d.founders.cap + ' founder badges claimed.';
+          var hrs = Math.max(0, Math.round((d.drop.endsAt - Date.now()) / 3600000));
+          document.getElementById('season-drop').textContent = d.drop.cityName + ', +' + d.drop.reward + ' points once per explorer. ' + d.drop.claimed + ' found it so far. Changes in about ' + hrs + 'h.';
+        }).catch(function () {});
+      }
+      load(); setInterval(load, 60000);
+    })();
+  </script>
+
   <script>
     (function () {
       var el = document.getElementById('online-now');

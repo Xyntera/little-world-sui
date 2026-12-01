@@ -1226,6 +1226,7 @@ async function ping() {
         : { x: +player.x.toFixed(1), z: +player.z.toFixed(1), dir: +player.dir.toFixed(2), moving: player.moving, city: state.city, veh: player.vkind || null, pv: player.pk&&!player.pk.localDrop ? player.pk.id : null, tab: TAB_ID, y: +(player.alt || 0).toFixed(1), bb: !worldSnapshotStale&&balls.length ? balls.filter(b => b.owner === 'me').map(b => [b.id, +b.x.toFixed(1), +b.z.toFixed(1), +b.vx.toFixed(1), +b.vz.toFixed(1)]) : undefined }), // 118v
     });
     if (g === state._cityGen && c === state.city) state._positionSuppressed = !!pr?.positionSuppressed;
+    if (pr && pr.dropClaimed) { pushToast('Daily drop found! +' + pr.dropClaimed + ' points', 'drop', true); resyncPoints(); dropRefresh(); }
     if (pr?.positionSuppressed && g === state._cityGen && c === state.city && V.on) {
       // Only silence this tab. A server leave would also eject the active driver tab.
       voiceCleanup();
@@ -2153,7 +2154,7 @@ function setMonsoon(on) {
 }
 
 /* ---------- leaderboard ---------- */
-let boardTab = 'cities', boardSeq=0;
+let boardTab = 'players', boardSeq=0;
 async function renderBoard() {
   const seq=++boardSeq,tab=boardTab;
   document.querySelectorAll('[data-board]').forEach(b=>b.classList.toggle('is-on',b.dataset.board===tab));
@@ -2163,7 +2164,10 @@ async function renderBoard() {
   if(seq!==boardSeq||tab!==boardTab||state.panel!=='board')return;
   if(!data){$('board-list').innerHTML='<li class="lk-sub">Scores are unavailable right now. This does not reset your points.</li>';const retry=document.createElement('button');retry.id='board-retry';retry.type='button';retry.className='lk-btn';retry.textContent='Retry scores';retry.onclick=renderBoard;const li=document.createElement('li');li.append(retry);$('board-list').append(li);return;}
   let rows = [];
-  if (boardTab === 'districts') {
+  if (boardTab === 'players') {
+    const myId = state.account ? state.account.playerId : null;
+    rows = (data.players || []).slice(0, 25).map(p => ({ name: p.name, sub: (p.founder ? 'Founder #' + p.founder : 'Explorer') + (p.city ? ' \u00b7 ' + p.city : ''), points: p.points, you: p.id === myId }));
+  } else if (boardTab === 'districts') {
     const ds = data.districts;
     const myId = state.account ? state.account.district : null; // Dec 1: country id directly
     rows = ds.map(d => ({ name: d.name, sub: (d.playing || 0) + ' picked', points: d.points, you: d.id === myId && d.points > 0 }));
@@ -2856,8 +2860,9 @@ async function renderTravel() {
 function renderPassport() {
   const got = state._passport || {}, ids = Object.keys(LANDMARK_NAMES);
   window.LW_SESSION_PASSPORT = got; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
+  if (state.account && state.account.playerId && state._founderFor !== state.account.playerId) { state._founderFor = state.account.playerId; fetch('/api/founder?id=' + encodeURIComponent(state.account.playerId)).then(r => r.json()).then(f => { state._founderNo = f && f.founder; if (state._founderNo && state.panel === 'passport') renderPassport(); }).catch(() => {}); }
   const tn = Object.keys(state._travFound || {}).length;
-  $('passport-count').textContent = Object.keys(got).length + ' of ' + ids.length + ' landmark stamps' + (tn ? ' · ' + tn + ' of ' + ids.length + ' little travelers met' : '') + '. These session stamps reset when you refresh or close the game; any stamps you mint on-chain below stay on Elysium.' + (Object.keys(got).length >= ids.length ? ' Passport complete!' : '');
+  $('passport-count').textContent = (state._founderNo ? 'Founder #' + state._founderNo + ' (first 1000 explorers). ' : '') + Object.keys(got).length + ' of ' + ids.length + ' landmark stamps' + (tn ? ' · ' + tn + ' of ' + ids.length + ' little travelers met' : '') + '. These session stamps reset when you refresh or close the game; any stamps you mint on-chain below stay on Elysium.' + (Object.keys(got).length >= ids.length ? ' Passport complete!' : '');
   const list = $('passport-list'); list.innerHTML = '';
   ids.map(id => ({ id, name: (CITY_DEFS[id] || {}).name || id, lm: LANDMARK_NAMES[id] })).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => {
     const li = document.createElement('li'), d = document.createElement('div');
@@ -3798,6 +3803,24 @@ async function acctSubmit(ev) {
   } catch (e) { st.textContent = e.message || 'Something went wrong. Try again.'; }
   finally { ACCT.busy = false; $('acct-go').disabled = false; }
 }
+/* ---- DAILY DROP: one spot per day for everyone, +points once per explorer per day (points only) ---- */
+let DROP = null, dropAt = 0;
+async function dropRefresh() {
+  try { const r = await fetch('/api/drop'); if (!r.ok) return; DROP = await r.json(); dropAt = Date.now(); } catch {}
+  dropChip();
+}
+function dropChip() {
+  const el = document.getElementById('drop-chip'); if (!el) return;
+  if (!DROP || !DROP.drop || !state.account || !state.account.playerId) { el.hidden = true; return; }
+  const d = DROP.drop; let txt = 'Daily drop: ' + d.cityName + ' +' + d.reward;
+  if (player && state.city === d.city && Number.isFinite(player.x)) {
+    const dx = d.x - player.x, dz = d.z - player.z, m = Math.round(Math.hypot(dx, dz));
+    const ang = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360, dir = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(ang / 45) % 8];
+    txt = 'Drop ' + m + 'm ' + dir + ' +' + d.reward;
+  }
+  el.textContent = txt; el.hidden = false;
+}
+setInterval(() => { if (state.account && state.account.playerId) { if (Date.now() - dropAt > 120000) dropRefresh(); else dropChip(); } }, 1500);
 let dmErr = false; const dmMsg = (t, err) => { $('dm-status').textContent = t; dmErr = !!err; };
 function dmSaveDraft() { if (DM.peerShown) { const v = $('dm-input').value; if (v) DM.drafts[DM.peerShown] = v; else delete DM.drafts[DM.peerShown]; } }
 const DM_GONE = new Set(); // ids this tab deleted or saw leave: ids are never reused, so a late (held) poll response cannot bring them back
