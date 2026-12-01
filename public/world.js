@@ -854,6 +854,27 @@ export function buildWorld(scene) {
     colliders.push({ x: 52, z: 12, hw: 3.5, hd: 3 });
     places.push({ name: 'Kinetiq Lounge', x: 52, z: 12, r: 8 });
   }
+  { /* Dec 1 user request: Elysium Hub - the shared spawn plaza every new explorer starts at.
+       Sits exactly on the join spawn (-20, districtZone(3).zc + 8, matched in app.js). Elysium-themed:
+       dark pads, cyan glow, portal arch, passport kiosk, VAGRO coin board (CA placeholder, no fake address). */
+    const HX = -20, HZ = districtZone(3).zc + 8;
+    const hubGlow = { emissive: '#6fcde8', emissiveIntensity: .8 };
+    put(world, box(18, .14, 15, '#e8e4d8'), HX, .07, HZ).castShadow = false;
+    put(world, box(13, .16, 10, '#0a2a33'), HX, .08, HZ).castShadow = false;
+    for (const [px, pz] of [[-6.5, -4.5], [6.5, -4.5], [-6.5, 4.5], [6.5, 4.5]])
+      put(world, cyl(.22, .22, 3.4, 8, '#123e4a', hubGlow), HX + px, 1.7, HZ + pz);
+    for (const sq of [-1, 1]) { put(world, cyl(.45, .55, 7, 10, '#0d3540'), HX + sq * 4, 3.5, HZ - 6); colliders.push({ x: HX + sq * 4, z: HZ - 6, r: .8 }); }
+    put(world, box(10.4, 1.1, 1.2, '#0d3540'), HX, 7.4, HZ - 6);
+    put(world, box(10.8, .3, 1.4, '#6fcde8', hubGlow), HX, 8.1, HZ - 6);
+    put(world, textBoard(['Elysium Hub', 'every explorer starts here'], 9.6, 2.6, '#04181c', '#6fcde8', '#6fcde8'), HX, 5.6, HZ - 5.85);
+    put(world, box(3, 2.6, 2.4, '#0d3540'), HX - 9.4, 1.3, HZ + 1);
+    put(world, box(3.6, .4, 3, '#0a2a33'), HX - 9.4, 2.8, HZ + 1);
+    put(world, textBoard(['Elysium Passport', 'stamps + NFT'], 3.4, 1.6, '#04181c', '#6fcde8', '#6fcde8'), HX - 9.4, 4.1, HZ + 2.3);
+    colliders.push({ x: HX - 9.4, z: HZ + 1, hw: 1.8, hd: 1.5 });
+    for (const sq of [-1, 1]) put(world, cyl(.12, .12, 4, 6, '#0a2a33'), HX + 9.4 + sq * 2.4, 2, HZ + 1);
+    put(world, textBoard(['VAGRO coin', 'launching soon on Elysium'], 5.6, 2, '#04181c', '#6fcde8', '#ffd98a'), HX + 9.4, 4.4, HZ + 1);
+    places.push({ name: 'Elysium Hub', x: HX, z: HZ, r: 12 });
+  }
   if (DOCK) places.push({ name: 'Ferry dock', x: DOCK.x, z: DOCK.z, r: 11 });
   for (const a of AIRPORTS) places.push({ name: a.name + ' (' + a.code + ')', x: a.x, z: a.z, r: 17 });
   // kerala's drawn roads: the x=34 north-south main road (half 3) and the stage spur path z=19.5, x 15..34 (half 2)
