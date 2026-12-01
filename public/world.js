@@ -648,7 +648,7 @@ export function buildWorld(scene) {
   }
   // vegetation + props scattered on land
   const GEO_ANCHORS = [[14, -216, 19], [shoreXAt(-200) + 6, -200, 22], [56, 10, 20], [56, districtZone(13).zc - 22, 20]]; // football ground (Kozhikode), Kozhikode Beach, stadiums (Kochi, Thiruvananthapuram) - keep vegetation off
-  const avoid = (x, z) => inWater(x, z, 3) || GEO_ANCHORS.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar) || (AIRPORTS.some(a => Math.hypot(x - a.x, z - a.z) < 28)) || (DOCK && Math.hypot(x - DOCK.x, z - DOCK.z) < 14) || Math.abs(x - 34) < 6 || (Math.abs(x - stage.x) < 17 && Math.abs(z - (stage.z + 4)) < 18) || DISTRICT_LANDMARKS.some((k, i) => { const { zc } = districtZone(i); const lx = k[1] === 'sea' ? shoreXAt(zc) + 14 : LX[k[1]]; return Math.hypot(x - lx, z - zc) < 16; });
+  const avoid = (x, z) => inWater(x, z, 3) || GEO_ANCHORS.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar) || (AIRPORTS.some(a => Math.hypot(x - a.x, z - a.z) < 28)) || (DOCK && Math.hypot(x - DOCK.x, z - DOCK.z) < 14) || Math.abs(x - 34) < 6 || (Math.abs(x - stage.x) < 17 && Math.abs(z - (stage.z + 4)) < 18) || Math.hypot(x + 20, z - (districtZone(3).zc + 8)) < 17 || Math.hypot(x - 52, z + 8) < 13 || Math.hypot(x - 52, z - 12) < 12 /* Elysium Hub + stage-side venues stay palm-free */ || DISTRICT_LANDMARKS.some((k, i) => { const { zc } = districtZone(i); const lx = k[1] === 'sea' ? shoreXAt(zc) + 14 : LX[k[1]]; return Math.hypot(x - lx, z - zc) < 16; });
   // Vegetation instancing: the same factories run at the same points in the same Math.random sequence,
   // but instead of adding hundreds of standalone meshes, each plant's per-mesh world matrices are
   // collected and drawn as shared-geometry InstancedMesh parts (one draw per structural mesh index).
@@ -863,10 +863,10 @@ export function buildWorld(scene) {
     put(world, box(13, .16, 10, '#0a2a33'), HX, .08, HZ).castShadow = false;
     for (const [px, pz] of [[-6.5, -4.5], [6.5, -4.5], [-6.5, 4.5], [6.5, 4.5]])
       put(world, cyl(.22, .22, 3.4, 8, '#123e4a', hubGlow), HX + px, 1.7, HZ + pz);
-    for (const sq of [-1, 1]) { put(world, cyl(.45, .55, 7, 10, '#0d3540'), HX + sq * 4, 3.5, HZ - 6); colliders.push({ x: HX + sq * 4, z: HZ - 6, r: .8 }); }
-    put(world, box(10.4, 1.1, 1.2, '#0d3540'), HX, 7.4, HZ - 6);
-    put(world, box(10.8, .3, 1.4, '#6fcde8', hubGlow), HX, 8.1, HZ - 6);
-    put(world, textBoard(['Elysium Hub', 'every explorer starts here'], 9.6, 2.6, '#04181c', '#6fcde8', '#6fcde8'), HX, 5.6, HZ - 5.85);
+    for (const sq of [-1, 1]) { put(world, cyl(.45, .55, 7, 10, '#0d3540'), HX + sq * 3.4, 3.5, HZ - 10); colliders.push({ x: HX + sq * 3.4, z: HZ - 10, r: .8 }); }
+    put(world, box(8.6, 1, 1.1, '#0d3540'), HX, 7.2, HZ - 10);
+    put(world, box(9, .3, 1.3, '#6fcde8', hubGlow), HX, 7.85, HZ - 10);
+    put(world, textBoard(['Elysium Hub', 'every explorer starts here'], 7.2, 2, '#04181c', '#6fcde8', '#6fcde8'), HX, 4.9, HZ - 9.85);
     put(world, box(3, 2.6, 2.4, '#0d3540'), HX - 9.4, 1.3, HZ + 1);
     put(world, box(3.6, .4, 3, '#0a2a33'), HX - 9.4, 2.8, HZ + 1);
     put(world, textBoard(['Elysium Passport', 'stamps + NFT'], 3.4, 1.6, '#04181c', '#6fcde8', '#6fcde8'), HX - 9.4, 4.1, HZ + 2.3);
