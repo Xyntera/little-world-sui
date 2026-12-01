@@ -198,6 +198,8 @@ function setPanel(p) {
   $('panel-voice').hidden = state.panel !== 'voice';
   $('panel-dm').hidden = state.panel !== 'dm' || !SOCIAL_ON;
   if (state.panel === 'dm' && SOCIAL_ON) dmOpen(); else dmStop();
+  $('panel-account').hidden = state.panel !== 'account';
+  if (state.panel === 'account') acctOpen();
   $('panel-chat').hidden = state.panel !== 'chat';
   if (state.panel === 'chat') chatOpen(); else chatStop();
   $('panel-events').hidden = state.panel !== 'events';
@@ -2970,6 +2972,8 @@ function boot() {
   $('btn-games').onclick = () => setPanel('games');
   $('btn-voice').onclick = () => setPanel('voice');
   $('btn-chat').onclick = () => setPanel('chat');
+  $('btn-account').onclick = () => setPanel('account');
+  $('acct-tab-link').onclick = () => acctSet('link'); $('acct-tab-recover').onclick = () => acctSet('recover'); $('acct-form').onsubmit = acctSubmit;
   $('btn-invite').onclick = async () => {
     const link = 'https://www.vagro.xyz/';
     const text = 'Come explore Vagro with me - a free multiplayer world on the Elysium chain.';
@@ -3754,6 +3758,45 @@ function chatAppend(list) {
 }
 function chatSetTab(tab) { if (CHAT.tab === tab) return; CHAT.tab = tab; CHAT.roomShown = ''; CHAT.seen = 0; $('chat-thread').innerHTML = ''; chatSyncTabs(); chatFetch(CHAT.gen); }
 
+/* ---- ACCOUNT: email sign-in via Privy (server-side; link or recover an explorer) ---- */
+const ACCT = { mode: 'link', step: 'email', email: '', busy: false };
+function acctSet(mode) {
+  ACCT.mode = mode; ACCT.step = 'email'; ACCT.email = '';
+  $('acct-tab-link').setAttribute('aria-selected', String(mode === 'link'));
+  $('acct-tab-recover').setAttribute('aria-selected', String(mode === 'recover'));
+  $('acct-title').textContent = mode === 'link' ? 'Save your explorer' : 'Get your explorer back';
+  $('acct-sub').textContent = mode === 'link'
+    ? 'Add your email so you can get this explorer back on any phone or after a reset. We only use it to sign you in. No spam.'
+    : 'Playing on a new phone? Enter the email you saved and we will bring your explorer back here.';
+  $('acct-code').hidden = true; $('acct-code').value = ''; $('acct-email').hidden = false; $('acct-email').disabled = false;
+  $('acct-go').textContent = 'Send code'; $('acct-status').textContent = '';
+}
+function acctOpen() { acctSet(ACCT.mode); }
+async function acctSubmit(ev) {
+  ev.preventDefault(); if (ACCT.busy) return;
+  const st = $('acct-status'); ACCT.busy = true; $('acct-go').disabled = true;
+  try {
+    if (ACCT.step === 'email') {
+      const email = $('acct-email').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { st.textContent = 'Enter a valid email.'; return; }
+      if (ACCT.mode === 'link' && !(state.account && state.account.playerId)) { st.textContent = 'Start playing first, then save your explorer.'; return; }
+      await api('/privy/init', { method: 'POST', body: JSON.stringify({ email }) });
+      ACCT.email = email; ACCT.step = 'code';
+      $('acct-email').disabled = true; $('acct-code').hidden = false; $('acct-code').focus();
+      $('acct-go').textContent = 'Verify'; st.textContent = 'We sent a 6-digit code to ' + email + '. It can take a minute.';
+    } else {
+      const code = $('acct-code').value.replace(/\D/g, '');
+      if (code.length !== 6) { st.textContent = 'Enter the 6-digit code.'; return; }
+      const r = await api('/privy/verify', { method: 'POST', body: JSON.stringify({ mode: ACCT.mode, email: ACCT.email, code, playerId: state.account && state.account.playerId }) });
+      if (ACCT.mode === 'link') { st.textContent = 'Saved. This explorer is now linked to ' + r.email + '.'; pushToast('Explorer saved to ' + r.email, 'invite', true); ACCT.step = 'done'; $('acct-code').hidden = true; $('acct-go').hidden = true; }
+      else {
+        state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: 'none', look: r.player.look };
+        saveAccount(); st.textContent = 'Welcome back, ' + r.player.name + '. Reloading...'; setTimeout(() => location.reload(), 900);
+      }
+    }
+  } catch (e) { st.textContent = e.message || 'Something went wrong. Try again.'; }
+  finally { ACCT.busy = false; $('acct-go').disabled = false; }
+}
 let dmErr = false; const dmMsg = (t, err) => { $('dm-status').textContent = t; dmErr = !!err; };
 function dmSaveDraft() { if (DM.peerShown) { const v = $('dm-input').value; if (v) DM.drafts[DM.peerShown] = v; else delete DM.drafts[DM.peerShown]; } }
 const DM_GONE = new Set(); // ids this tab deleted or saw leave: ids are never reused, so a late (held) poll response cannot bring them back

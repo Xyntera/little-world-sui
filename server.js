@@ -117,6 +117,7 @@ async function initPostgres(databaseUrl) {
       joined_at timestamptz not null default now(), last_seen bigint not null default 0, pos jsonb not null default '{}')`)
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS pos jsonb not null default '{}'`);;
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS city text not null default 'kerala'`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS privy_links (privy_id text primary key, player_id text not null, email text not null default '', at timestamptz not null default now())`);
   await pool.query(`CREATE TABLE IF NOT EXISTS city_stats (id text primary key, points bigint not null default 0)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS ludo_games (id text primary key, data jsonb not null, updated_at bigint not null)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS voice_reports (id serial primary key, reporter text not null, target text not null, room text not null, reason text not null, at bigint not null)`);
@@ -183,6 +184,9 @@ async function initPostgres(databaseUrl) {
         [p.id, p.token, p.name, p.district, p.points, p.look, p.auth, p.joinedAt, p.lastSeen, p.pos || {}, p.city || 'kerala']);
     },
     async setToken(id, hashed, expectedOld) { await pool.query('UPDATE players SET token=$2 WHERE id=$1 AND token=$3', [id, hashed, expectedOld]); },
+    async getPrivyLink(privyId) { const r = await pool.query('SELECT privy_id, player_id, email FROM privy_links WHERE privy_id=$1', [privyId]); return r.rows[0] || null; },
+    async putPrivyLink(privyId, playerId, email) { await pool.query('INSERT INTO privy_links (privy_id, player_id, email) VALUES ($1,$2,$3) ON CONFLICT (privy_id) DO UPDATE SET player_id=$2, email=$3', [privyId, playerId, email]); },
+    async privyLinkOfPlayer(playerId) { const r = await pool.query('SELECT privy_id, email FROM privy_links WHERE player_id=$1 LIMIT 1', [playerId]); return r.rows[0] || null; },
     async addPoints(id, delta) {
       const r = await pool.query('UPDATE players SET points = LEAST($3, points::bigint + $2)::int WHERE id=$1 RETURNING points', [id, delta, POINT_CAP]);
       return r.rows[0] ? Number(r.rows[0].points) : null;
@@ -300,6 +304,9 @@ function initJson(file) {
     async getPlayer(id) { return data.players[id] || null; },
     async putPlayer(p) { const old = data.players[p.id]; data.players[p.id] = old ? Object.assign({}, p, { points: old.points }) : p; save(); },
     async setToken(id, hashed, expectedOld) { const p = data.players[id]; if (p && p.token === expectedOld) { p.token = hashed; save(); } },
+    async getPrivyLink(privyId) { const l = (data.privy || {})[privyId]; return l ? { privy_id: privyId, player_id: l.player_id, email: l.email } : null; },
+    async putPrivyLink(privyId, playerId, email) { data.privy = data.privy || {}; data.privy[privyId] = { player_id: playerId, email }; save(); },
+    async privyLinkOfPlayer(playerId) { for (const [k, l] of Object.entries(data.privy || {})) if (l.player_id === playerId) return { privy_id: k, email: l.email }; return null; },
     async addPoints(id, delta) { const p = data.players[id]; if (!p) return null; p.points = Math.min(POINT_CAP, Number(p.points) + delta); save(); return p.points; },
     async bumpDistrict(id, playersDelta, pointsDelta) {
       if (!data.districts[id]) data.districts[id] = { id, points: 0, players: 0 };
@@ -611,6 +618,46 @@ function publicPlayer(p) {
   return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, wallet: p.wallet || null, walletVerified: Boolean(p.walletVerified), joinedAt: p.joinedAt };
 }
 
+/* ---- Privy email sign-in (Dec 2): link a verified email to an explorer, or recover it on another device.
+   The App Secret (PRIVY_APP_SECRET) is only ever read here on the server, never sent to the browser. ---- */
+const PRIVY_APP_ID = process.env.PRIVY_APP_ID || 'cmx54i6kt01je0gjh5s3vz9zy';
+const PRIVY_APP_SECRET = process.env.PRIVY_APP_SECRET || '';
+const PRIVY_ON = Boolean(PRIVY_APP_SECRET);
+const PRIVY_HEADERS = { 'content-type': 'application/json', 'privy-app-id': PRIVY_APP_ID, 'privy-client': 'vagro-server:1.0', origin: 'https://www.vagro.xyz' };
+let privyJwks = { at: 0, keys: [] };
+async function privyKeys() {
+  if (Date.now() - privyJwks.at < 3600e3 && privyJwks.keys.length) return privyJwks.keys;
+  const r = await fetch('https://auth.privy.io/api/v1/apps/' + PRIVY_APP_ID + '/jwks.json');
+  const j = await r.json();
+  privyJwks = { at: Date.now(), keys: Array.isArray(j.keys) ? j.keys : [] };
+  return privyJwks.keys;
+}
+const b64u = x => Buffer.from(String(x).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+async function privyVerifyJwt(token) { // ES256 signature + iss/aud/exp checks; returns the Privy user id (did:privy:...) or null
+  try {
+    const [h, p, sig] = String(token).split('.');
+    if (!h || !p || !sig) return null;
+    const head = JSON.parse(b64u(h).toString()); const claims = JSON.parse(b64u(p).toString());
+    if (head.alg !== 'ES256') return null;
+    const key = (await privyKeys()).find(k => k.kid === head.kid);
+    if (!key) return null;
+    const ok = crypto.verify('sha256', Buffer.from(h + '.' + p), { key: crypto.createPublicKey({ key, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, b64u(sig));
+    if (!ok) return null;
+    if (claims.iss !== 'privy.io' || claims.aud !== PRIVY_APP_ID || !(claims.exp * 1000 > Date.now())) return null;
+    return /^did:privy:/.test(claims.sub || '') ? claims.sub : null;
+  } catch { return null; }
+}
+async function privyUser(did) { // server-side lookup with the App Secret: confirms the account and its verified email
+  const r = await fetch('https://auth.privy.io/api/v1/users/' + encodeURIComponent(did), { headers: Object.assign({}, PRIVY_HEADERS, { authorization: 'Basic ' + Buffer.from(PRIVY_APP_ID + ':' + PRIVY_APP_SECRET).toString('base64') }) });
+  if (!r.ok) return null;
+  return r.json();
+}
+const privyHits = new Map();
+function privyLimited(ip, kind, max) {
+  const k = kind + ':' + ip, now = Date.now(); const a = (privyHits.get(k) || []).filter(t => now - t < 10 * 60e3);
+  a.push(now); privyHits.set(k, a); if (privyHits.size > 5000) privyHits.clear();
+  return a.length > max;
+}
 function send(res, status, body, headers) {
   res.writeHead(status, Object.assign({
     'Content-Type': 'application/json; charset=utf-8',
@@ -1349,6 +1396,54 @@ async function handleApi(req, res, url, parts) {
     if (!CITIES.some(c => c[0] === city)) return send(res, 400, { error: 'unknown city' });
     const now = Date.now();
     return send(res, 200, { city, stage: Events.STAGE_CITIES.includes(city), now: new Date(now).toISOString(), kinds: Events.KINDS, durable: store.showStore === true && !eventsDirty, events: Events.list(eventsDb, now, city, null, await eventPresence(now)) });
+  }
+  if (url.pathname.startsWith('/api/privy/')) { /* Privy email sign-in: init (send code) / verify (link or recover) */
+    if (!PRIVY_ON) return send(res, 503, { error: 'email sign-in is not configured' });
+    const ip = clientIp(req);
+    if (req.method === 'GET' && url.pathname === '/api/privy/status') return send(res, 200, { enabled: true });
+    if (req.method === 'POST' && url.pathname === '/api/privy/init') {
+      if (privyLimited(ip, 'init', 5)) return send(res, 429, { error: 'too many code requests, try again in a few minutes' });
+      const body = (await readBody(req).catch(() => ({}))) || {};
+      const email = String(body.email || '').trim().toLowerCase().slice(0, 120);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'enter a valid email' });
+      const r = await fetch('https://auth.privy.io/api/v1/passwordless/init', { method: 'POST', headers: PRIVY_HEADERS, body: JSON.stringify({ email }) });
+      return r.ok ? send(res, 200, { sent: true }) : send(res, 502, { error: 'could not send a code, try again' });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/privy/verify') {
+      if (privyLimited(ip, 'verify', 10)) return send(res, 429, { error: 'too many attempts, try again in a few minutes' });
+      const body = (await readBody(req).catch(() => ({}))) || {};
+      const email = String(body.email || '').trim().toLowerCase().slice(0, 120);
+      const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
+      const mode = body.mode === 'recover' ? 'recover' : 'link';
+      if (!email || code.length !== 6) return send(res, 400, { error: 'enter the 6-digit code' });
+      const r = await fetch('https://auth.privy.io/api/v1/passwordless/authenticate', { method: 'POST', headers: PRIVY_HEADERS, body: JSON.stringify({ email, code }) });
+      if (!r.ok) return send(res, 401, { error: 'that code did not work' });
+      const j = await r.json().catch(() => ({}));
+      let did = null;
+      for (const t of [j.privy_access_token, j.token]) { if (t && !did) did = await privyVerifyJwt(t); }
+      if (!did) return send(res, 502, { error: 'could not verify the sign-in' });
+      const u = await privyUser(did);
+      const acct = u && Array.isArray(u.linked_accounts) ? u.linked_accounts.find(a => a.type === 'email' && String(a.address).toLowerCase() === email) : null;
+      if (!acct) return send(res, 502, { error: 'could not confirm the email' });
+      const link = await store.getPrivyLink(did);
+      if (mode === 'recover') {
+        if (!link) return send(res, 404, { error: 'no explorer is linked to this email yet' });
+        const pl = await store.getPlayer(link.player_id);
+        if (!pl) return send(res, 404, { error: 'linked explorer no longer exists' });
+        const rawToken = crypto.randomBytes(24).toString('hex');
+        const newStored = HASH_TOKENS ? hashToken(rawToken) : rawToken;
+        await store.setToken(pl.id, newStored, pl.token); pl.token = newStored;
+        return send(res, 200, { player: publicPlayer(pl), token: rawToken, email });
+      }
+      const m = /^Bearer (.+)$/.exec(String(req.headers.authorization || ''));
+      const pid = String(body.playerId || '');
+      const pl = pid ? await store.getPlayer(pid) : null;
+      if (!pl || !m || !checkToken(pl.token, req.headers.authorization)) return send(res, 401, { error: 'sign in to your explorer first' });
+      if (link && link.player_id !== pl.id) return send(res, 409, { error: 'this email is already linked to another explorer. Use Recover instead.' });
+      await store.putPrivyLink(did, pl.id, email);
+      return send(res, 200, { linked: true, email });
+    }
+    return send(res, 404, { error: 'unknown route' });
   }
   if (req.method === 'GET' && url.pathname === '/api/presence') {
     return send(res, 200, { exploringTogether: await presenceCount() });

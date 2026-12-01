@@ -897,3 +897,6 @@ a { color: #8fd6ef; }
 .lk-chat-tabs .is-on{outline:2px solid #6fcde8;outline-offset:1px}
 .lk-chat-msg b{color:#6fcde8;font-weight:600;margin-right:4px}
 .lk-chat-msg.is-mine b{color:#ffd37a}
+.lk-chat-tabs [aria-selected="true"]{outline:2px solid #6fcde8;outline-offset:1px}
+#acct-form input{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:16px}
+#acct-form input[hidden]{display:none}
