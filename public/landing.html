@@ -61,6 +61,7 @@
       <a class="btn btn-main" href="/play">Enter the world</a>
       <a class="btn" href="/docs">Read the docs</a>
     </div>
+    <p id="online-now" style="color:var(--dim);font-size:14px;margin:-24px 0 34px"></p>
   </div>
 
   <section>
@@ -101,6 +102,19 @@
       <div class="card"><h3>RPC</h3><p>rpc.elysium.kinetiq.xyz</p></div>
     </div>
   </section>
+
+  <script>
+    (function () {
+      var el = document.getElementById('online-now');
+      function tick() {
+        fetch('/api/presence').then(function (r) { return r.json(); }).then(function (d) {
+          var n = d && d.exploringTogether || 0;
+          el.textContent = n > 1 ? n + ' explorers online right now' : n === 1 ? '1 explorer online right now' : 'The world is quiet - be the first explorer online.';
+        }).catch(function () {});
+      }
+      tick(); setInterval(tick, 30000);
+    })();
+  </script>
 
   <footer>
     Vagro runs on Elysium. In-game collectibles only - nothing here is a sale or a promise of value.

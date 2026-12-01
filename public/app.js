@@ -2970,6 +2970,13 @@ function boot() {
   $('btn-games').onclick = () => setPanel('games');
   $('btn-voice').onclick = () => setPanel('voice');
   $('btn-chat').onclick = () => setPanel('chat');
+  $('btn-invite').onclick = async () => {
+    const link = 'https://www.vagro.xyz/';
+    const text = 'Come explore Vagro with me - a free multiplayer world on the Elysium chain.';
+    if (navigator.share) { try { await navigator.share({ title: 'Vagro', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(link); pushToast('Invite link copied: vagro.xyz', 'invite', true); }
+    catch (e) { pushToast('Invite link: vagro.xyz', 'invite', true); }
+  };
   voiceWire();
   ludoWire(); echoWire();
 freezeWire();
