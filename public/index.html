@@ -283,12 +283,13 @@
   <aside class="lk-panel lk-side" id="panel-voice" hidden>
     <button class="lk-close" data-close aria-label="Close">×</button>
     <p class="lk-eyebrow">VOICE (BETA)</p>
-    <h1 class="lk-h1">World voice room.</h1>
+    <h1 class="lk-h1">Voice rooms.</h1>
+    <div class="lk-ludo-actions" id="voice-scope-row"><button class="lk-btn lk-btn-gold" type="button" id="voice-scope-global">Global</button><button class="lk-btn lk-btn-ghost" type="button" id="voice-scope-area">Area</button></div>
     <div id="voice-feedback" role="status" aria-live="polite"></div>
     <div id="voice-intro">
       <p class="lk-sub" id="voice-join-status" role="status" aria-live="polite" hidden></p>
       <button class="lk-btn lk-btn-ghost" id="voice-cancel" hidden>Cancel join</button>
-      <p class="lk-sub">Experimental world voice: everyone in the world voice room can hear everyone (up to <span id="voice-max-n">not checked</span> people). Your microphone stays off until you tap Join and allow it in your browser; you can also join listen-only. Voice goes directly between players' devices when the network allows it, and through a relay server when a direct route fails, so the other people in the room (and their browsers, and the relay operator) can see your network IP address, which can reveal your rough location and internet provider. Audio is encrypted between devices and is not recorded or stored by this site; Cloudflare STUN and the Open Relay TURN service help find and carry the route (they see your IP address too). Anyone in the room can hear you, so be kind: you can mute or report anyone. Muting stops sending your voice but keeps your microphone connected, so your browser may keep showing its mic-in-use light until you leave voice. Reports are saved for the site owner to review.</p>
+      <p class="lk-sub">Two rooms: Global (everyone in the world) and Area (only people in your current city; the room follows you when you travel). Experimental voice: everyone in your room can hear everyone (up to <span id="voice-max-n">not checked</span> people). Your microphone stays off until you tap Join and allow it in your browser; you can also join listen-only. Voice goes directly between players' devices when the network allows it, and through a relay server when a direct route fails, so the other people in the room (and their browsers, and the relay operator) can see your network IP address, which can reveal your rough location and internet provider. Audio is encrypted between devices and is not recorded or stored by this site; Cloudflare STUN and the Open Relay TURN service help find and carry the route (they see your IP address too). Anyone in the room can hear you, so be kind: you can mute or report anyone. Muting stops sending your voice but keeps your microphone connected, so your browser may keep showing its mic-in-use light until you leave voice. Reports are saved for the site owner to review.</p>
       <div class="lk-ludo-actions"><button class="lk-btn lk-btn-gold" id="voice-join">Join with mic</button><button class="lk-btn lk-btn-ghost" id="voice-listen">Listen only</button></div>
     </div>
     <div id="voice-live" hidden>

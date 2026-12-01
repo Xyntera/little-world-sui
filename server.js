@@ -770,6 +770,7 @@ async function handleApi(req, res, url, parts) {
       let room = 'world'; // one global voice room (Dec 1 user request): city/proximity gating removed
       if (sub === 'join' && req.method === 'POST') {
         const body = await readBody(req);
+        if (String(body.scope || 'global') === 'area' && /^[a-z0-9-]{2,40}$/.test(String(body.city || ''))) room = 'area:' + String(body.city); /* area voice rooms (Dec 1): same-city players hear each other; 'world' stays the global room */
         if (!body.dm) {
           const tab = typeof body.tab === 'string' && /^[a-z0-9]{4,16}$/.test(body.tab) ? body.tab : 'x';
           if ([...pvClaims.values()].some(c => c.pid === player.id && c.tab !== tab && now - c.t <= PV_CLAIM_TTL_MS))
@@ -795,7 +796,10 @@ async function handleApi(req, res, url, parts) {
       if (sub === 'livekit-token' && req.method === 'POST') { // LiveKit transport: join token for the global room; our voice rooms stay the membership/report layer
         if (VOICE_TRANSPORT !== 'livekit') return send(res, 404, { error: 'not found' });
         const body = await readBody(req);
-        return send(res, 200, { url: LIVEKIT_URL, room: 'world', token: livekitAccessToken(player.id, player.name, 'world', !body.listenOnly) });
+        const mroom = voiceOf.get(player.id);
+        if (!mroom || mroom.startsWith('dm:')) return send(res, 409, { error: 'not in a voice room' });
+        const lkroom = mroom === 'world' ? 'vagro-world' : 'vagro-' + mroom.replace(/[^a-z0-9]+/g, '-'); /* area rooms get their own LiveKit room, name derived from membership so client and server can never disagree */
+        return send(res, 200, { url: LIVEKIT_URL, room: lkroom, token: livekitAccessToken(player.id, player.name, lkroom, !body.listenOnly) });
       }
       const mine = voiceOf.get(player.id), mm = mine && voiceRooms.get(mine), me = mm && mm.get(player.id);
       // A non-owning tab must not drain signals or end the active driver's world voice.

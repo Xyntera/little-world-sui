@@ -2974,17 +2974,20 @@ gamesWire();
 }
 /* ---------- Voice (WebRTC mesh, opt-in) ---------- */
 const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }]; // fallback until /api/voice-ice answers; the endpoint adds TURN relays so mobile/carrier-grade NAT pairs can connect
-const V = { on: false, stream: null, peers: new Map(), muted: false, blocked: new Set(), timer: null, members: [], listenOnly: false, hearSet: new Set(), inSet: new Set(), ac: null, pan: new Map(), lisT: null, ice: null, hearMax: 12, resumeHook: false, transport: null, lk: null, lkAudio: new Map() }; /* transport: 'livekit' = media via LiveKit Cloud SFU (Dec 1), 'p2p' = WebRTC mesh fallback; our server stays source of truth for membership/mute/block/report */
+const V = { on: false, stream: null, peers: new Map(), muted: false, blocked: new Set(), timer: null, members: [], listenOnly: false, hearSet: new Set(), inSet: new Set(), ac: null, pan: new Map(), lisT: null, ice: null, hearMax: 12, resumeHook: false, transport: null, lk: null, lkAudio: new Map(), scope: 'global', room: null }; /* transport: 'livekit' = media via LiveKit Cloud SFU (Dec 1), 'p2p' = WebRTC mesh fallback; our server stays source of truth for membership/mute/block/report. scope: 'global' (world room) or 'area' (same-city room, Dec 1) */
+try { const s = localStorage.getItem('lk.voice.scope'); if (s === 'area' || s === 'global') V.scope = s; } catch {}
 try { JSON.parse(localStorage.getItem('lk.voice.blocked') || '[]').forEach(x => V.blocked.add(x)); } catch {}
 const vApi = (p, body) => api('/players/' + state.account.playerId + '/voice' + p + '?tab=' + encodeURIComponent(TAB_ID), body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) });
 function voiceWire() {
   fetch('/api/voice-ice').then(r => r.ok ? r.json() : null).then(c => { if (c && Array.isArray(c.iceServers) && c.iceServers.length) V.ice = c.iceServers; if (c && c.transport) V.transport = c.transport; }).catch(() => {});
   fetch('/api/health').then(r => r.json()).then(h => { $('btn-voice').hidden = !h.voice; $('btn-mic').hidden = !h.voice; SOCIAL_ON = h.social === true;PAIR_UI_ON=h.pairVoice===true&&h.voice===true;$('btn-messages').hidden=!SOCIAL_ON;if(SOCIAL_ON&&h.dmRetentionDays)$('dm-retention').textContent='Messages are stored as readable text on the server and expire after '+h.dmRetentionDays+' days. Backups may keep copies longer.'; { const vb = document.getElementById('voice-blocked'); if (vb) vb.hidden = !SOCIAL_ON; } if (h.voiceMax) $('voice-max-n').textContent = h.voiceMax; }).catch(() => {});
+  $('voice-scope-area').onclick = () => voiceSetScope('area');
+  $('voice-scope-global').onclick = () => voiceSetScope('global');
   $('voice-join').onclick = () => voiceJoin(false);
   $('voice-listen').onclick = () => voiceJoin(true);
   $('voice-cancel').onclick = () => voiceLeave();
   $('voice-leave').onclick = () => voiceLeave(); $('voice-tap').onclick = voiceTap;
-  $('btn-mic').onclick = () => micToggle(); micBtnRender();
+  $('btn-mic').onclick = () => micToggle(); micBtnRender(); voiceScopeRender();
   $('voice-mute').onclick = () => { V.muted = !V.muted; if (V.stream) V.stream.getAudioTracks().forEach(t => t.enabled = !V.muted); if (V.lk) V.lk.localParticipant.setMicrophoneEnabled(!V.muted).catch(() => {}); voiceRender(); };
 }
 function micBtnRender() { // on-screen voice toggle (tap to talk, tap again to mute; mic off until tapped)
@@ -3055,11 +3058,11 @@ async function voiceJoin(listenOnly) {
   if(state._positionSuppressed){voiceCleanup();pushToast('Another tab is driving this account. Microphone stopped here.');return;}
   V.joining='room';voiceJoinUi();
   let jr;
-  try { const pending=vApi('/join', { listenOnly, tab: TAB_ID });voicePendingJoin=pending;try{jr=await pending;}finally{if(voicePendingJoin===pending)voicePendingJoin=null;} } catch (e) { if(session===voiceSession){pushToast(e.message);voiceCleanup();}return; }
+  try { const pending=vApi('/join', { listenOnly, tab: TAB_ID, scope: V.scope, city: state.city });voicePendingJoin=pending;try{jr=await pending;}finally{if(voicePendingJoin===pending)voicePendingJoin=null;} } catch (e) { if(session===voiceSession){pushToast(e.message);voiceCleanup();}return; }
   if(session!==voiceSession)return;
-  if (jr && jr.hear) { V.hearSet = new Set(jr.hear); V.inSet = new Set(jr.inbound || []); }
+  if (jr && jr.hear) { V.hearSet = new Set(jr.hear); V.inSet = new Set(jr.inbound || []); } if (jr && jr.room) V.room = jr.room;
   try { if (!V.ac && (window.AudioContext || window.webkitAudioContext)) { V.ac = new (window.AudioContext || window.webkitAudioContext)(); const ac=V.ac;ac.onstatechange=()=>{if(V.ac===ac&&V.on)voiceRender();};if (V.ac.state === 'suspended') V.ac.resume().catch(() => {}); } } catch {}
-  V.on = true; $('voice-intro').hidden = true; $('voice-live').hidden = false;
+  V.on = true; $('voice-intro').hidden = true; $('voice-live').hidden = false; voiceScopeRender();
   if (V.transport === 'livekit') { try { await voiceLiveKitJoin(session, listenOnly); } catch (e) { if (session === voiceSession) { V.transport = 'p2p'; pushToast('Live voice service unavailable; using direct voice.'); } } } /* LiveKit failure falls back to the P2P mesh for this session */
   if (V.stream) voiceLevelWatch(V.stream, session);
   clearInterval(V.timer); V.timer = setInterval(voicePoll, 1000); clearInterval(V.st); V.st = setInterval(voiceStats, 2000); voicePoll();
@@ -3092,6 +3095,22 @@ async function voiceLiveKitJoin(session, listenOnly) { /* LiveKit SFU media path
   if (session !== voiceSession) { try { room.disconnect(); } catch {} if (V.lk === room) V.lk = null; throw new Error('stale session'); }
   if (!listenOnly && V.stream) { const mt = V.stream.getAudioTracks()[0]; if (mt) await room.localParticipant.publishTrack(mt, { source: LivekitClient.Track.Source.Microphone }); }
   fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s: 'lk-connected', pan: 'el', ael: listenOnly ? 'listen' : 'pub' }) }).catch(() => {});
+}
+function voiceScopeLabel() { return V.scope === 'area' ? 'Area (' + String(state.city || '').replace(/-/g, ' ') + ')' : 'Global'; }
+function voiceScopeRender() { /* Area/Global switch (Dec 1): gold marks the active scope */
+  const a = $('voice-scope-area'), g = $('voice-scope-global'); if (!a || !g) return;
+  a.className = 'lk-btn ' + (V.scope === 'area' ? 'lk-btn-gold' : 'lk-btn-ghost');
+  g.className = 'lk-btn ' + (V.scope === 'global' ? 'lk-btn-gold' : 'lk-btn-ghost');
+  a.textContent = 'Area'; g.textContent = 'Global';
+}
+async function voiceSetScope(scope) { /* switching rooms while live is a clean leave+join in the same mic mode; no new permission prompt since the session restarts */
+  if (V.scope === scope || V.busy || V.leaving) return;
+  V.scope = scope; try { localStorage.setItem('lk.voice.scope', scope); } catch {}
+  voiceScopeRender();
+  if (!V.on) return;
+  const wasListen = V.listenOnly;
+  await voiceLeave();
+  await voiceJoin(wasListen);
 }
 function voiceCleanup() {
   voiceSession++;V.joining=null;V.pollStale=false;
@@ -3201,7 +3220,9 @@ async function voicePollInner() {
   try { r = await api('/players/'+state.account.playerId+'/voice?tab='+encodeURIComponent(TAB_ID),{signal:abort.signal}); }
   catch (e) { if(current()){if(e.status===409){voiceCleanup();pushToast(/voice room is full/.test(e.message)?e.message:'You left the voice room (connection paused too long). Tap Voice to rejoin.');}else{V.pollStale=true;voiceRender();}}return; }
   finally {clearTimeout(timeout);}
-  if(!V.on||session!==voiceSession||city!==state.city||gen!==state._cityGen)return;
+  if(!V.on||session!==voiceSession)return;
+  if (V.scope === 'area' && city !== state.city) { const wasListen = V.listenOnly; setTimeout(() => { if (V.on && !V.leaving) voiceLeave().then(() => voiceJoin(wasListen)); }, 0); return; } /* area room follows the player across city travel: clean leave+join into the new city's room (mic permission persists, no new prompt) */
+  if(city!==state.city||gen!==state._cityGen)return;
   V.pollStale=false;V.members = r.members; if (r.hearMax) V.hearMax = r.hearMax;
   const me = state.account.playerId;
   if (V.transport === 'livekit' && V.lk) { /* LiveKit carries media; mesh peers stay off this session */ V.hearSet = new Set(r.hear || []); V.inSet = new Set(r.inbound || []); for (const [id, p] of [...V.peers]) { voiceDetach(id); voiceClosePeer(id); } } else {
@@ -3294,7 +3315,7 @@ function voiceRender() {
   else msg = 'Connected to ' + conn.length + ' of ' + linked.length + '. Audio arriving from ' + flow.length + '.' + (others.length > linked.length ? ' ' + others.length + ' total in the room - you hear up to ' + V.hearMax + '.' : '') + (V.listenOnly ? '' : (V.muted ? ' Your mic is muted.' : ' Your mic is sent to connected people.'));
   if(V.pollStale)msg='Voice room updates are delayed. Nearby people and connections may be out of date. Existing audio may continue. Retrying...';
   if (voiceSoundNeedsTap()) msg += ' Sound playback is paused in this browser. Tap "Turn on sound".';
-  $('voice-status').textContent = msg;
+  $('voice-status').textContent = voiceScopeLabel() + ' room. ' + msg;
   $('voice-tap').hidden = !voiceSoundNeedsTap();
   $('voice-mute').hidden = V.listenOnly; $('voice-mute').textContent = V.muted ? 'Unmute mic' : 'Mute mic';
   micBtnRender();
