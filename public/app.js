@@ -2928,6 +2928,30 @@ function boot() {
   sel.onchange = refreshJoinBtn; $('ob-adult').onchange = refreshJoinBtn;
   $('ob-name').oninput = refreshJoinBtn;
   $('ob-join').onclick = () => join($('ob-name').value.trim().slice(0, 24) || 'Guest', sel.value);
+  { /* Dec 2: email sign-in sits next to wallet on the join screen (recover an explorer saved with Privy email) */
+    const be = $('ob-email'), fm = $('ob-email-form'), st = $('ob-email-status'); let step = 'email', em = '', busy = false;
+    fetch('/api/privy/status').then(r => r.ok ? r.json() : null).then(j => { if (j && j.enabled) be.hidden = false; }).catch(() => {});
+    be.onclick = () => { fm.hidden = !fm.hidden; if (!fm.hidden) $('ob-email-addr').focus(); };
+    fm.onsubmit = async ev => {
+      ev.preventDefault(); if (busy) return; busy = true; $('ob-email-go').disabled = true;
+      try {
+        if (step === 'email') {
+          const email = $('ob-email-addr').value.trim();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { st.textContent = 'Enter a valid email.'; return; }
+          await api('/privy/init', { method: 'POST', body: JSON.stringify({ email }) });
+          em = email; step = 'code'; $('ob-email-addr').disabled = true; $('ob-email-code').hidden = false; $('ob-email-code').focus();
+          $('ob-email-go').textContent = 'Verify'; st.textContent = 'We sent a 6-digit code to ' + email + '. It can take a minute.';
+        } else {
+          const code = $('ob-email-code').value.replace(/\D/g, '');
+          if (code.length !== 6) { st.textContent = 'Enter the 6-digit code.'; return; }
+          const r = await api('/privy/verify', { method: 'POST', body: JSON.stringify({ mode: 'recover', email: em, code }) });
+          state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: 'none', look: r.player.look };
+          saveAccount(); st.textContent = 'Welcome back, ' + r.player.name + '. Loading...'; setTimeout(() => location.reload(), 700);
+        }
+      } catch (e) { st.textContent = (e.message && /no explorer/.test(e.message)) ? 'No explorer is saved with this email yet. Play as guest, then tap Email in the menu to save it.' : (e.message || 'Something went wrong. Try again.'); }
+      finally { busy = false; $('ob-email-go').disabled = false; }
+    };
+  }
   $('ob-wallet').onclick = async () => { /* dual entry: optional wallet before joining */
     const address = await walletConnect(); const status = $('ob-wallet-status');
     if (address) { status.hidden = false; status.textContent = 'Wallet linked: ' + walletShort(address) + '. Your player will be tied to this wallet.'; $('ob-wallet').textContent = 'Wallet connected: ' + walletShort(address); }
