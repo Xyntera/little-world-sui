@@ -34,10 +34,10 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
 
-function ui(msg, cls) { const el = $('elysium-status'); if (el) { el.textContent = msg; el.className = 'sui-status' + (cls ? ' ' + cls : ''); } }
+function ui(msg, cls) { const el = $('elysium-status'); if (el) { el.textContent = msg; el.className = 'ely-status' + (cls ? ' ' + cls : ''); } }
 function uiLink(msg, url, cls) {
   const el = $('elysium-status'); if (!el) return;
-  el.className = 'sui-status' + (cls ? ' ' + cls : ''); el.replaceChildren();
+  el.className = 'ely-status' + (cls ? ' ' + cls : ''); el.replaceChildren();
   el.append(document.createTextNode(msg));
   if (url) {
     const a = document.createElement('a');
@@ -77,14 +77,14 @@ async function ensureChain(ethereum) {
 async function connectWallet() {
   if (!PASSPORT_ADDRESS) return;
   const ethereum = window.ethereum;
-  if (!ethereum) { ui('No EVM wallet found in this browser. Install a wallet such as MetaMask, then connect to play on Elysium.', 'sui-warn'); return; }
+  if (!ethereum) { ui('No EVM wallet found in this browser. Install a wallet such as MetaMask, then connect to play on Elysium.', 'ely-warn'); return; }
   const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
-  if (!accounts || !accounts.length) { ui('No account approved in the wallet.', 'sui-warn'); return; }
+  if (!accounts || !accounts.length) { ui('No account approved in the wallet.', 'ely-warn'); return; }
   await ensureChain(ethereum);
   const provider = new BrowserProvider(ethereum, CHAIN_ID);
   state.signer = await provider.getSigner();
   state.account = getAddress(accounts[0]);
-  try { await refreshPassport(); } catch (e) { ui('Connected, but could not read the passport contract: ' + String(e.message || e).slice(0, 120), 'sui-warn'); }
+  try { await refreshPassport(); } catch (e) { ui('Connected, but could not read the passport contract: ' + String(e.message || e).slice(0, 120), 'ely-warn'); }
   render();
 }
 
@@ -102,8 +102,8 @@ async function createPassport() {
     ui('Transaction sent - waiting for confirmation…');
     await tx.wait();
     await refreshPassport();
-    uiLink(state.hasPassport ? 'Passport created on Elysium.' : 'Transaction confirmed - the passport is not visible on-chain yet (indexing can lag).', EXPLORER + '/tx/' + tx.hash, state.hasPassport ? 'sui-ok' : 'sui-warn');
-  } catch (e) { uiLink('Could not create passport: ' + String(e.shortMessage || e.message || e).slice(0, 160), null, 'sui-warn'); }
+    uiLink(state.hasPassport ? 'Passport created on Elysium.' : 'Transaction confirmed - the passport is not visible on-chain yet (indexing can lag).', EXPLORER + '/tx/' + tx.hash, state.hasPassport ? 'ely-ok' : 'ely-warn');
+  } catch (e) { uiLink('Could not create passport: ' + String(e.shortMessage || e.message || e).slice(0, 160), null, 'ely-warn'); }
   state.busy = false; render();
 }
 
@@ -116,9 +116,9 @@ async function mintStamp(cityId) {
     ui('Transaction sent - waiting for confirmation…');
     await tx.wait();
     await refreshPassport();
-    if (!state.stamps.has(cityId)) { uiLink('Transaction confirmed - the stamp is not visible on-chain yet (indexing can lag). Check the transaction before retrying.', EXPLORER + '/tx/' + tx.hash, 'sui-warn'); }
-    else { ui('Stamp minted on-chain on Elysium.', 'sui-ok'); }
-  } catch (e) { uiLink('Mint failed: ' + String(e.shortMessage || e.message || e).slice(0, 160), null, 'sui-warn'); }
+    if (!state.stamps.has(cityId)) { uiLink('Transaction confirmed - the stamp is not visible on-chain yet (indexing can lag). Check the transaction before retrying.', EXPLORER + '/tx/' + tx.hash, 'ely-warn'); }
+    else { ui('Stamp minted on-chain on Elysium.', 'ely-ok'); }
+  } catch (e) { uiLink('Mint failed: ' + String(e.shortMessage || e.message || e).slice(0, 160), null, 'ely-warn'); }
   state.busy = false; render();
 }
 
@@ -126,22 +126,22 @@ function render() {
   const root = $('elysium-passport'); if (!root) return;
   root.replaceChildren();
   const h = document.createElement('h3'); h.textContent = 'Elysium passport (Hyperliquid L2)';
-  const note = document.createElement('p'); note.className = 'sui-note';
+  const note = document.createElement('p'); note.className = 'ely-note';
   note.textContent = 'In-game exploration record on the Elysium chain (HYPE gas). Stamps record in-game exploration only - not real-world travel. Non-financial collectible; no token, no sale, no value promise.';
   root.append(h, note);
   if (!PASSPORT_ADDRESS) {
-    const p = document.createElement('p'); p.className = 'sui-note';
+    const p = document.createElement('p'); p.className = 'ely-note';
     p.textContent = 'Contract deployment pending - the passport contract is written and tested, and goes live once deployment is approved and funded. Nothing to connect yet.';
     root.append(p);
     return;
   }
   if (!state.account) {
     const b = document.createElement('button'); b.className = 'lk-btn'; b.type = 'button'; b.textContent = 'Connect EVM wallet (Elysium)';
-    b.onclick = () => connectWallet().catch(e => ui('Connect failed: ' + (e.message || e), 'sui-warn'));
+    b.onclick = () => connectWallet().catch(e => ui('Connect failed: ' + (e.message || e), 'ely-warn'));
     root.append(b);
     return;
   }
-  const addr = document.createElement('p'); addr.className = 'sui-addr';
+  const addr = document.createElement('p'); addr.className = 'ely-addr';
   addr.textContent = 'Wallet (Elysium): ' + short(state.account);
   root.append(addr);
   if (!state.hasPassport) {
@@ -155,7 +155,7 @@ function render() {
   p.innerHTML = 'Passport active · ' + state.stamps.size + ' / ' + CITY_IDS.length + ' on-chain stamps · <a href="' + esc(EXPLORER + '/address/' + state.account) + '" target="_blank" rel="noreferrer noopener">view wallet</a>';
   root.append(p);
   const sessionStamps = (window.LW_SESSION_PASSPORT || {});
-  const list = document.createElement('ul'); list.className = 'sui-stamps';
+  const list = document.createElement('ul'); list.className = 'ely-stamps';
   CITY_IDS.forEach((cid, i) => {
     if (!sessionStamps[cid]) return; // only cities stamped this session can be minted now
     const li = document.createElement('li');

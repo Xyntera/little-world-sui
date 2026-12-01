@@ -1246,19 +1246,6 @@ async function main() {
     try { //297 malformed request URLs/Host must receive400, not reject outside the handler and exit the server
       const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const parts = url.pathname.split('/').filter(Boolean);
-      if (req.method === 'POST' && (url.pathname === '/sui-gql' || url.pathname.startsWith('/sui-grpc'))) { // same-origin proxy to Sui testnet (browser CORS blocks direct calls); hackathon passport feature
-        try {
-          const chunks = []; let len = 0;
-          for await (const chunk of req) { chunks.push(chunk); len += chunk.length; if (len > 1048576) break; }
-          const isGql = url.pathname === '/sui-gql';
-          if (!isGql && !url.pathname.startsWith('/sui-grpc/sui.rpc.v2.')) return send(res, 404, { error: 'not found' }); // fixed upstream + fixed service prefix only: no arbitrary upstream, no signing endpoint (server holds no keys)
-          const target = isGql ? 'https://graphql.testnet.sui.io/graphql' : 'https://fullnode.testnet.sui.io:443' + url.pathname.slice('/sui-grpc'.length);
-          const upstream = await fetch(target, { method: 'POST', headers: { 'Content-Type': req.headers['content-type'] || 'application/json' }, body: Buffer.concat(chunks) });
-          const buf = Buffer.from(await upstream.arrayBuffer());
-          res.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type') || 'application/json' });
-          return res.end(buf);
-        } catch { return send(res, 502, { error: 'sui proxy failed' }); }
-      }
       if (req.method === 'POST' && url.pathname === '/ely-rpc') { // same-origin proxy to the fixed Elysium RPC (browser CORS blocks direct calls); passport feature
         try {
           const chunks = []; let len = 0;

@@ -873,13 +873,13 @@ body:is(.lk-menu-open,.lk-ride-open,.lk-gate-open,.lk-graphics-down) #map-marker
 @media(max-height:500px) and (orientation:landscape){#football-practice{--football-lane:calc(56px + var(--world-actions-height,48px))}}
 @media(min-width:1100px) and (min-height:501px){#football-practice{--football-lane:80px}}
 
-/* Sui passport (testnet hackathon) */
-.sui-box{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
-.sui-box h3{margin:0 0 4px;font-size:15px}
-.sui-note{font-size:12px;opacity:.75;margin:0 0 10px}
-.sui-addr{font-size:13px;margin:0 0 8px;word-break:break-all}
-.sui-box a{color:#8fd0f0}
-.sui-stamps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
-.sui-status{font-size:12px;margin:8px 0 0;min-height:1em}
-.sui-status.sui-ok{color:#7fd08a}
-.sui-status.sui-warn{color:#f0c86a}
+/* On-chain passport (Elysium) */
+.ely-box{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
+.ely-box h3{margin:0 0 4px;font-size:15px}
+.ely-note{font-size:12px;opacity:.75;margin:0 0 10px}
+.ely-addr{font-size:13px;margin:0 0 8px;word-break:break-all}
+.ely-box a{color:#8fd0f0}
+.ely-stamps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.ely-status{font-size:12px;margin:8px 0 0;min-height:1em}
+.ely-status.ely-ok{color:#7fd08a}
+.ely-status.ely-warn{color:#f0c86a}

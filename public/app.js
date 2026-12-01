@@ -2072,7 +2072,7 @@ let arrivalTimer = 0;
 function showArrival(nm) {
   const el = $('landmark-arrival'); if (!el) return;
   (state._passport = state._passport || {})[state.city] = nm; // session-only landmark stamps; never persisted, no points
-  window.LW_SESSION_PASSPORT = state._passport; window.LW_PLAYER_NAME = (state.account && state.account.name) || window.LW_PLAYER_NAME; if (window.LWSui && window.LWSui.sessionStamp) window.LWSui.sessionStamp(state.city);
+  window.LW_SESSION_PASSPORT = state._passport; window.LW_PLAYER_NAME = (state.account && state.account.name) || window.LW_PLAYER_NAME; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
   if (Object.keys(state._passport).length >= Object.keys(LANDMARK_NAMES).length && !state._passportDone) { state._passportDone = true; for (let i = 1; i <= 3; i++) setTimeout(() => { if (player) fireSparkles(player.x, 1.1 + i * .5, player.z); }, i * 450); } // full passport: one extra sparkle salute, session flag only
   $('la-name').textContent = nm;
   const fact = LANDMARK_FACTS[state.city];
@@ -2793,9 +2793,9 @@ async function renderTravel() {
 }
 function renderPassport() {
   const got = state._passport || {}, ids = Object.keys(LANDMARK_NAMES);
-  window.LW_SESSION_PASSPORT = got; if (window.LWSui && window.LWSui.sessionStamp) window.LWSui.sessionStamp(state.city);
+  window.LW_SESSION_PASSPORT = got; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
   const tn = Object.keys(state._travFound || {}).length;
-  $('passport-count').textContent = Object.keys(got).length + ' of ' + ids.length + ' landmark stamps' + (tn ? ' · ' + tn + ' of ' + ids.length + ' little travelers met' : '') + '. These session stamps reset when you refresh or close the game; any stamps you minted on-chain below stay on Sui testnet.' + (Object.keys(got).length >= ids.length ? ' Passport complete!' : '');
+  $('passport-count').textContent = Object.keys(got).length + ' of ' + ids.length + ' landmark stamps' + (tn ? ' · ' + tn + ' of ' + ids.length + ' little travelers met' : '') + '. These session stamps reset when you refresh or close the game; any stamps you mint on-chain below stay on Elysium.' + (Object.keys(got).length >= ids.length ? ' Passport complete!' : '');
   const list = $('passport-list'); list.innerHTML = '';
   ids.map(id => ({ id, name: (CITY_DEFS[id] || {}).name || id, lm: LANDMARK_NAMES[id] })).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => {
     const li = document.createElement('li'), d = document.createElement('div');
