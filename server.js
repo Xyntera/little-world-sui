@@ -647,6 +647,7 @@ function dropOfDay(day = utcDay()) { // deterministic from the date: same drop f
   const endsAt = Date.parse(day + 'T00:00:00Z') + 86400e3;
   return { day, city, cityName: c ? c[1] : city, x: spot[0], z: spot[1], reward: DROP_REWARD, radius: DROP_RADIUS, endsAt };
 }
+const PRIVY_TICKET_KEY = crypto.createHash('sha256').update('vagro-ticket|' + (process.env.PRIVY_APP_SECRET || crypto.randomBytes(16).toString('hex'))).digest('hex'); // derived from the secret: survives restarts
 /* ---- Privy email sign-in (Dec 2): link a verified email to an explorer, or recover it on another device.
    The App Secret (PRIVY_APP_SECRET) is only ever read here on the server, never sent to the browser. ---- */
 const PRIVY_APP_ID = process.env.PRIVY_APP_ID || 'cmx54i6kt01je0gjh5s3vz9zy';
@@ -1458,19 +1459,29 @@ async function handleApi(req, res, url, parts) {
       const body = (await readBody(req).catch(() => ({}))) || {};
       const email = String(body.email || '').trim().toLowerCase().slice(0, 120);
       const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
-      const mode = body.mode === 'recover' ? 'recover' : 'link';
-      if (!email || code.length !== 6) return send(res, 400, { error: 'enter the 6-digit code' });
+      const mode = body.mode === 'recover' ? 'recover' : body.mode === 'auto' ? 'auto' : 'link';
+      const ticket = String(body.ticket || '');
+      let did = null, tEmail = email;
+      if (mode === 'link' && ticket) { // second step of email sign-up: a short-lived ticket minted after the code was verified
+        const [td, te, tx, tsig] = ticket.split('|');
+        const want = crypto.createHmac('sha256', PRIVY_TICKET_KEY).update(td + '|' + te + '|' + tx).digest('hex');
+        if (!tsig || tsig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(tsig), Buffer.from(want)) || Number(tx) < Date.now()) return send(res, 401, { error: 'email check expired, verify your email again' });
+        did = td; tEmail = te;
+      } else if (!email || code.length !== 6) return send(res, 400, { error: 'enter the 6-digit code' });
+      let acctEmail = tEmail;
+      if (!did) {
       const r = await fetch('https://auth.privy.io/api/v1/passwordless/authenticate', { method: 'POST', headers: PRIVY_HEADERS, body: JSON.stringify({ email, code }) });
       if (!r.ok) return send(res, 401, { error: 'that code did not work' });
       const j = await r.json().catch(() => ({}));
-      let did = null;
       for (const t of [j.privy_access_token, j.token]) { if (t && !did) did = await privyVerifyJwt(t); }
       if (!did) return send(res, 502, { error: 'could not verify the sign-in' });
       const u = await privyUser(did);
       const acct = u && Array.isArray(u.linked_accounts) ? u.linked_accounts.find(a => a.type === 'email' && String(a.address).toLowerCase() === email) : null;
       if (!acct) return send(res, 502, { error: 'could not confirm the email' });
+      }
       const link = await store.getPrivyLink(did);
-      if (mode === 'recover') {
+      if (mode === 'auto' && !link) { const tx = Date.now() + 600e3; const tk = did + '|' + email + '|' + tx; return send(res, 200, { needsJoin: true, ticket: tk + '|' + crypto.createHmac('sha256', PRIVY_TICKET_KEY).update(tk).digest('hex') }); }
+      if (mode === 'recover' || mode === 'auto') {
         if (!link) return send(res, 404, { error: 'no explorer is linked to this email yet' });
         const pl = await store.getPlayer(link.player_id);
         if (!pl) return send(res, 404, { error: 'linked explorer no longer exists' });
@@ -1484,8 +1495,8 @@ async function handleApi(req, res, url, parts) {
       const pl = pid ? await store.getPlayer(pid) : null;
       if (!pl || !m || !checkToken(pl.token, req.headers.authorization)) return send(res, 401, { error: 'sign in to your explorer first' });
       if (link && link.player_id !== pl.id) return send(res, 409, { error: 'this email is already linked to another explorer. Use Recover instead.' });
-      await store.putPrivyLink(did, pl.id, email);
-      return send(res, 200, { linked: true, email });
+      await store.putPrivyLink(did, pl.id, acctEmail);
+      return send(res, 200, { linked: true, email: acctEmail });
     }
     return send(res, 404, { error: 'unknown route' });
   }

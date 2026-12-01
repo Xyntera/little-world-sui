@@ -2347,6 +2347,7 @@ async function join(name, districtId) { // Dec 1: districtId is a country id str
     setPoints(r.player.points);
     window.LW_PLAYER_NAME = r.player.name; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
     if (state.wallet) walletLink().then(() => walletSignIn()).catch(() => {});
+    if (state.emailTicket) { const tk = state.emailTicket; state.emailTicket = null; api('/privy/verify', { method: 'POST', body: JSON.stringify({ mode: 'link', ticket: tk, playerId: r.player.id }) }).then(() => pushToast('Explorer saved to your email', 'invite', true)).catch(() => pushToast('Could not save the email, try the Email button in the menu')); }
   } catch {
     state.account = { playerId: null, token: null, name, district, look };
     saveAccount();
@@ -2944,7 +2945,8 @@ function boot() {
         } else {
           const code = $('ob-email-code').value.replace(/\D/g, '');
           if (code.length !== 6) { st.textContent = 'Enter the 6-digit code.'; return; }
-          const r = await api('/privy/verify', { method: 'POST', body: JSON.stringify({ mode: 'recover', email: em, code }) });
+          const r = await api('/privy/verify', { method: 'POST', body: JSON.stringify({ mode: 'auto', email: em, code }) });
+          if (r.needsJoin) { state.emailTicket = r.ticket; st.textContent = 'Email verified. Now enter your name, tick the 18+ box and tap Join with email.'; $('ob-email-code').hidden = true; $('ob-email-go').hidden = true; $('ob-join').textContent = 'Join with email'; $('ob-name').focus(); return; }
           state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: 'none', look: r.player.look };
           saveAccount(); st.textContent = 'Welcome back, ' + r.player.name + '. Loading...'; setTimeout(() => location.reload(), 700);
         }
