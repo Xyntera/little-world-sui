@@ -720,6 +720,19 @@ async function handleApi(req, res, url, parts) {
     return send(res, 201, { player: publicPlayer(player), token: rawToken, joinBonus: JOIN_BONUS });
   }
 
+  if (req.method === 'GET' && url.pathname.startsWith('/api/passport-nft/')) { // ERC-721 metadata for the soulbound passport NFT
+    const m = url.pathname.match(/^\/api\/passport-nft\/(\d+)\.json$/);
+    if (!m) return send(res, 404, { error: 'not found' });
+    const id = m[1];
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300' });
+    return res.end(JSON.stringify({
+      name: 'Vagro Explorer Passport #' + id,
+      description: 'A unique explorer passport for the Vagro world game on Elysium (Hyperliquid L2). Soulbound: it belongs to the wallet that earned it and cannot be transferred. In-game collectible only - no sale, no value promise.',
+      image: 'https://www.vagro.xyz/passport-nft.svg',
+      external_url: 'https://www.vagro.xyz/',
+      attributes: [{ trait_type: 'Type', value: 'Explorer Passport' }, { trait_type: 'Chain', value: 'Elysium' }, { trait_type: 'Soulbound', value: 'Yes' }],
+    }));
+  }
   if (req.method === 'GET' && url.pathname === '/api/districts') {
     return send(res, 200, { districts: DISTRICTS.map(([id, en]) => ({ id, name: en })) });
   }

@@ -16,6 +16,17 @@ const ADD_CHAIN_PARAMS = { chainId: CHAIN_ID_HEX, chainName: 'Elysium', nativeCu
 /* ExplorerPassport on Elysium mainnet. Deployed 2026-12-01 (tx 0x6cf5d2df3ec2b79c95726349d49241bc1e65e93bf5c321bf1f265ce64ef32d41).
    Source: /contracts/ExplorerPassport.sol */
 const PASSPORT_ADDRESS = window.LWElysiumContract || '0x7Ea1B6Ff078F16956Ac5968411Fd173bD87C7752';
+/* ExplorerPassportNFT on Elysium mainnet. Deployed 2026-12-01 (tx 0xa9fa8c3427933598979c3772aff9defd7e01d2e30d7ace35a005fb9d264d7f72).
+   One unique soulbound passport NFT per wallet. Source: /contracts/ExplorerPassportNFT.sol */
+const NFT_ADDRESS = window.LWElysiumNftContract || '0xd02f9A54185eAf0706719169077d79649a068Ab4';
+const NFT_ABI = [
+  'function mint() external returns (uint256)',
+  'function passportIdOf(address player) external view returns (uint256)',
+  'function totalMinted() external view returns (uint256)',
+  'function tokenURI(uint256 tokenId) external view returns (string)',
+];
+/* VAGRO coin contract address. Empty until the coin launches - the UI shows a placeholder and NEVER a fake address. */
+const CA_ADDRESS = window.LWVagroCoin || '';
 const ABI = [
   'function mint() external',
   'function stamp(uint8 cityId) external',
@@ -28,7 +39,7 @@ const ABI = [
 const CITY_ID_MAP = Object.freeze({ amsterdam:0, athens:1, auckland:2, bangkok:3, beijing:4, berlin:5, bogota:6, buenosaires:7, cairo:8, capetown:9, delhi:10, dubai:11, hongkong:12, istanbul:13, jakarta:14, kualalumpur:15, lagos:16, lima:17, lisbon:18, london:19, losangeles:20, madrid:21, marrakesh:22, mexicocity:23, moscow:24, mumbai:25, nairobi:26, newyork:27, paris:28, rio:29, rome:30, seoul:31, singapore:32, stockholm:33, sydney:34, tokyo:35, toronto:36 });
 const CITY_IDS = Object.keys(CITY_ID_MAP); // index order = id order
 
-const state = { account: null, signer: null, hasPassport: false, stamps: new Set(), busy: false };
+const state = { account: null, signer: null, hasPassport: false, stamps: new Set(), nftId: 0, busy: false };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
@@ -59,6 +70,11 @@ async function refreshPassport() {
   const bits = BigInt(bitmap);
   state.stamps = new Set();
   for (let i = 0; i < CITY_IDS.length; i++) if ((bits >> BigInt(i)) & 1n) state.stamps.add(i);
+  try {
+    const provider = new JsonRpcProvider(new URL(RPC_URL, location.origin).href, CHAIN_ID, { staticNetwork: true });
+    const nft = new Contract(NFT_ADDRESS, NFT_ABI, provider);
+    state.nftId = Number(await nft.passportIdOf(state.account));
+  } catch { state.nftId = 0; }
 }
 
 async function ensureChain(ethereum) {
@@ -103,6 +119,20 @@ async function createPassport() {
     await refreshPassport();
     uiLink(state.hasPassport ? 'Passport created on Elysium.' : 'Transaction confirmed - the passport is not visible on-chain yet (indexing can lag).', EXPLORER + '/tx/' + tx.hash, state.hasPassport ? 'ely-ok' : 'ely-warn');
   } catch (e) { uiLink('Could not create passport: ' + String(e.shortMessage || e.message || e).slice(0, 160), null, 'ely-warn'); }
+  state.busy = false; render();
+}
+
+async function mintNFT() {
+  if (state.busy) return;
+  state.busy = true; ui('Minting your unique passport NFT on Elysium…');
+  try {
+    const c = new Contract(NFT_ADDRESS, NFT_ABI, state.signer);
+    const tx = await c.mint();
+    ui('Transaction sent - waiting for confirmation…');
+    await tx.wait();
+    await refreshPassport();
+    uiLink(state.nftId ? 'Passport NFT #' + state.nftId + ' is yours - soulbound to your wallet.' : 'Transaction confirmed - the NFT is not visible on-chain yet (indexing can lag).', EXPLORER + '/tx/' + tx.hash, state.nftId ? 'ely-ok' : 'ely-warn');
+  } catch (e) { uiLink('Could not mint NFT: ' + String(e.shortMessage || e.message || e).slice(0, 160), null, 'ely-warn'); }
   state.busy = false; render();
 }
 
@@ -184,6 +214,43 @@ function render() {
     list.append(li);
   }
   root.append(list);
+
+  /* passport NFT: one unique soulbound NFT per explorer */
+  const nh = document.createElement('h3'); nh.textContent = 'Passport NFT';
+  const nn = document.createElement('p'); nn.className = 'ely-note';
+  nn.textContent = 'One unique NFT for your passport, soulbound to your wallet: it can never be transferred or faked. Minting costs a tiny bit of your own HYPE gas (about 0.00004).';
+  root.append(nh, nn);
+  if (state.nftId) {
+    const np = document.createElement('p');
+    np.innerHTML = 'Your passport NFT <strong>#' + state.nftId + '</strong> · soulbound · <a href="' + esc(EXPLORER + '/token/' + NFT_ADDRESS + '/instance/' + state.nftId) + '" target="_blank" rel="noreferrer noopener">view on explorer</a>';
+    root.append(np);
+  } else {
+    const b = document.createElement('button'); b.className = 'lk-btn'; b.type = 'button'; b.disabled = state.busy;
+    b.textContent = 'Mint my passport NFT';
+    b.onclick = () => mintNFT();
+    root.append(b);
+  }
+
+  /* explorer roadmap: every city, stamped or not */
+  const rh = document.createElement('h3'); rh.textContent = 'Explorer roadmap · ' + state.stamps.size + ' / ' + CITY_IDS.length + ' cities';
+  const rl = document.createElement('ul'); rl.className = 'ely-stamps';
+  CITY_IDS.forEach((cid, i) => {
+    const li = document.createElement('li');
+    li.textContent = cid + (state.stamps.has(i) ? ' · on-chain ✓' : ' · not stamped yet');
+    if (!state.stamps.has(i)) li.style.opacity = '.55';
+    rl.append(li);
+  });
+  root.append(rh, rl);
+
+  /* VAGRO coin CA slot: placeholder until launch, never a fake address */
+  const ch = document.createElement('h3'); ch.textContent = 'VAGRO coin';
+  const cp = document.createElement('p'); cp.className = 'ely-note';
+  if (CA_ADDRESS) {
+    cp.innerHTML = 'Contract: <a href="' + esc(EXPLORER + '/address/' + CA_ADDRESS) + '" target="_blank" rel="noreferrer noopener">' + esc(CA_ADDRESS) + '</a>';
+  } else {
+    cp.textContent = 'Launching soon on Elysium. The official contract address will appear here and only here - never trust an address from anywhere else.';
+  }
+  root.append(ch, cp);
 }
 
 window.LWElysium = {

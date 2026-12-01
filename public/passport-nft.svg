@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+  <rect width="500" height="500" fill="#04181c"/>
+  <rect x="40" y="60" width="420" height="380" rx="24" fill="#0a2a33" stroke="#6fcde8" stroke-width="6"/>
+  <text x="250" y="140" font-family="Georgia, serif" font-size="44" font-weight="bold" fill="#6fcde8" text-anchor="middle">VAGRO</text>
+  <text x="250" y="190" font-family="Georgia, serif" font-size="30" fill="#e8f6fb" text-anchor="middle">Explorer Passport</text>
+  <circle cx="250" cy="290" r="52" fill="none" stroke="#6fcde8" stroke-width="5"/>
+  <path d="M250 244 l12 34 36 2 -27 23 9 35 -30 -20 -30 20 9 -35 -27 -23 36 -2 z" fill="#6fcde8"/>
+  <text x="250" y="400" font-family="system-ui, sans-serif" font-size="22" fill="#9fd8ea" text-anchor="middle">Elysium · Hyperliquid L2 · Soulbound</text>
+</svg>
