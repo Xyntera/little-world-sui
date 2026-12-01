@@ -44,6 +44,7 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
       <button class="lk-icon" id="btn-menu" title="Menu" aria-label="Open menu with more options" aria-haspopup="true" aria-expanded="false" aria-controls="mmenu" hidden>Menu</button>
       <div class="lk-hud-icons">
         <button class="lk-icon" id="btn-messages" hidden>Messages</button>
+        <button class="lk-icon" id="btn-chat" title="Text chat: global and this area" aria-label="Text chat: global and this area">Chat</button>
         <button class="lk-icon" id="btn-voice" title="Voice room (beta)" aria-label="Voice room" hidden>Voice</button>
         <button class="lk-icon" id="btn-games" title="Play minigames" aria-label="Games: Ludo-style race, Echo Dance, Freeze Beat">Games</button>
         <button class="lk-icon lk-explore-trigger" id="btn-explore" aria-label="Open illustrated explore banner">Explore</button>
@@ -328,6 +329,21 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
     <form id="dm-form" class="lk-dm-form" autocomplete="off"><input id="dm-input" maxlength="500" placeholder="Write a message" aria-label="Message"><button class="lk-btn lk-btn-gold" type="submit" id="dm-send">Send</button></form>
     <p class="lk-sub" id="dm-status" role="status" aria-live="polite"></p>
     <div class="lk-dm-safety" id="dm-safety"><button class="lk-mini" type="button" id="dm-block">Block</button><button class="lk-mini" type="button" id="dm-unblock" hidden>Unblock</button><select id="dm-cat" aria-label="Report reason"><option value="harassment">Harassment</option><option value="spam">Spam</option><option value="hate">Hate</option><option value="sexual">Sexual</option><option value="cheating">Cheating</option><option value="other">Other</option></select><button class="lk-mini" type="button" id="dm-report">Report</button></div><p class="lk-sub" id="dm-report-note">Report only saves a note. Nobody reviews reports yet, so Block is what stops messages.</p>
+  </aside>
+
+  <aside class="lk-panel lk-side" id="panel-chat" hidden>
+    <button class="lk-close" data-close aria-label="Close">&times;</button>
+    <p class="lk-eyebrow">CHAT</p>
+    <h1 class="lk-h1" id="chat-title">Global chat</h1>
+    <div class="lk-chat-tabs" role="tablist" aria-label="Chat room">
+      <button class="lk-mini lk-tap" type="button" id="chat-tab-global" role="tab">Global</button>
+      <button class="lk-mini lk-tap" type="button" id="chat-tab-area" role="tab">Area</button>
+    </div>
+    <p class="lk-sub" id="chat-scope-note"></p>
+    <ul class="lk-dm-thread" id="chat-thread" aria-live="polite"></ul>
+    <form id="chat-form" class="lk-dm-form" autocomplete="off"><input id="chat-input" maxlength="240" placeholder="Say hi" aria-label="Chat message"><button class="lk-btn lk-btn-gold" type="submit" id="chat-send">Send</button></form>
+    <p class="lk-sub" id="chat-status" role="status" aria-live="polite"></p>
+    <p class="lk-sub">Everyone in the room can read these messages. Rooms clear when the game server restarts, and messages from people you blocked stay hidden.</p>
   </aside>
 
   <aside class="lk-panel lk-side" id="panel-help" hidden>

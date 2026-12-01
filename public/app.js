@@ -198,6 +198,8 @@ function setPanel(p) {
   $('panel-voice').hidden = state.panel !== 'voice';
   $('panel-dm').hidden = state.panel !== 'dm' || !SOCIAL_ON;
   if (state.panel === 'dm' && SOCIAL_ON) dmOpen(); else dmStop();
+  $('panel-chat').hidden = state.panel !== 'chat';
+  if (state.panel === 'chat') chatOpen(); else chatStop();
   $('panel-events').hidden = state.panel !== 'events';
   if (state.panel === 'events') renderEvents();
   if (state.panel === 'ludo') ludoOpen(); else ludoStop();
@@ -2967,6 +2969,7 @@ function boot() {
   $('gate-close').onclick = closeGate;
   $('btn-games').onclick = () => setPanel('games');
   $('btn-voice').onclick = () => setPanel('voice');
+  $('btn-chat').onclick = () => setPanel('chat');
   voiceWire();
   ludoWire(); echoWire();
 freezeWire();
@@ -3694,6 +3697,56 @@ var SOCIAL_ON = false, PAIR_UI_ON=false;
 const DM = { mode:'inbox',peer: null, timer: null, gen: 0, polling: false, loadingOlder: false, seen: new Map(), more: false, all: [], drafts: {}, rev: {}, peerShown: null };
 function dmApi(p, body) { return api('/players/' + state.account.playerId + p, body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) }); }
 const dmLive = (gen, id) => SOCIAL_ON && gen === DM.gen && DM.peer && DM.peer.id === id && state.panel === 'dm';
+/* ---------- world text chat (global + area rooms) ---------- */
+const CHAT = { tab: 'global', seen: 0, timer: null, gen: 0, busy: false, roomShown: '' };
+const chatRoomKey = () => CHAT.tab === 'area' ? 'city:' + state.city : 'global';
+function chatStatus(t, err) { const el = $('chat-status'); el.textContent = t || ''; el.style.color = err ? '#e88' : ''; }
+function chatSyncTabs() {
+  const area = CHAT.tab === 'area';
+  $('chat-tab-global').classList.toggle('is-on', !area);
+  $('chat-tab-area').classList.toggle('is-on', area);
+  $('chat-title').textContent = area ? 'Area chat' : 'Global chat';
+  $('chat-scope-note').textContent = area ? 'Only players in ' + (state.city === 'kerala' ? 'Kerala' : (CITY_DEFS[state.city] || {}).name || 'this city') + ' read this room. It follows you when you travel.' : 'Everyone in the world reads this room.';
+}
+function chatStop() { CHAT.gen++; if (CHAT.timer) { clearInterval(CHAT.timer); CHAT.timer = null; } }
+function chatOpen() {
+  if (CHAT.timer) { clearInterval(CHAT.timer); CHAT.timer = null; }
+  const gen = ++CHAT.gen;
+  CHAT.seen = 0; CHAT.roomShown = '';
+  $('chat-thread').innerHTML = '';
+  chatSyncTabs();
+  chatFetch(gen);
+  CHAT.timer = setInterval(() => chatFetch(gen), 3000);
+}
+async function chatFetch(gen) {
+  if (CHAT.busy || state.panel !== 'chat' || !state.account || !state.account.playerId) return;
+  const room = chatRoomKey();
+  if (room !== CHAT.roomShown) { CHAT.roomShown = room; CHAT.seen = 0; $('chat-thread').innerHTML = ''; chatSyncTabs(); } /* travel moved the area room */
+  CHAT.busy = true;
+  try {
+    const r = await api('/players/' + state.account.playerId + '/chat?room=' + encodeURIComponent(room) + '&after=' + CHAT.seen);
+    if (gen !== CHAT.gen) return;
+    if (r.messages && r.messages.length) chatAppend(r.messages);
+  } catch (e) { if (gen === CHAT.gen) chatStatus(e.message, true); }
+  finally { CHAT.busy = false; }
+}
+function chatAppend(list) {
+  const ul = $('chat-thread');
+  const nearBottom = ul.scrollTop + ul.clientHeight >= ul.scrollHeight - 40;
+  for (const m of list) {
+    if (!(m.id > CHAT.seen)) continue;
+    CHAT.seen = m.id;
+    const li = document.createElement('li');
+    li.className = 'lk-chat-msg' + (state.account && m.sender === state.account.playerId ? ' is-mine' : '');
+    const who = document.createElement('b'); who.textContent = m.name || 'Player';
+    li.appendChild(who); li.appendChild(document.createTextNode(' ' + m.body));
+    ul.appendChild(li);
+  }
+  while (ul.children.length > 120) ul.removeChild(ul.firstChild);
+  if (nearBottom) ul.scrollTop = ul.scrollHeight;
+}
+function chatSetTab(tab) { if (CHAT.tab === tab) return; CHAT.tab = tab; CHAT.roomShown = ''; CHAT.seen = 0; $('chat-thread').innerHTML = ''; chatSyncTabs(); chatFetch(CHAT.gen); }
+
 let dmErr = false; const dmMsg = (t, err) => { $('dm-status').textContent = t; dmErr = !!err; };
 function dmSaveDraft() { if (DM.peerShown) { const v = $('dm-input').value; if (v) DM.drafts[DM.peerShown] = v; else delete DM.drafts[DM.peerShown]; } }
 const DM_GONE = new Set(); // ids this tab deleted or saw leave: ids are never reused, so a late (held) poll response cannot bring them back
@@ -3793,6 +3846,16 @@ function dmOpen() {callCleanupRender();
 function dmStop() { callStop(); if (DM.timer || DM.peerShown) dmSaveDraft(); DM.gen++; DM.polling = false; DM.loadingOlder = false; clearInterval(DM.timer); DM.timer = null; }
 function dmWire() {
  $('call-invite').onclick=()=>callAction('invite');$('call-accept').onclick=()=>callAction('accept');$('call-end').onclick=()=>callAction('end');$('call-options').onclick=callOptions;
+  $('chat-tab-global').onclick=()=>chatSetTab('global');$('chat-tab-area').onclick=()=>chatSetTab('area');
+  $('chat-form').onsubmit = async ev => {
+    ev.preventDefault(); const text = $('chat-input').value.trim(); if (!text || !state.account || !state.account.playerId) return;
+    $('chat-send').disabled = true;
+    try {
+      const r = await api('/players/' + state.account.playerId + '/chat', { method: 'POST', body: JSON.stringify({ room: chatRoomKey(), body: text }) });
+      $('chat-input').value = ''; if (r.message) chatAppend([r.message]); chatStatus('');
+    } catch (e) { chatStatus(e.status === 429 ? 'Slow down a little.' : e.message, true); }
+    finally { $('chat-send').disabled = false; }
+  };
   $('call-check').onclick=callInboxCheck;$('call-check-open').onclick=callInboxOpen;$('call-cleanup-retry').onclick=callRetryCleanup;$('btn-messages').onclick=dmShowInbox;$('dm-inbox-back').onclick=dmShowInbox;$('dm-inbox-more').onclick=()=>dmInboxLoad(true);
   $('dm-older').onclick = dmLoadOlder;
   $('dm-input').addEventListener('input', () => { if (DM.peerShown) DM.rev[DM.peerShown] = (DM.rev[DM.peerShown] || 0) + 1; });

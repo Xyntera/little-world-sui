@@ -81,6 +81,19 @@ const JOIN_BONUS = 15;
 const PRESENCE_TTL_MS = 60 * 1000;
 const PV_CLAIM_TTL_MS = 14 * 1000;
 const pvClaims = new Map();
+const worldChat = new Map(); /* room -> { msgs: [{id,at,sender,name,body}], t } - world text chat: in-memory, last 100 per room, resets on restart */
+let chatSeq = 0;
+const CHAT_KEEP = 100, CHAT_MAX_ROOMS = 250, CHAT_MAX_LEN = 240, CHAT_RATE = 20; /* CHAT_RATE: messages per player per minute */
+const chatHits = new Map();
+const CHAT_ROOM_RE = /^(global|city:[a-z0-9][a-z0-9-]{0,23})$/;
+function chatRoom(key) {
+  let r = worldChat.get(key);
+  if (!r) {
+    if (worldChat.size >= CHAT_MAX_ROOMS) { let oldK = null, oldT = Infinity; for (const [k, v] of worldChat) if (v.t < oldT) { oldT = v.t; oldK = k; } if (oldK) worldChat.delete(oldK); }
+    r = { msgs: [], t: 0 }; worldChat.set(key, r);
+  }
+  r.t = Date.now(); return r;
+}
 const cityBalls = new Map(); // 118v/w beach-ball relay: city -> Map(ballId -> {x,z,vx,vz,pid,tab,t}); in-memory only, same durability class as pvClaims
 const voiceDrops = new Map(); // pid -> time: dropped from voice because the destination city room was full
 
@@ -809,6 +822,30 @@ async function handleApi(req, res, url, parts) {
         const msgs = await store.dmsBetween(player.id, t.id, 50, before);
         await store.markDmRead(player.id, t.id, msgs.filter(m => m.recipient === player.id && !m.readAt).map(m => m.id)); // only what was delivered in this response
         return send(res, 200, { messages: msgs, hasMore: msgs.length === 50, retentionDays: DM_RETENTION_DAYS });
+      }
+      return send(res, 405, { error: 'method not allowed' });
+    }
+
+    if (action === 'chat') { /* world text chat: global room + one room per city; in-memory, last 100 per room */
+      const now = Date.now();
+      if (req.method === 'POST') {
+        if (!hit(chatHits, player.id, now, 60000, CHAT_RATE)) return send(res, 429, { error: 'too many messages' });
+        const body = await readBody(req);
+        const room = String(body.room || '');
+        if (!CHAT_ROOM_RE.test(room)) return send(res, 400, { error: 'unknown chat room' });
+        const text = String(body.body || '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, CHAT_MAX_LEN);
+        if (!text) return send(res, 400, { error: 'message is empty' });
+        const m = { id: ++chatSeq, at: new Date(now).toISOString(), sender: player.id, name: player.name, body: text };
+        const r = chatRoom(room); r.msgs.push(m); if (r.msgs.length > CHAT_KEEP) r.msgs.splice(0, r.msgs.length - CHAT_KEEP);
+        return send(res, 201, { message: m });
+      }
+      if (req.method === 'GET') {
+        const room = String(url.searchParams.get('room') || '');
+        if (!CHAT_ROOM_RE.test(room)) return send(res, 400, { error: 'unknown chat room' });
+        const aq = url.searchParams.get('after'); const after = aq && /^\d+$/.test(aq) ? Number(aq) : 0;
+        const msgs = chatRoom(room).msgs.filter(m => m.id > after);
+        const hide = SOCIAL ? await blockedSet(player.id, msgs.map(m => m.sender)) : new Set(); /* blocked people stay hidden, same rule as DMs */
+        return send(res, 200, { messages: msgs.filter(m => !hide.has(m.sender)) });
       }
       return send(res, 405, { error: 'method not allowed' });
     }

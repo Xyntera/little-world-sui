@@ -891,3 +891,9 @@ body:is(.lk-menu-open,.lk-ride-open,.lk-gate-open,.lk-graphics-down) #map-marker
 .lk-wallet-verified { background: rgba(111, 205, 232, 0.14); }
 .lk-pill:focus-visible, .lk-icon:focus-visible, .lk-btn:focus-visible { outline: 2px solid #6fcde8; outline-offset: 2px; }
 a { color: #8fd6ef; }
+
+/* world text chat */
+.lk-chat-tabs{display:flex;gap:8px;margin:2px 0 8px}
+.lk-chat-tabs .is-on{outline:2px solid #6fcde8;outline-offset:1px}
+.lk-chat-msg b{color:#6fcde8;font-weight:600;margin-right:4px}
+.lk-chat-msg.is-mine b{color:#ffd37a}
