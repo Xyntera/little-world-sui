@@ -420,6 +420,13 @@ const TURN_STATIC_SECRET = process.env.TURN_STATIC_SECRET || 'openrelayprojectse
 const VOICE_MAX = Math.max(2, Math.min(50, Number(process.env.VOICE_MAX) || 50)), VOICE_TTL = 15000; // room size cap; each member still hears only their VOICE_HEAR nearest
 const VOICE_HEAR = Math.max(1, Math.min(24, Number(process.env.VOICE_HEAR) || 12)); // global voice room (Dec 1): a member hears everyone in the room up to this cap; beyond it a deterministic tie-break picks
 const VOICE_INBOUND = Math.max(VOICE_HEAR, Math.min(24, Number(process.env.VOICE_INBOUND) || 12)); // cap on total connections per member so a dense pile can't force unbounded uploads
+const LIVEKIT_URL = process.env.LIVEKIT_URL || '', LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || '', LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || '';
+const VOICE_TRANSPORT = process.env.VOICE_TRANSPORT || ((LIVEKIT_URL && LIVEKIT_API_KEY && LIVEKIT_API_SECRET) ? 'livekit' : 'p2p'); /* livekit = media through LiveKit Cloud SFU; p2p = the original WebRTC mesh (one-flag fallback) */
+function livekitAccessToken(identity, name, room, canPublish) { /* LiveKit access token: HS256 JWT, grants under the video claim (livekit-server-sdk format), 1h TTL */
+  const now = Math.floor(Date.now() / 1000), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const head = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ iss: LIVEKIT_API_KEY, sub: String(identity), name: String(name || ''), iat: now, nbf: now - 10, exp: now + 3600, video: { roomJoin: true, room, canPublish: !!canPublish, canSubscribe: true, canPublishData: false } });
+  return head + '.' + crypto.createHmac('sha256', LIVEKIT_API_SECRET).update(head).digest('base64url');
+}
 
 // ---- abuse limits (in-memory, per dyno; generous for real play) ----
 const collectRate = new Map(), joinRate = new Map();
@@ -784,6 +791,11 @@ async function handleApi(req, res, url, parts) {
         m.set(player.id, { name: player.name, last: now, queue: [], listenOnly: !!body.listenOnly });
         voiceOf.set(player.id, room); voiceDrops.delete(player.id);
         return send(res, 200, voiceView(room, player.id, await blockedSet(player.id, [...m.keys()])));
+      }
+      if (sub === 'livekit-token' && req.method === 'POST') { // LiveKit transport: join token for the global room; our voice rooms stay the membership/report layer
+        if (VOICE_TRANSPORT !== 'livekit') return send(res, 404, { error: 'not found' });
+        const body = await readBody(req);
+        return send(res, 200, { url: LIVEKIT_URL, room: 'world', token: livekitAccessToken(player.id, player.name, 'world', !body.listenOnly) });
       }
       const mine = voiceOf.get(player.id), mm = mine && voiceRooms.get(mine), me = mm && mm.get(player.id);
       // A non-owning tab must not drain signals or end the active driver's world voice.
@@ -1194,10 +1206,10 @@ async function handleApi(req, res, url, parts) {
     if (voiceDiagN <= 5000) console.log('voice-diag', ok(b.s), 'ice=' + ok(b.ice), 'role=' + ok(b.role), 'pair=' + ok(b.pair), 'gather=' + ok(b.gather), 'rx=' + Math.min(99999999, Number(b.rx) || 0), 'ac=' + ok(b.ac), 'pan=' + ok(b.pan), 'ael=' + ok(b.ael), 'ms=' + Math.min(99999, Number(b.ms) || 0));
     return send(res, 200, { ok: true });
   }
-    if (req.method === 'GET' && url.pathname === '/api/voice-ice') { // public ICE config: STUN + TURN relays (static-auth credentials, per-request, 24h TTL)
+    if (req.method === 'GET' && url.pathname === '/api/voice-ice') { // public ICE config + voice transport flag: STUN + TURN relays (static-auth credentials, per-request, 24h TTL)
       const user = (Math.floor(Date.now() / 1000) + 86400) + ':littleworld';
       const cred = crypto.createHmac('sha1', TURN_STATIC_SECRET).update(user).digest('base64');
-      return send(res, 200, { iceServers: [
+      return send(res, 200, { transport: VOICE_TRANSPORT, iceServers: [
         { urls: ['stun:stun.cloudflare.com:3478', 'stun:openrelay.metered.ca:80'] },
         { urls: ['turn:staticauth.openrelay.metered.ca:80', 'turn:staticauth.openrelay.metered.ca:443', 'turn:staticauth.openrelay.metered.ca:443?transport=tcp'], username: user, credential: cred },
         { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }, // legacy public creds; kept as a second relay option while they still answer
@@ -1205,7 +1217,7 @@ async function handleApi(req, res, url, parts) {
     }
   if (req.method === 'GET' && url.pathname === '/api/health') {
     { const cut = Date.now() - 86400000; for (const [k, t] of legacyPlayers) if (t < cut) legacyPlayers.delete(k); }
-    return send(res, 200, { ok: true, storage: store.kind, voice: VOICE_ENABLED, social: SOCIAL, pairVoice: PAIR_VOICE, dmRetentionDays: SOCIAL || dmPurgeState.active ? DM_RETENTION_DAYS : null, dmPurge: SOCIAL || dmPurgeState.active ? dmPurgeState : null, voiceMax: VOICE_MAX, legacyMode: LEGACY_MODE, legacyCollects, legacyPlayers24h: legacyPlayers.size });
+    return send(res, 200, { ok: true, storage: store.kind, voice: VOICE_ENABLED, voiceTransport: VOICE_TRANSPORT, social: SOCIAL, pairVoice: PAIR_VOICE, dmRetentionDays: SOCIAL || dmPurgeState.active ? DM_RETENTION_DAYS : null, dmPurge: SOCIAL || dmPurgeState.active ? dmPurgeState : null, voiceMax: VOICE_MAX, legacyMode: LEGACY_MODE, legacyCollects, legacyPlayers24h: legacyPlayers.size });
   }
   return send(res, 404, { error: 'not found' });
 }

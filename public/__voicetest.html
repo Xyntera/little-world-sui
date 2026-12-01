@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><title>voice test peer</title>
+<script>
+// Lightweight protocol peer for voice testing: same server API + same WebRTC semantics as the app client.
+window.__vt = { log: [] };
+(async () => {
+  const FORCE = location.search.includes('relay=1');
+  const out = window.__vt;
+  try {
+    const j = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Bravo', district: 'none', adult: true }) }).then(r => r.json());
+    const pid = j.player.id, auth = { 'content-type': 'application/json', Authorization: 'Bearer ' + j.token };
+    out.pid = pid;
+    const ice = await fetch('/api/voice-ice').then(r => r.json());
+    out.iceCount = ice.iceServers.length;
+    const pc = new RTCPeerConnection({ iceServers: ice.iceServers, iceTransportPolicy: FORCE ? 'relay' : 'all' });
+    out.state = () => pc.connectionState;
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ac.createOscillator(); osc.frequency.value = 440;
+    const lfo = ac.createOscillator(); lfo.frequency.value = 3; const lfoG = ac.createGain(); lfoG.gain.value = 0.4;
+    const g = ac.createGain(); g.gain.value = 0.7;
+    lfo.connect(lfoG); lfoG.connect(g.gain); osc.connect(g);
+    const dest = ac.createMediaStreamDestination(); g.connect(dest); osc.start(); lfo.start();
+    const stream = dest.stream; out.srcStream = stream; // real generated audio: survives voice processing, proves the encode/decode path
+    out.acState = ac.state; if (ac.state === 'suspended') { await ac.resume().catch(() => {}); out.acStateAfter = ac.state; }
+    { const an2 = ac.createAnalyser(); an2.fftSize = 512; const src = ac.createMediaStreamSource(stream); src.connect(an2);
+      await new Promise(r => setTimeout(r, 600)); const bb = new Uint8Array(an2.fftSize); an2.getByteTimeDomainData(bb);
+      let s2 = 0; for (let j = 0; j < bb.length; j++) { const d = (bb[j]-128)/128; s2 += d*d; } out.localRms = +Math.sqrt(s2/bb.length).toFixed(4); }
+    stream.getTracks().forEach(t => pc.addTrack(t, stream));
+    pc.ontrack = e => { out.remoteStream = e.streams[0] || new MediaStream([e.track]); };
+    pc.onconnectionstatechange = () => { out.conn = pc.connectionState; };
+    let rgen = 0, pending = [];
+    const sig = data => fetch(`/api/players/${pid}/voice/signal?tab=x`, { method: 'POST', headers: auth, body: JSON.stringify({ to: out.peerId, data: Object.assign({ g: out.gen || 0, f: rgen }, data) }) });
+    pc.onicecandidate = e => { if (e.candidate && out.peerId) sig({ c: e.candidate }); };
+    await fetch(`/api/players/${pid}/voice/join?tab=x`, { method: 'POST', headers: auth, body: '{}' });
+    out.joined = true;
+    let offered = false;
+    out.polls = 0;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 90000) {
+      out.polls++;
+      const r = await fetch(`/api/players/${pid}/voice?tab=x`, { headers: auth }).then(r => r.json());
+      out.members = (r.members || []).map(m => m.name);
+      out.hearN = (r.hear || []).length;
+      const other = (r.members || []).find(m => m.id !== pid);
+      if (other) {
+        out.peerId = other.id;
+        const iCall = pid < other.id; // lower id calls (same rule as the app client)
+        if (iCall && !offered) {
+          offered = true; out.offered = true; out.gen = Date.now() * 100 + 7;
+          const off = await pc.createOffer(); await pc.setLocalDescription(off);
+          await sig({ d: pc.localDescription });
+        }
+        for (const s of (r.signals || [])) {
+          if (s.from !== other.id || !s.data || s.data._done) continue; s.data._done = 1;
+          const g = s.data.g || 0;
+          if (s.data.d) {
+            if (g < rgen) continue; rgen = g;
+            await pc.setRemoteDescription(s.data.d);
+            for (const c of pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+            if (s.data.d.type === 'offer') { const an = await pc.createAnswer(); await pc.setLocalDescription(an); out.gen = g; await sig({ d: pc.localDescription }); }
+          } else if (s.data.c) { if (pc.remoteDescription) await pc.addIceCandidate(s.data.c).catch(() => {}); else pending.push(s.data.c); }
+        }
+      }
+      await new Promise(res => setTimeout(res, 800));
+    }
+  } catch (e) { out.error = String(e && e.message || e); }
+})();
+</script>

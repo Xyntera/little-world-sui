@@ -2974,18 +2974,18 @@ gamesWire();
 }
 /* ---------- Voice (WebRTC mesh, opt-in) ---------- */
 const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }]; // fallback until /api/voice-ice answers; the endpoint adds TURN relays so mobile/carrier-grade NAT pairs can connect
-const V = { on: false, stream: null, peers: new Map(), muted: false, blocked: new Set(), timer: null, members: [], listenOnly: false, hearSet: new Set(), inSet: new Set(), ac: null, pan: new Map(), lisT: null, ice: null, hearMax: 12, resumeHook: false };
+const V = { on: false, stream: null, peers: new Map(), muted: false, blocked: new Set(), timer: null, members: [], listenOnly: false, hearSet: new Set(), inSet: new Set(), ac: null, pan: new Map(), lisT: null, ice: null, hearMax: 12, resumeHook: false, transport: null, lk: null, lkAudio: new Map() }; /* transport: 'livekit' = media via LiveKit Cloud SFU (Dec 1), 'p2p' = WebRTC mesh fallback; our server stays source of truth for membership/mute/block/report */
 try { JSON.parse(localStorage.getItem('lk.voice.blocked') || '[]').forEach(x => V.blocked.add(x)); } catch {}
 const vApi = (p, body) => api('/players/' + state.account.playerId + '/voice' + p + '?tab=' + encodeURIComponent(TAB_ID), body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) });
 function voiceWire() {
-  fetch('/api/voice-ice').then(r => r.ok ? r.json() : null).then(c => { if (c && Array.isArray(c.iceServers) && c.iceServers.length) V.ice = c.iceServers; }).catch(() => {});
+  fetch('/api/voice-ice').then(r => r.ok ? r.json() : null).then(c => { if (c && Array.isArray(c.iceServers) && c.iceServers.length) V.ice = c.iceServers; if (c && c.transport) V.transport = c.transport; }).catch(() => {});
   fetch('/api/health').then(r => r.json()).then(h => { $('btn-voice').hidden = !h.voice; $('btn-mic').hidden = !h.voice; SOCIAL_ON = h.social === true;PAIR_UI_ON=h.pairVoice===true&&h.voice===true;$('btn-messages').hidden=!SOCIAL_ON;if(SOCIAL_ON&&h.dmRetentionDays)$('dm-retention').textContent='Messages are stored as readable text on the server and expire after '+h.dmRetentionDays+' days. Backups may keep copies longer.'; { const vb = document.getElementById('voice-blocked'); if (vb) vb.hidden = !SOCIAL_ON; } if (h.voiceMax) $('voice-max-n').textContent = h.voiceMax; }).catch(() => {});
   $('voice-join').onclick = () => voiceJoin(false);
   $('voice-listen').onclick = () => voiceJoin(true);
   $('voice-cancel').onclick = () => voiceLeave();
   $('voice-leave').onclick = () => voiceLeave(); $('voice-tap').onclick = voiceTap;
   $('btn-mic').onclick = () => micToggle(); micBtnRender();
-  $('voice-mute').onclick = () => { V.muted = !V.muted; if (V.stream) V.stream.getAudioTracks().forEach(t => t.enabled = !V.muted); voiceRender(); };
+  $('voice-mute').onclick = () => { V.muted = !V.muted; if (V.stream) V.stream.getAudioTracks().forEach(t => t.enabled = !V.muted); if (V.lk) V.lk.localParticipant.setMicrophoneEnabled(!V.muted).catch(() => {}); voiceRender(); };
 }
 function micBtnRender() { // on-screen voice toggle (tap to talk, tap again to mute; mic off until tapped)
   const b = $('btn-mic'); if (!b) return;
@@ -3018,7 +3018,7 @@ async function micToggle() {
     } finally { if(session===voiceSession)V.busy = false; }
     await voiceJoin(false);
   }
-  else { V.muted = !V.muted; if (V.stream) V.stream.getAudioTracks().forEach(t => t.enabled = !V.muted); voiceRender(); }
+  else { V.muted = !V.muted; if (V.stream) V.stream.getAudioTracks().forEach(t => t.enabled = !V.muted); if (V.lk) V.lk.localParticipant.setMicrophoneEnabled(!V.muted).catch(() => {}); voiceRender(); }
   micBtnRender();
 }
 let voiceSession=0,voicePendingJoin=null;
@@ -3060,10 +3060,38 @@ async function voiceJoin(listenOnly) {
   if (jr && jr.hear) { V.hearSet = new Set(jr.hear); V.inSet = new Set(jr.inbound || []); }
   try { if (!V.ac && (window.AudioContext || window.webkitAudioContext)) { V.ac = new (window.AudioContext || window.webkitAudioContext)(); const ac=V.ac;ac.onstatechange=()=>{if(V.ac===ac&&V.on)voiceRender();};if (V.ac.state === 'suspended') V.ac.resume().catch(() => {}); } } catch {}
   V.on = true; $('voice-intro').hidden = true; $('voice-live').hidden = false;
+  if (V.transport === 'livekit') { try { await voiceLiveKitJoin(session, listenOnly); } catch (e) { if (session === voiceSession) { V.transport = 'p2p'; pushToast('Live voice service unavailable; using direct voice.'); } } } /* LiveKit failure falls back to the P2P mesh for this session */
   if (V.stream) voiceLevelWatch(V.stream, session);
   clearInterval(V.timer); V.timer = setInterval(voicePoll, 1000); clearInterval(V.st); V.st = setInterval(voiceStats, 2000); voicePoll();
-  if (!V.resumeHook) { V.resumeHook = true; const resumeAudio = () => { if (!V.on) return; if (V.ac && (V.ac.state === 'suspended' || V.ac.state === 'interrupted')) V.ac.resume().catch(() => {}); for (const p of V.peers.values()) if (p.audio) p.audio.play().catch(() => {}); }; document.addEventListener('touchend', resumeAudio, { passive: true }); document.addEventListener('click', resumeAudio); } // mobile browsers can re-suspend audio after the join gesture; any later tap revives it
+  if (!V.resumeHook) { V.resumeHook = true; const resumeAudio = () => { if (!V.on) return; if (V.ac && (V.ac.state === 'suspended' || V.ac.state === 'interrupted')) V.ac.resume().catch(() => {}); for (const p of V.peers.values()) if (p.audio) p.audio.play().catch(() => {}); for (const a of V.lkAudio.values()) a.el.play().catch(() => {}); }; document.addEventListener('touchend', resumeAudio, { passive: true }); document.addEventListener('click', resumeAudio); } // mobile browsers can re-suspend audio after the join gesture; any later tap revives it
   } finally { if(session===voiceSession){V.busy=false;V.joining=null;voiceJoinUi();} }
+}
+async function voiceLiveKitJoin(session, listenOnly) { /* LiveKit SFU media path (Dec 1): one global room; membership, block and report stay on our server; playback through the same proven <audio> element path */
+  if (!window.LivekitClient) throw new Error('LiveKit client not loaded');
+  const tk = await vApi('/livekit-token', { listenOnly: !!listenOnly });
+  if (session !== voiceSession || !tk || !tk.token) throw new Error('no LiveKit token');
+  const room = new LivekitClient.Room({ adaptiveStream: false, dynacast: false, publishDefaults: { dtx: true, red: false, audioBitrate: 64000 } }); /* dtx on, RED off, 64kbps Opus: low-latency speech */
+  V.lk = room;
+  room.on(LivekitClient.RoomEvent.TrackSubscribed, (track, pub, participant) => {
+    if (track.kind !== 'audio') return;
+    const id = String(participant.identity);
+    const old = V.lkAudio.get(id); if (old) { try { old.el.remove(); } catch {} V.lkAudio.delete(id); }
+    const el = track.attach(); el.autoplay = true; el.setAttribute('playsinline', ''); el.muted = V.blocked.has(id);
+    document.body.appendChild(el);
+    V.lkAudio.set(id, { el, track });
+    el.play().catch(() => {}); /* a failed autoplay is revived by the tap-resume hook and voiceTap */
+    voiceRender();
+  });
+  room.on(LivekitClient.RoomEvent.TrackUnsubscribed, (track, pub, participant) => {
+    const id = String(participant.identity), a = V.lkAudio.get(id);
+    if (a) { try { track.detach(a.el); a.el.remove(); } catch {} V.lkAudio.delete(id); }
+    voiceRender();
+  });
+  room.on(LivekitClient.RoomEvent.Disconnected, () => { if (V.lk === room && V.on) pushToast('Voice connection dropped. Leave and rejoin voice.'); });
+  await room.connect(tk.url, tk.token);
+  if (session !== voiceSession) { try { room.disconnect(); } catch {} if (V.lk === room) V.lk = null; throw new Error('stale session'); }
+  if (!listenOnly && V.stream) { const mt = V.stream.getAudioTracks()[0]; if (mt) await room.localParticipant.publishTrack(mt, { source: LivekitClient.Track.Source.Microphone }); }
+  fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s: 'lk-connected', pan: 'el', ael: listenOnly ? 'listen' : 'pub' }) }).catch(() => {});
 }
 function voiceCleanup() {
   voiceSession++;V.joining=null;V.pollStale=false;
@@ -3073,6 +3101,8 @@ function voiceCleanup() {
   for (const id of [...V.pan.keys()]) voiceDetach(id);
   for (const [id, p] of V.peers) { try { p.pc.close(); } catch {} if (p.audio) p.audio.remove(); }
   V.peers.clear(); V.hearSet = new Set(); V.inSet = new Set();
+  if (V.lk) { try { V.lk.disconnect(); } catch {} V.lk = null; }
+  for (const a of V.lkAudio.values()) { try { a.el.remove(); } catch {} } V.lkAudio.clear();
   V.speaking = false; if (V.levelTimer) { clearInterval(V.levelTimer); V.levelTimer = null; } if (V.levelCleanup) { V.levelCleanup(); V.levelCleanup = null; }
   if (V.ac) { try { V.ac.close(); } catch {} V.ac = null; }
   if (V.stream) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; }
@@ -3174,6 +3204,7 @@ async function voicePollInner() {
   if(!V.on||session!==voiceSession||city!==state.city||gen!==state._cityGen)return;
   V.pollStale=false;V.members = r.members; if (r.hearMax) V.hearMax = r.hearMax;
   const me = state.account.playerId;
+  if (V.transport === 'livekit' && V.lk) { /* LiveKit carries media; mesh peers stay off this session */ V.hearSet = new Set(r.hear || []); V.inSet = new Set(r.inbound || []); for (const [id, p] of [...V.peers]) { voiceDetach(id); voiceClosePeer(id); } } else {
   const hearNew = new Set(r.hear || []), inNew = new Set(r.inbound || []);
   const ids = new Set([...hearNew, ...inNew]); // connect only to voices nearby and to those nearby enough to hear us - not the whole room
   for (const [id, p] of [...V.peers]) { if (!ids.has(id)) { voiceDetach(id); voiceClosePeer(id); } else if (p.audible !== hearNew.has(id)) { p.audible = hearNew.has(id); if (p.audible && p.trackStream) voiceAttach(id, p, p.trackStream); if (!p.audible) { voiceDetach(id); if (p.audio) { p.audio.remove(); p.audio = null; } } } }
@@ -3219,10 +3250,11 @@ async function voicePollInner() {
       if(V.peers.get(sg.from)===p)voiceClosePeer(sg.from);
     }
   }
+  } /* end p2p mesh block */
   if(current())voiceRender();
 }
 function voiceSoundNeedsTap(){return !!((V.ac&&V.pan.size&&['suspended','interrupted'].includes(V.ac.state))||[...V.peers.values()].some(p=>p.needTap));}
-function voiceTap() { const hadAc = V.ac && ['suspended','interrupted'].includes(V.ac.state); if (hadAc) V.ac.resume().then(() => { for (const [id, p] of V.peers) if (!p.audio && V.pan.has(id)) p.needTap = false; voiceRender(); }).catch(() => voiceRender()); for (const p of V.peers.values()) if (p.audio) p.audio.play().then(() => { p.needTap = false; voiceRender(); }).catch(() => {}); }
+function voiceTap() { const hadAc = V.ac && ['suspended','interrupted'].includes(V.ac.state); if (hadAc) V.ac.resume().then(() => { for (const [id, p] of V.peers) if (!p.audio && V.pan.has(id)) p.needTap = false; voiceRender(); }).catch(() => voiceRender()); for (const p of V.peers.values()) if (p.audio) p.audio.play().then(() => { p.needTap = false; voiceRender(); }).catch(() => {}); for (const a of V.lkAudio.values()) a.el.play().catch(() => {}); }
 function voicePeerLabel(p) {
   if (!p) return 'connecting';
   if (p.needTap) return 'connected · tap "Turn on sound"';
@@ -3273,9 +3305,9 @@ function voiceRender() {
     li.innerHTML = '<span>' + esc(m.name) + (me ? ' (you)' : '') + (me && V.speaking ? ' · speaking' : '') + (m.listenOnly ? ' · listening' : '') + (!me && V.hearSet.has(m.id) ? ' · nearby' : '') + (!me && V.peers.has(m.id) ? ' · ' + voicePeerLabel(p) : (!me ? ' · in the room' : '')) + '</span>';
     if (!me) {
       const mb = document.createElement('button'); mb.className = 'lk-mini'; mb.textContent = V.blocked.has(m.id) ? 'Unmute' : 'Mute'; mb.setAttribute('aria-label', (V.blocked.has(m.id) ? 'Unmute ' : 'Mute ') + m.name);
-      mb.onclick = () => { if (V.blocked.has(m.id)) V.blocked.delete(m.id); else V.blocked.add(m.id); try { localStorage.setItem('lk.voice.blocked', JSON.stringify([...V.blocked])); } catch {} if (p && p.audio) p.audio.muted = V.blocked.has(m.id); const n = V.pan.get(m.id); if (n) n.g.gain.value = V.blocked.has(m.id) ? 0 : 1; voiceRender(); };
+      mb.onclick = () => { if (V.blocked.has(m.id)) V.blocked.delete(m.id); else V.blocked.add(m.id); try { localStorage.setItem('lk.voice.blocked', JSON.stringify([...V.blocked])); } catch {} if (p && p.audio) p.audio.muted = V.blocked.has(m.id); const la = V.lkAudio.get(m.id); if (la) la.el.muted = V.blocked.has(m.id); const n = V.pan.get(m.id); if (n) n.g.gain.value = V.blocked.has(m.id) ? 0 : 1; voiceRender(); };
       const rb = document.createElement('button'); rb.className = 'lk-mini'; rb.textContent = 'Report'; rb.setAttribute('aria-label', 'Report ' + m.name);
-      rb.onclick = async () => { const why = prompt('What happened? (short note, saved for the site owner)'); if (why === null) return; try { await vApi('/report', { target: m.id, reason: why }); V.blocked.add(m.id); if (p && p.audio) p.audio.muted = true; const n = V.pan.get(m.id); if (n) n.g.gain.value = 0; pushToast('Reported and muted ' + m.name); voiceRender(); } catch { pushToast('Could not send report'); } };
+      rb.onclick = async () => { const why = prompt('What happened? (short note, saved for the site owner)'); if (why === null) return; try { await vApi('/report', { target: m.id, reason: why }); V.blocked.add(m.id); if (p && p.audio) p.audio.muted = true; const lar = V.lkAudio.get(m.id); if (lar) lar.el.muted = true; const n = V.pan.get(m.id); if (n) n.g.gain.value = 0; pushToast('Reported and muted ' + m.name); voiceRender(); } catch { pushToast('Could not send report'); } };
       li.appendChild(mb); li.appendChild(rb);
       if (SOCIAL_ON) { const dmb = document.createElement('button'); dmb.className = 'lk-mini'; dmb.textContent = 'Message'; dmb.setAttribute('aria-label', 'Message ' + m.name); dmb.onclick = () => { DM.mode='thread';DM.peer = { id: m.id, name: m.name }; if (state.panel === 'dm') state.panel = 'none'; setPanel('dm'); }; li.appendChild(dmb); }
     }
