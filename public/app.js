@@ -3049,7 +3049,7 @@ async function voiceJoin(listenOnly) {
   try {
   V.listenOnly = listenOnly; V.muted = false;
   if (!listenOnly) {
-    try { const stream=await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });if(session!==voiceSession){stream.getTracks().forEach(t=>t.stop());return;}V.stream=stream;voiceWatchCapture(stream,session);if(session!==voiceSession)return; }
+    try { const stream=await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1, latency: 0 } });if(session!==voiceSession){stream.getTracks().forEach(t=>t.stop());return;}V.stream=stream;voiceWatchCapture(stream,session);if(session!==voiceSession)return; }
     catch { if(session===voiceSession)pushToast('Microphone not allowed. You can join listen-only.');return; }
   }
   if(state._positionSuppressed){voiceCleanup();pushToast('Another tab is driving this account. Microphone stopped here.');return;}
@@ -3101,6 +3101,29 @@ function voiceDiag(s, p) { // outcome + network path only: no audio, no ids, no 
     fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s, ice: p.pc.iceConnectionState, ms: Date.now() - p.t0, role: p.lower ? 'caller' : 'callee', pair, gather: p.gather ? [...p.gather].join('+') : '', rx: p.rx || 0, ac: V.ac ? V.ac.state : 'none', pan: pOf ? (pOf.attachPath || 'none') : 'none', ael: p.audio ? (p.audio.paused ? 'paused' : 'playing') : 'none' }) }).catch(() => {});
   })();
 }
+function voiceTuneSdp(desc) { /* low-latency Opus (Dec 1): 10ms frames, in-band FEC, DTX in silence, mono, 64kbps cap. fmtp/ptime-only edits; caller falls back to untouched SDP if a browser rejects the rewrite. */
+  if (!desc || !desc.sdp) return desc;
+  try {
+    const pts = [];
+    desc.sdp.split('\r\n').forEach(l => { const m = /^a=rtpmap:(\d+) opus\//.exec(l); if (m) pts.push(m[1]); });
+    if (!pts.length) return desc;
+    const hasPtime = /^a=ptime:/m.test(desc.sdp);
+    const drop = /^(minptime|useinbandfec|usedtx|stereo|sprop-stereo|maxaveragebitrate)=/;
+    const out = [];
+    desc.sdp.split('\r\n').forEach(l => {
+      if (/^a=ptime:/.test(l)) { out.push('a=ptime:10'); return; }
+      const m = /^a=fmtp:(\d+) (.*)$/.exec(l);
+      if (m && pts.includes(m[1])) {
+        const kept = m[2].split(';').map(s => s.trim()).filter(s => s && !drop.test(s));
+        out.push('a=fmtp:' + m[1] + ' ' + kept.concat(['minptime=10','useinbandfec=1','usedtx=1','stereo=0','sprop-stereo=0','maxaveragebitrate=64000']).join(';'));
+        if (!hasPtime) out.push('a=ptime:10');
+        return;
+      }
+      out.push(l);
+    });
+    return { type: desc.type, sdp: out.join('\r\n') };
+  } catch { return desc; }
+}
 function voicePeer(id, gen, lower) {
   const session=voiceSession;
   const pc = new RTCPeerConnection({ iceServers: window.LW_VOICE_ICE || V.ice || ICE, iceTransportPolicy: window.LW_VOICE_FORCE_RELAY ? 'relay' : 'all' });
@@ -3115,6 +3138,7 @@ function voicePeer(id, gen, lower) {
   pc.onconnectionstatechange = () => { if(!current())return;p.state = pc.connectionState; if (!p.diag && (p.state === 'connected' || p.state === 'failed')) { p.diag = true; voiceDiag(p.state, p); if (p.state === 'connected') setTimeout(() => { if (current() && p.pc.connectionState === 'connected') voiceDiag('flow', p); }, 8000); } voiceRender(); };
   pc.ontrack = e => {
     if(!current())return;
+    try { for (const rc of p.pc.getReceivers()) { if ('playoutDelayHint' in rc) rc.playoutDelayHint = 0; if ('jitterBufferTarget' in rc) rc.jitterBufferTarget = 0; if ('jitterBufferDelayHint' in rc) rc.jitterBufferDelayHint = 0; } } catch {} /* minimum receive-side buffering; unsupported properties skipped */
     const stream = e.streams[0] || new MediaStream([e.track]);
     p.trackStream = stream;
     if (p.audible) voiceAttach(id, p, stream); // inbound-only peers send us nothing we play; the connection exists so they hear us
@@ -3162,7 +3186,7 @@ async function voicePollInner() {
     if (!p) {
       try {
         p = voicePeer(m.id, Date.now() * 100 + (++voiceGenSeq % 100), true);
-        const off = await p.pc.createOffer(); if(!current()||V.peers.get(m.id)!==p)return; await p.pc.setLocalDescription(off);
+        const off = await p.pc.createOffer(); if(!current()||V.peers.get(m.id)!==p)return; try { await p.pc.setLocalDescription(voiceTuneSdp(off)); } catch { await p.pc.setLocalDescription(off); }
         if(!current()||V.peers.get(m.id)!==p)return;
         p.send({ d: p.pc.localDescription });
       } catch {
@@ -3188,7 +3212,7 @@ async function voicePollInner() {
         await p.pc.setRemoteDescription(sg.data.d);
         if(!current()||V.peers.get(sg.from)!==p)return;
         for (const c of p.pending.splice(0)) { await p.pc.addIceCandidate(c).catch(() => {}); if(!current()||V.peers.get(sg.from)!==p)return; }
-        if (sg.data.d.type === 'offer') { const an = await p.pc.createAnswer(); if(!current()||V.peers.get(sg.from)!==p)return; await p.pc.setLocalDescription(an); if(!current()||V.peers.get(sg.from)!==p)return; p.send({ d: p.pc.localDescription }); }
+        if (sg.data.d.type === 'offer') { const an = await p.pc.createAnswer(); if(!current()||V.peers.get(sg.from)!==p)return; try { await p.pc.setLocalDescription(voiceTuneSdp(an)); } catch { await p.pc.setLocalDescription(an); } if(!current()||V.peers.get(sg.from)!==p)return; p.send({ d: p.pc.localDescription }); }
       } else if (sg.data.c) { if (p.pc.remoteDescription) await p.pc.addIceCandidate(sg.data.c).catch(() => {}); else if(p.pending.length<64)p.pending.push(sg.data.c); }
     } catch {
       if(!current())return;
