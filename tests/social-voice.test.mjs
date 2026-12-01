@@ -1,4 +1,4 @@
-// social port P2: block enforcement in city voice rooms + 1:1 DM voice room. SOCIAL=1 + VOICE_ENABLED=1; and OFF check.
+// social port P2: block enforcement in world voice room + 1:1 DM voice room. SOCIAL=1 + VOICE_ENABLED=1; and OFF check.
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import path from 'path'; import fs from 'fs';
@@ -17,16 +17,16 @@ const A = (t, b) => ({ method: 'POST', headers: Object.assign({ authorization: '
 const G = t => ({ headers: { authorization: 'Bearer ' + t } });
 const join = (j, n) => j('/api/join', { method: 'POST', headers: H, body: JSON.stringify({ name: n, district: 'none', adult: true }) }).then(r => r.b);
 const U = p => '/api/players/' + p.player.id;
-{ // OFF: dm join 404, city voice view unchanged
+{ // OFF: dm join 404, world voice view unchanged
   const j = mkj(off.B); const a = await join(j, 'A'), b = await join(j, 'B');
   await j(U(a) + '/ping', A(a.token, { city: 'kerala', x: 0, z: 0 })); await j(U(b) + '/ping', A(b.token, { city: 'kerala', x: 1, z: 1 }));
   let r = await j(U(a) + '/voice/join', A(a.token, { dm: b.player.id })); ok(r.s === 404, 'OFF dm voice join 404: ' + r.s);
-  r = await j(U(a) + '/voice/join', A(a.token, {})); ok(r.s === 200 && r.b.room === 'city:kerala' && r.b.max === 50, 'OFF city join unchanged, max 50');
+  r = await j(U(a) + '/voice/join', A(a.token, {})); ok(r.s === 200 && r.b.room === 'world' && r.b.max === 50, 'OFF world join unchanged, max 50');
 }
 { const j = mkj(on.B); const a = await join(j, 'A'), b = await join(j, 'B'), c = await join(j, 'C');
   for (const [p, x] of [[a, 0], [b, 1], [c, 2]]) await j(U(p) + '/ping', A(p.token, { city: 'kerala', x, z: 0 }));
   for (const p of [a, b, c]) await j(U(p) + '/voice/join', A(p.token, {}));
-  let r = await j(U(a) + '/voice', G(a.token)); ok(r.b.members.length === 3 && r.b.max === 50 && r.b.room === 'city:kerala', 'city room 3 members, max 50, per-city');
+  let r = await j(U(a) + '/voice', G(a.token)); ok(r.b.members.length === 3 && r.b.max === 50 && r.b.room === 'world', 'world room 3 members, max 50, global');
   ok(r.b.hear.includes(b.player.id) && r.b.hear.includes(c.player.id), 'A hears B and C before block');
   await j(U(b) + '/block', A(b.token, { target: a.player.id }));
   r = await j(U(a) + '/voice', G(a.token)); ok(!r.b.members.some(m => m.id === b.player.id) && !r.b.hear.includes(b.player.id) && r.b.hear.includes(c.player.id), 'A no longer sees/hears B (B blocked A); still hears C');
@@ -64,7 +64,7 @@ const U = p => '/api/players/' + p.player.id;
   r=await j(U(a)+'/voice/join',A(a.token,{dm:b.player.id,callId:pairId,listenOnly:true}));const dmroom=r.b.room;ok(r.s===200&&r.b.max===2,'accepted caller joins pair room');
   r=await j(U(c)+'/voice/join',A(c.token,{dm:b.player.id}));ok(r.s===409,'third party cannot enter private call');
   r=await j(U(b)+'/voice/join',A(b.token,{dm:a.player.id,callId:pairId,listenOnly:true}));ok(r.s===200&&r.b.room===dmroom&&r.b.members.length===2,'recipient joins accepted room');
-  r=await j(U(a)+'/voice/join',A(a.token,{listenOnly:true}));ok(r.s===409,'active call not silently replaced by city room');
+  r=await j(U(a)+'/voice/join',A(a.token,{listenOnly:true}));ok(r.s===409,'active call not silently replaced by world room');
   await j(U(b)+'/voice/signal',A(b.token,{to:a.player.id,callId:pairId,data:{call:'inflight'}}));
   await j(U(b)+'/block',A(b.token,{target:a.player.id}));
   r=await j(U(a)+'/voice',G(a.token));ok(r.s===409&&!r.b.signals,'block ends call and queued signals');

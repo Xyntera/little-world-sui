@@ -777,7 +777,7 @@ async function handleApi(req, res, url, parts) {
           if(!privateCalls.allowed(player.id,peer.id,now))return send(res,403,{error:'The invitation must be accepted before joining private voice'});
           room = 'dm:' + [player.id, peer.id].sort().join(':');
         }
-        if(!body.dm&&privateCalls.get(player.id,now))return send(res,409,{error:'End the private invitation or call before joining city voice'});
+        if(!body.dm&&privateCalls.get(player.id,now))return send(res,409,{error:'End the private invitation or call before joining world voice'});
         if (voiceOf.get(player.id) && voiceOf.get(player.id) !== room) voiceLeave(player.id);
         let m = voiceRooms.get(room); if (!m) { m = new Map(); voiceRooms.set(room, m); }
         if (!m.has(player.id) && m.size >= VOICE_MAX) return send(res, 409, { error: 'voice room is full (max ' + VOICE_MAX + ')' });
@@ -786,7 +786,7 @@ async function handleApi(req, res, url, parts) {
         return send(res, 200, voiceView(room, player.id, await blockedSet(player.id, [...m.keys()])));
       }
       const mine = voiceOf.get(player.id), mm = mine && voiceRooms.get(mine), me = mm && mm.get(player.id);
-      // A non-owning tab must not drain signals or end the active driver's city voice.
+      // A non-owning tab must not drain signals or end the active driver's world voice.
       if (mine && !mine.startsWith('dm:')) {
         const rawTab=url.searchParams.get('tab'),tab=typeof rawTab==='string'&&/^[a-z0-9]{4,16}$/.test(rawTab)?rawTab:'x';
         if ([...pvClaims.values()].some(c=>c.pid===player.id&&c.tab!==tab&&now-c.t<=PV_CLAIM_TTL_MS))
@@ -1013,8 +1013,7 @@ async function handleApi(req, res, url, parts) {
         }
         player.pos = { x: +body.x, z: +body.z, dir: +body.dir || 0, moving: !!body.moving, veh: ['car', 'scooter', 'roadster', 'supercar', 'suv', 'pickup', 'van', 'taxi', 'bike', 'bicycle', 'boat', 'flyster'].includes(body.veh) ? body.veh : null, pv, y: Math.max(0, Math.min(60, +body.y || 0)) };
       }
-      // a player in voice who has arrived in a different city belongs to that city's room:
-      // move them so they hear and are heard by the people around them now, not the city they left.
+      // legacy city:* voice memberships migrate into the single world room on ping; travel never ejects voice.
       const vCur = voiceOf.get(player.id), vWant = 'world';
       if (vCur && vCur.startsWith('dm:')) { // a 1:1 call is not a city room: ordinary same-city pings leave it alone; actually travelling to another city ends it (no auto-join of the city room)
         const seen = citySeenAt.get(player.id);

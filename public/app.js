@@ -1221,7 +1221,7 @@ async function ping() {
       voiceCleanup();
       pushToast('Voice stopped on this tab. Another tab is driving this account. Return there, or park there before rejoining here.', 'voice-tab', true);
     }
-    if (!pr?.positionSuppressed && g === state._cityGen && c === state.city) { state._pingAckGen = g; V.travelPending = false; state.apiDown = false; } //294 current authenticated ping restores ordinary world polling after a temporary collecting failure // server has accepted our position in this city: movement tracking is reset, and voice may reconnect here
+    if (!pr?.positionSuppressed && g === state._cityGen && c === state.city) { state._pingAckGen = g; state.apiDown = false; } //294 current authenticated ping restores ordinary world polling after a temporary collecting failure
     const currentPark556=parkSeq556>=parkPingApplied556;if(currentPark556)parkPingApplied556=parkSeq556;
     if (currentPark556 && pr && pr.pvDenied && g === state._cityGen && c === state.city && pk && player.pk === pk && entry === player._parkEntry) { loseParkedClaim('That vehicle is taken.'); }
   } catch {} finally {clearTimeout(timeout);}
@@ -2559,11 +2559,6 @@ function loadCity(id) {
   const prevCity = state.city;
   if(prevCity&&prevCity!==id&&V.joining&&!V.on)voiceLeave();
   state.city = id; state.districtIdx = -1; state._round = undefined;
-  if (V.on && prevCity && prevCity !== id) { // voice city boundary: stop sending to the room you just left; the next poll builds the new city's connections
-    for (const pid of [...V.peers.keys()]) voiceClosePeer(pid);
-    V.travelPending = true; // no reconnecting (poll rebuild or stale in-flight signals) until a ping acks THIS city - a failed/slow ping must never revive the old room
-    beatNow();
-  }
   if (id !== 'kerala') { cam.pitch = .24; cam.dist = 12; } //614 mobile starts closer too; wheel/drag remain available
   if (state.taxi) cancelTaxi();
   if (player && player.pk) setVehicle(player, null, 0);
@@ -3169,7 +3164,6 @@ async function voicePollInner() {
   const ids = new Set([...hearNew, ...inNew]); // connect only to voices nearby and to those nearby enough to hear us - not the whole room
   for (const [id, p] of [...V.peers]) { if (!ids.has(id)) { voiceDetach(id); voiceClosePeer(id); } else if (p.audible !== hearNew.has(id)) { p.audible = hearNew.has(id); if (p.audible && p.trackStream) voiceAttach(id, p, p.trackStream); if (!p.audible) { voiceDetach(id); if (p.audio) { p.audio.remove(); p.audio = null; } } } }
   V.hearSet = hearNew; V.inSet = inNew;
-  if (V.travelPending) { voiceRender(); return; } // between cities: view updates are fine, connections wait for this city's ping ack
   // the lower id calls. A stuck or failed call is rebuilt with a newer generation.
   for (const m of r.members) {
     if (m.id === me || me > m.id || !ids.has(m.id)) continue;

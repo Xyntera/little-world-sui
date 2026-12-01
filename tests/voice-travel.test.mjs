@@ -1,7 +1,6 @@
-// voice travel: a player in voice who changes city moves to that city's room (v62),
-// listenOnly preserved; full destination drops with a precise message (v63).
-// Self-contained: spawns its own server on :8956 with VOICE_MAX=3 (small cap so
-// "full" is cheap) and a throwaway data file, so it is safe to run repeatedly.
+// world voice + travel: changing city does not leave the global voice room (Dec 2025),
+// listenOnly preserved; a full world room rejects new joiners with a precise message.
+// Self-contained: spawns its own server on :8956 with VOICE_MAX=3 and a throwaway data file.
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import path from 'path'; import fs from 'fs';
@@ -30,38 +29,36 @@ const vget = p => j('/api/players/' + p.player.id + '/voice', G(p.token));
 
 const tra = (await join('TrvA')).b, trb = (await join('TrvB')).b, lis = (await join('TrvL')).b;
 await ping(tra, 'kerala'); await ping(trb, 'kerala'); await ping(lis, 'kerala');
-let r = await vjoin(tra); ok(r.s === 200 && r.b.room === 'city:kerala', 'A joins kerala room: ' + r.s);
-r = await vjoin(trb); ok(r.b.hear.includes(tra.player.id), 'B hears A in kerala');
-// travel: A pings from london -> membership moves
+let r = await vjoin(tra); ok(r.s === 200 && r.b.room === 'world', 'A joins world room: ' + r.s + ' ' + r.b.room);
+r = await vjoin(trb); ok(r.b.hear.includes(tra.player.id), 'B hears A in world');
+// travel: A pings from london — still in the same voice room
 await ping(tra, 'london', 10, 10);
 r = await vget(tra);
-ok(r.b.room === 'city:london', 'A now in london room after travel: ' + r.b.room);
+ok(r.b.room === 'world', 'A still in world after travel: ' + r.b.room);
 r = await vget(trb);
-ok(!r.b.hear.includes(tra.player.id) && !(r.b.members || []).some(m => m.id === tra.player.id), 'B no longer hears/sees A after A left');
-// listenOnly preserved across a move
-r = await vjoin(lis, true); ok(r.s === 200, 'L joins listen-only');
+ok(r.b.hear.includes(tra.player.id) && (r.b.members || []).some(m => m.id === tra.player.id), 'B still hears/sees A after A travelled');
+// listenOnly preserved across travel (membership unchanged)
+r = await vjoin(lis, true); ok(r.s === 200 && r.b.room === 'world', 'L joins listen-only in world');
 await ping(lis, 'dubai', 5, 5);
 r = await vget(lis);
-ok(r.b.room === 'city:dubai' && (r.b.members || []).find(m => m.id === lis.player.id).listenOnly === true, 'L moved to dubai with listenOnly=true');
-// return: A comes back to kerala, mutual hearing restored
-await ping(tra, 'kerala', 1, 1);
-r = await vget(trb);
-ok(r.b.hear.includes(tra.player.id), 'B hears A again after return');
-// full destination (VOICE_MAX=3 here): fill london with 3, A travels -> precise drop
-const f1 = (await join('TrvF1')).b, f2 = (await join('TrvF2')).b, f3 = (await join('TrvF3')).b;
-await ping(f1, 'london'); await ping(f2, 'london'); await ping(f3, 'london');
+ok(r.b.room === 'world' && (r.b.members || []).find(m => m.id === lis.player.id).listenOnly === true, 'L still in world with listenOnly=true after travel');
+// full world room (VOICE_MAX=3): fourth joiner refused; travel does not eject existing members
+const f1 = (await join('TrvF1')).b, f2 = (await join('TrvF2')).b, f3 = (await join('TrvF3')).b, f4 = (await join('TrvF4')).b;
+await ping(f1, 'london'); await ping(f2, 'london'); await ping(f3, 'london'); await ping(f4, 'london');
 await vjoin(f1); await vjoin(f2); await vjoin(f3);
+r = await vjoin(f4);
+ok(r.s === 409 && /voice room is full/.test(String(r.b.error)), 'fourth joiner: precise full-room 409: ' + JSON.stringify(r.b));
 await ping(tra, 'london', 20, 20);
 r = await vget(tra);
-ok(r.s === 409 && /voice room is full/.test(String(r.b.error)), 'full destination: precise 409 message: ' + JSON.stringify(r.b));
+ok(r.s === 200 && r.b.room === 'world' && r.b.hear.includes(trb.player.id), 'travel while in voice does not drop membership: ' + JSON.stringify(r.b));
 // voluntary leave keeps the generic message
 await j('/api/players/' + lis.player.id + '/voice/leave', A(lis.token, {}));
 r = await vget(lis);
 ok(r.s === 409 && r.b.error === 'not in a voice room', 'after voluntary leave: generic 409: ' + JSON.stringify(r.b));
-// A can rejoin after a slot frees (F1 leaves london room)
+// A can rejoin after a slot frees (F1 leaves)
 await j('/api/players/' + f1.player.id + '/voice/leave', A(f1.token, {}));
-r = await vjoin(tra);
-ok(r.s === 200 && r.b.room === 'city:london', 'A rejoins london after a slot freed: ' + r.s + ' ' + r.b.room);
+r = await vjoin(f4);
+ok(r.s === 200 && r.b.room === 'world', 'slot freed: F4 joins world: ' + r.s + ' ' + r.b.room);
 console.log('pass', pass, 'fail', fail);
 cleanup();
 process.exit(fail ? 1 : 0);
