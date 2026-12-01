@@ -54,7 +54,7 @@ const CITIES = [
 if (process.env.DEV_PRAGUE) CITIES.push(['prague', 'Prague', 'Praha', 'Czechia']); /* Update 167: LOCAL-DEV opt-in registration only - production never sets DEV_PRAGUE (Main 6:13: env-gated, never default) */
 const CITY_GOAL = 500; // shared goal: points collected together in a city
 const EMOTES = ['wave', 'laugh', 'dance', 'party', 'heart', 'clap', 'bow', 'bhangra', 'disco', 'robot', 'spin', 'moonwalk', 'garba', 'kathak', 'salsa', 'breakdance', 'ballet', 'hula', 'jump', 'sit'];
-const EMOTE_MS = { dance: 8000, party: 8000, bhangra: 8000, disco: 8000, robot: 8000, spin: 8000, moonwalk: 8000, garba: 8000, kathak: 8000, salsa: 8000, breakdance: 8000, ballet: 8000, hula: 8000, jump: 6000, sit: 600000 }; // how long others see a move; short gestures stay 4 s
+const EMOTE_MS = { dance: 8000, party: 8000, bhangra: 8000, disco: 8000, robot: 8000, spin: 8000, moonwalk: 8000, garba: 8000, kathak: 8000, salsa: 8000, breakdance: 8000, ballet: 8000, hula: 8000, jump: 1500, sit: 600000 }; // how long others see a move; short gestures stay 4 s
 const eventsDb = new Map(); // stage shows, in memory + write-through to the existing DB (see events.js)
 // durability truth: eventsDirty is set by ANY failed event write and cleared ONLY by a full
 // reconcile that re-syncs every show, signup and queued deletion from memory - one show left
