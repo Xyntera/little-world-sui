@@ -179,6 +179,7 @@ function render() {
     const b = document.createElement('button'); b.className = 'lk-btn'; b.type = 'button'; b.textContent = 'Connect EVM wallet (Elysium)';
     b.onclick = () => connectWallet().catch(e => ui('Connect failed: ' + (e.message || e), 'ely-warn'));
     root.append(g, g2, b);
+    appendExtras(root, false);
     return;
   }
   const addr = document.createElement('p'); addr.className = 'ely-addr';
@@ -189,6 +190,7 @@ function render() {
     b.textContent = 'Create on-chain passport';
     b.onclick = () => createPassport();
     root.append(b);
+    appendExtras(root, false);
     return;
   }
   const p = document.createElement('p');
@@ -215,16 +217,21 @@ function render() {
   }
   root.append(list);
 
+  appendExtras(root, true);
+}
+
+/* NFT, roadmap and VAGRO coin sections - shown in every branch (guests see them as a preview). */
+function appendExtras(root, canMint) {
   /* passport NFT: one unique soulbound NFT per explorer */
   const nh = document.createElement('h3'); nh.textContent = 'Passport NFT';
   const nn = document.createElement('p'); nn.className = 'ely-note';
-  nn.textContent = 'One unique NFT for your passport, soulbound to your wallet: it can never be transferred or faked. Minting costs a tiny bit of your own HYPE gas (about 0.00004).';
+  nn.textContent = 'One unique NFT for your passport, soulbound to your wallet: it can never be transferred or faked. Minting costs a tiny bit of your own HYPE gas (about 0.00004).' + (canMint ? '' : ' Connect a wallet and create your passport to mint it.');
   root.append(nh, nn);
   if (state.nftId) {
     const np = document.createElement('p');
     np.innerHTML = 'Your passport NFT <strong>#' + state.nftId + '</strong> · soulbound · <a href="' + esc(EXPLORER + '/token/' + NFT_ADDRESS + '/instance/' + state.nftId) + '" target="_blank" rel="noreferrer noopener">view on explorer</a>';
     root.append(np);
-  } else {
+  } else if (canMint) {
     const b = document.createElement('button'); b.className = 'lk-btn'; b.type = 'button'; b.disabled = state.busy;
     b.textContent = 'Mint my passport NFT';
     b.onclick = () => mintNFT();
