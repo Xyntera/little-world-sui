@@ -174,7 +174,7 @@ export function animateAvatar(root, dt, moving, speedFactor, swim, emote) {
   for (const joint of [u.kneeL,u.kneeR,u.ankleL,u.ankleR,u.elbowL,u.elbowR]) if(joint) joint.rotation.x=0;
   if (emote && MOVES[emote] && !moving && !swim) {
     if (!u.moved || u.moveName !== emote) { clearMove(u); u.et = 0; u.moveName = emote; }
-    u.moved = true; u.et = (beatNow() % 600000) / 1000; /* shared wall clock: everyone doing the same move is in step */
+    u.moved = true; u.et = emote === 'jump' ? (u.et || 0) + dt : (beatNow() % 600000) / 1000; /* shared wall clock keeps dances in step; jump is one-shot, timed from when each viewer sees it start */
     u.body.position.y = 0; u.body.position.z = 0; MOVES[emote](u, u.et);
     if(u.elbowL) { const bend=['clap','heart','dance','party','bhangra','salsa'].includes(emote)?-.65:0;u.elbowL.rotation.x=bend;u.elbowR.rotation.x=emote==='wave'?.4:bend; }
     return;

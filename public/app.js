@@ -1868,7 +1868,7 @@ function stageTick(dt) {
   if (performance.now() - liveShowT > 15000) { liveShowT = performance.now(); pollLiveShow(); }
   stageT -= dt; if (stageT > 0) return; stageT = .3;
   if(player){
-  if (myEmote && ((myEmote !== 'sit' && performance.now() - myEmoteAt > (myEmote === 'jump' ? 1500 : DANCES.includes(myEmote) ? 8000 : 4000)) || player.moving || player.vkind)) { myEmote = null; }
+  if (myEmote && ((myEmote !== 'sit' && performance.now() - myEmoteAt > (myEmote === 'jump' ? 3500 : DANCES.includes(myEmote) ? 8000 : 4000)) || player.moving || player.vkind)) { myEmote = null; }
   syncLocalEmoteTag();
   if (myEmote !== state._emoBtn) { state._emoBtn = myEmote; document.querySelectorAll('[data-emote]').forEach(b => b.classList.toggle('lk-on', b.dataset.emote === myEmote)); const sb2 = $('btn-sit'); if (sb2) sb2.classList.toggle('is-on', myEmote === 'sit'); }
   }
