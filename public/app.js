@@ -3080,20 +3080,10 @@ function voiceCleanup() {
 }
 async function voiceLeave() { if(V.leaving)return;const pending=voicePendingJoin;V.leaving=true;voiceCleanup();try { if(pending){try{await pending;}catch{}}await vApi('/leave', {}); } catch {}finally{V.leaving=false;voiceJoinUi();} }
 let voiceGenSeq = 0;
-function voiceAttach(id, p, stream) { // global voice (Dec 1): every audible peer plays at full level - no distance gating or spatial pan
+function voiceAttach(id, p, stream) { /* global voice (Dec 1): every audible peer plays at full level. Playback is a plain <audio> element: Web Audio MediaStreamSource->destination is silent on iOS Safari and some mobile browsers even with a running AudioContext, which was the Dec 1 silent-voice bug (ICE connected, rx flowed, nothing heard). */
   if(!V.on||V.peers.get(id)!==p)return;
-  if (V.ac) {
-    try {
-      const src = V.ac.createMediaStreamSource(stream);
-      const g = V.ac.createGain(); g.gain.value = V.blocked.has(id) ? 0 : 1;
-      src.connect(g); g.connect(V.ac.destination);
-      V.pan.set(id, { src, g });
-      if (V.ac.state === 'suspended' || V.ac.state === 'interrupted') { p.needTap = true; voiceRender(); V.ac.resume().then(() => { if (V.peers.get(id) === p) { p.needTap = false; voiceRender(); } }).catch(() => {}); }
-      return;
-    } catch {}
-  }
   if (!p.audio) { p.audio = document.createElement('audio'); p.audio.autoplay = true; p.audio.setAttribute('playsinline', ''); document.body.appendChild(p.audio); }
-  p.audio.srcObject = stream; p.audio.muted = V.blocked.has(id);
+  p.audio.srcObject = stream; p.audio.muted = V.blocked.has(id); p.attachPath = 'el';
   p.audio.play().then(() => { if(!V.on||V.peers.get(id)!==p)return;p.needTap = false; voiceRender(); }).catch(() => { if(!V.on||V.peers.get(id)!==p)return;p.needTap = true; voiceRender(); });
 }
 function voiceDetach(id) { const n = V.pan.get(id); if (n) { try { n.src.disconnect(); if (n.pan) n.pan.disconnect(); n.g.disconnect(); } catch {} V.pan.delete(id); } }
@@ -3108,7 +3098,7 @@ function voiceDiag(s, p) { // outcome + network path only: no audio, no ids, no 
         pair = (loc ? loc.candidateType : '?') + '>' + (rem ? rem.candidateType : '?'); }
     } catch {}
     let idOf = null; for (const [pid, pp] of V.peers) if (pp === p) { idOf = pid; break; }
-    fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s, ice: p.pc.iceConnectionState, ms: Date.now() - p.t0, role: p.lower ? 'caller' : 'callee', pair, gather: p.gather ? [...p.gather].join('+') : '', rx: p.rx || 0, ac: V.ac ? V.ac.state : 'none', pan: idOf ? (V.pan.has(idOf) ? 1 : 0) : 0, ael: p.audio ? (p.audio.paused ? 'paused' : 'playing') : 'none' }) }).catch(() => {});
+    fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s, ice: p.pc.iceConnectionState, ms: Date.now() - p.t0, role: p.lower ? 'caller' : 'callee', pair, gather: p.gather ? [...p.gather].join('+') : '', rx: p.rx || 0, ac: V.ac ? V.ac.state : 'none', pan: pOf ? (pOf.attachPath || 'none') : 'none', ael: p.audio ? (p.audio.paused ? 'paused' : 'playing') : 'none' }) }).catch(() => {});
   })();
 }
 function voicePeer(id, gen, lower) {
