@@ -4,8 +4,8 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Little World - Explore together</title>
-<meta name="description" content="A small multiplayer world in the browser. Walk, ride and collect across cities." />
+<title>Vagro - Explore together</title>
+<meta name="description" content="Vagro - a small multiplayer world in the browser. Walk, ride and collect across cities." />
 <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -13,10 +13,10 @@
 
   <div class="lk-overlay" id="intro" hidden>
     <div class="lk-intro-card">
-      <div class="lk-intro-head"><span>Welcome to Little World</span></div>
+      <div class="lk-intro-head"><span>Welcome to Vagro</span></div>
       <div class="lk-intro-hero">
         <img src="/hero.jpg" alt="Illustration (not a game screenshot): city islands joined by a road, with stylized landmark towers, a houseboat, a car, a scooter and a waving boy" />
-        <div class="lk-intro-logo">Little World<span class="lk-ml lk-logo-ml">working name</span></div>
+        <div class="lk-intro-logo">Vagro</div>
       </div>
       <p class="lk-intro-caption">Illustration, not gameplay. The game is simpler low-poly 3D.</p>
       <div class="lk-home-copy"><h1>A little world. A bigger adventure.</h1><p>Discover places around the world. Find a story, try a new look, or take a ride. No account needed.</p></div>
@@ -31,10 +31,10 @@
   </div>
 
   <div class="lk-play-wrap" id="play" hidden>
-    <div class="lk-stage" id="stage"><canvas class="lk-canvas" id="canvas" aria-label="Little World 3D world. Use W A S D or arrow keys to walk, drag to look around. On touchscreens drag left to walk, right to look, or pinch on the right to zoom."></canvas><div id="labels" aria-hidden="true"></div><div id="joy" hidden><div id="joy-knob"></div></div></div>
+    <div class="lk-stage" id="stage"><canvas class="lk-canvas" id="canvas" aria-label="Vagro 3D world. Use W A S D or arrow keys to walk, drag to look around. On touchscreens drag left to walk, right to look, or pinch on the right to zoom."></canvas><div id="labels" aria-hidden="true"></div><div id="joy" hidden><div id="joy-knob"></div></div></div>
 
     <header class="lk-hud">
-      <div class="lk-brand">LITTLE WORLD · <span id="brand-city">World</span></div>
+      <div class="lk-brand">VAGRO · <span id="brand-city">World</span></div>
       <button class="lk-pill" id="points-pill"><span id="points-num">0</span> <span class="lk-pill-dim">points</span></button>
       <span class="lk-pill lk-pill-static" title="People online right now"><span id="presence-num">1</span> <span class="lk-pill-dim">exploring together</span></span>
       <button class="lk-icon" id="btn-menu" title="Menu" aria-label="Open menu with more options" aria-haspopup="true" aria-expanded="false" aria-controls="mmenu" hidden>Menu</button>
@@ -73,7 +73,7 @@
       <div class="lk-panel lk-onboard">
         <h1 class="lk-h1">Join the world.</h1>
         <p class="lk-sub">Choose your name and start exploring the world.</p>
-        <details class="lk-regional-choice"><summary>Optional regional leaderboard</summary><p class="lk-note">Kerala is one of the places in Little World. You can also count your points for one of its districts.</p><label class="lk-label" for="ob-district">Kerala district (optional)</label><select class="lk-select" id="ob-district"><option value="-1">No district</option></select></details>
+        <details class="lk-regional-choice"><summary>Optional regional leaderboard</summary><p class="lk-note">Kerala is one of the places in Vagro. You can also count your points for one of its districts.</p><label class="lk-label" for="ob-district">Kerala district (optional)</label><select class="lk-select" id="ob-district"><option value="-1">No district</option></select></details>
         <label class="lk-check"><input type="checkbox" id="ob-adult" /><span>I confirm I am 18 or older, and agree to the terms of this demo.</span></label>
         
         <input class="lk-input" id="ob-name" placeholder="Your name" maxlength="24" />
@@ -94,7 +94,7 @@
   <aside class="lk-panel lk-side" id="panel-explore" hidden aria-labelledby="explore-title">
     <button class="lk-close" data-close aria-label="Close explore banner">×</button>
     <p class="lk-eyebrow">YOUR NEXT LITTLE ADVENTURE</p>
-    <h2 id="explore-title">Explore Little World</h2>
+    <h2 id="explore-title">Explore Vagro</h2>
     <picture class="lk-explore-art">
       <source type="image/webp" data-srcset="/art/explore-480.webp 480w, /art/explore-960.webp 960w" sizes="(max-width: 520px) 330px, 340px">
       <img data-src="/art/explore-960.jpg" width="960" height="540" alt="Fantasy island illustration with a stone bridge, small houses, a car and a little explorer" decoding="async" loading="lazy">

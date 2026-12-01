@@ -1322,7 +1322,7 @@ async function main() {
     }
   });
   server.listen(PORT, () => {
-    console.log(`Little Kerala (independent recreation) on http://localhost:${PORT} - storage: ${store.kind}`);
+    console.log(`Vagro (independent recreation) on http://localhost:${PORT} - storage: ${store.kind}`);
   });
 }
 
