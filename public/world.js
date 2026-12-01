@@ -5,14 +5,14 @@ import * as THREE from '/vendor/three.module.js';
 import { mergeStatic } from '/merge.js';
 import { buildAirport, buildFerry, buildFerryDock, AIRPORT_HALF, AIRPORT_COLLIDERS } from '/transport.js';
 
-export const DISTRICTS = [
-  ['kasaragod', 'Kasaragod', 'കാസർഗോഡ്'], ['kannur', 'Kannur', 'കണ്ണൂർ'],
-  ['wayanad', 'Wayanad', 'വയനാട്'], ['kozhikode', 'Kozhikode', 'കോഴിക്കോട്'],
-  ['malappuram', 'Malappuram', 'മലപ്പുറം'], ['palakkad', 'Palakkad', 'പാലക്കാട്'],
-  ['thrissur', 'Thrissur', 'തൃശ്ശൂർ'], ['ernakulam', 'Ernakulam', 'എറണാകുളം'],
-  ['idukki', 'Idukki', 'ഇടുക്കി'], ['kottayam', 'Kottayam', 'കോട്ടയം'],
-  ['alappuzha', 'Alappuzha', 'ആലപ്പുഴ'], ['pathanamthitta', 'Pathanamthitta', 'പത്തനംതിട്ട'],
-  ['kollam', 'Kollam', 'കൊല്ലം'], ['thiruvananthapuram', 'Thiruvananthapuram', 'തിരുവനന്തപുരം'],
+export const DISTRICTS = [ // Dec 1: Malayalam names dropped (no Malayalam in the UI); third slot kept for shape
+  ['kasaragod', 'Kasaragod', ''], ['kannur', 'Kannur', ''],
+  ['wayanad', 'Wayanad', ''], ['kozhikode', 'Kozhikode', ''],
+  ['malappuram', 'Malappuram', ''], ['palakkad', 'Palakkad', ''],
+  ['thrissur', 'Thrissur', ''], ['ernakulam', 'Ernakulam', ''],
+  ['idukki', 'Idukki', ''], ['kottayam', 'Kottayam', ''],
+  ['alappuzha', 'Alappuzha', ''], ['pathanamthitta', 'Pathanamthitta', ''],
+  ['kollam', 'Kollam', ''], ['thiruvananthapuram', 'Thiruvananthapuram', ''],
 ];
 
 export const WORLD = {
@@ -166,7 +166,7 @@ function signboard(parent, en, ml, x, z, ry) {
   const grp = new THREE.Group();
   put(grp, cyl(.14, .17, 4.4, 6, '#7a5230'), -3.6, 2.2, 0);
   put(grp, cyl(.14, .17, 4.4, 6, '#7a5230'), 3.6, 2.2, 0);
-  put(grp, textBoard([ml, en], 8.6, 3.2, '#123f37', '#ffe9a8', '#ffffff'), 0, 4.6, 0);
+  put(grp, textBoard(ml ? [ml, en] : [en], 8.6, 3.2, '#123f37', '#ffe9a8', '#ffffff'), 0, 4.6, 0);
   grp.position.set(x, 0, z); grp.rotation.y = ry || 0;
   parent.add(grp); return grp;
 }
@@ -235,7 +235,7 @@ function chayakada() {
   put(g, box(4.4, 2.2, 3, '#f2e6c8'), 0, 1.1, 0);
   put(g, box(4.8, .3, 3.6, '#c9563c'), 0, 2.35, 0).rotation.z = .06;
   put(g, box(1.4, 1.4, .1, '#5b3a24'), 0, .9, 1.51);
-  put(g, textBoard(['ചായക്കട', 'Chayakada'], 3.6, 1.1, '#123f37', '#ffe9a8'), 0, 3.1, 1.2);
+  put(g, textBoard(['Chayakada'], 3.6, 1.1, '#123f37', '#ffe9a8'), 0, 3.1, 1.2);
   put(g, box(2.6, .8, .8, '#8a6844'), 1.2, .4, 1.9);
   return g;
 }
@@ -310,7 +310,7 @@ const LANDMARK_BUILDERS = {
     put(g, box(6, .7, 4, '#d9b06a'), 0, 3.75, -1);
     put(g, box(6.4, .5, .8, '#b06a3d'), 0, 4.2, -2.8);
     for (let i = 0; i < 3; i++) put(g, box(5 - i, .4, .8, '#e8853d'), 0, 4 + i * .5, .5 + i * .9);
-    put(g, textBoard(['കോട്ടക്കുന്ന്', 'Kottakkunnu'], 5.4, 1.6, '#123f37', '#ffe9a8'), 0, 5.6, -2.9);
+    put(g, textBoard(['Kottakkunnu'], 5.4, 1.6, '#123f37', '#ffe9a8'), 0, 5.6, -2.9);
     return { r: 13.5 };
   },
   'palakkad-fort'(g) {
@@ -722,10 +722,10 @@ export function buildWorld(scene) {
 
   // --- real-geography anchors (user request): Kozhikode Beach, Kozhikode football ground, Kochi stadium ---
   const vbx = shoreXAt(194) + LAKE.w1 + 7; // signboard just east of the lake bank
-  signboard(world, 'Vembanad Lake', 'വേമ്പനാട് കായൽ', vbx, 194, .5);
+  signboard(world, 'Vembanad Lake', '', vbx, 194, .5);
   colliders.push({ x: vbx, z: 194, r: 4.5 });
   places.push({ name: 'Vembanad Lake (Alappuzha)', x: vbx, z: 194, r: 12 });
-  signboard(world, 'Periyar River', 'പെരിയാർ നദി', 56, 52, .5);
+  signboard(world, 'Periyar River', '', 56, 52, .5);
   colliders.push({ x: 56, z: 52, r: 4.5 });
   {
     const kz = districtZone(3).zc;                    // Kozhikode zone
@@ -745,7 +745,7 @@ export function buildWorld(scene) {
       put(world, sph(.3, '#ffe9b0', { emissive: '#ffd27a', emissiveIntensity: .5 }), shoreXAt(bz + dz) + 8.5, .68 + 3.5, bz + dz);
       colliders.push({ x: shoreXAt(bz + dz) + 8.5, z: bz + dz, r: .4 });
     }
-    signboard(world, 'Kozhikode Beach', 'കോഴിക്കോട് ബീച്ച്', shoreXAt(bz - 17) + 10, bz - 17, .5);
+    signboard(world, 'Kozhikode Beach', '', shoreXAt(bz - 17) + 10, bz - 17, .5);
     colliders.push({ x: shoreXAt(bz - 17) + 10, z: bz - 17, r: 4.5 });
     places.push({ name: 'Kozhikode Beach', x: bsh + 8, z: bz, r: 12 });
 
@@ -835,6 +835,25 @@ export function buildWorld(scene) {
 
   if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('nomerge')) mergeStatic(world, [...clouds, ...butterflies, ...(stage.beams || [])], 48);
   places.push({ name: 'Kerala stage', x: stage.x, z: stage.z, r: 18 });
+  { /* Dec 1 user request: Elysium-ecosystem venues in the world. Launchpad (pylon + capsule) and
+       Kinetiq Lounge on the open ground east of the main road by the stage, cyan on dark like the brand. */
+    const glow = { emissive: '#6fcde8', emissiveIntensity: .8 };
+    put(world, box(11, .12, 10, '#e8e4d8'), 52, .06, -8).castShadow = false;
+    put(world, cyl(2.6, 2.6, .8, 14, '#0a2a33'), 52, .4, -8);
+    put(world, cyl(.35, .35, 5, 10, '#123e4a', glow), 52, 3.3, -8);
+    put(world, cone(1.2, 1.6, 10, '#6fcde8', glow), 52, 6.6, -8);
+    for (const s of [-1, 1]) put(world, cyl(.12, .12, 4, 6, '#0a2a33'), 52 + s * 3.6, 2, -3.2);
+    put(world, textBoard(['Elysium Launchpad'], 8.6, 2.4, '#04181c', '#6fcde8', '#6fcde8'), 52, 4.6, -3.2);
+    colliders.push({ x: 52, z: -8, r: 3 });
+    places.push({ name: 'Elysium Launchpad', x: 52, z: -8, r: 9 });
+    put(world, box(10, .12, 9, '#e8e4d8'), 52, .06, 12).castShadow = false;
+    put(world, box(7, 2.4, 6, '#0d3540'), 52, 1.2, 12);
+    put(world, box(8, .4, 7, '#0a2a33'), 52, 2.6, 12);
+    for (const s of [-1, 1]) put(world, cyl(.12, .12, 4, 6, '#0a2a33'), 52 + s * 3.2, 2, 16.2);
+    put(world, textBoard(['Kinetiq Lounge'], 7.6, 2.2, '#04181c', '#6fcde8', '#6fcde8'), 52, 4.4, 16.2);
+    colliders.push({ x: 52, z: 12, hw: 3.5, hd: 3 });
+    places.push({ name: 'Kinetiq Lounge', x: 52, z: 12, r: 8 });
+  }
   if (DOCK) places.push({ name: 'Ferry dock', x: DOCK.x, z: DOCK.z, r: 11 });
   for (const a of AIRPORTS) places.push({ name: a.name + ' (' + a.code + ')', x: a.x, z: a.z, r: 17 });
   // kerala's drawn roads: the x=34 north-south main road (half 3) and the stage spur path z=19.5, x 15..34 (half 2)

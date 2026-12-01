@@ -24,17 +24,13 @@ const RPC_MAX_BODY = 1048576, RPC_MAX_INFLIGHT = 8;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
-const DISTRICTS = [
-  ['kasaragod', 'Kasaragod', 'കാസർഗോഡ്'], ['kannur', 'Kannur', 'കണ്ണൂർ'],
-  ['wayanad', 'Wayanad', 'വയനാട്'], ['kozhikode', 'Kozhikode', 'കോഴിക്കോട്'],
-  ['malappuram', 'Malappuram', 'മലപ്പുറം'], ['palakkad', 'Palakkad', 'പാലക്കാട്'],
-  ['thrissur', 'Thrissur', 'തൃശ്ശൂർ'], ['ernakulam', 'Ernakulam', 'എറണാകുളം'],
-  ['idukki', 'Idukki', 'ഇടുക്കി'], ['kottayam', 'Kottayam', 'കോട്ടയം'],
-  ['alappuzha', 'Alappuzha', 'ആലപ്പുഴ'], ['pathanamthitta', 'Pathanamthitta', 'പത്തനംതിട്ട'],
-  ['kollam', 'Kollam', 'കൊല്ലം'], ['thiruvananthapuram', 'Thiruvananthapuram', 'തിരുവനന്തപുരം'],
-];
+/* Dec 1 user request: the join pick is a home COUNTRY, not a Kerala district. players.district now
+   stores a country id; legacy Kerala-district rows in the districts table no longer match any id
+   here and simply stop being listed. Same [id, name, local] triple shape as before. */
+const DISTRICTS = ['Argentina', 'Australia', 'Brazil', 'Canada', 'China', 'Colombia', 'Egypt', 'France', 'Germany', 'Greece', 'Hong Kong', 'India', 'Indonesia', 'Italy', 'Japan', 'Kenya', 'Malaysia', 'Mexico', 'Morocco', 'Netherlands', 'New Zealand', 'Nigeria', 'Peru', 'Portugal', 'Russia', 'Singapore', 'South Africa', 'South Korea', 'Spain', 'Sweden', 'Thailand', 'Turkey', 'UAE', 'UK', 'USA']
+  .map(n => [n.toLowerCase().replace(/[^a-z0-9]+/g, ''), n, '']);
 const CITIES = [
-  ['kerala', 'Little Kerala', 'കേരളം', 'India'], ['mumbai', 'Mumbai', 'मुंबई', 'India'], ['delhi', 'Delhi', 'दिल्ली', 'India'],
+  ['kerala', 'Little Kerala', 'Little Kerala', 'India'], ['mumbai', 'Mumbai', 'मुंबई', 'India'], ['delhi', 'Delhi', 'दिल्ली', 'India'],
   ['dubai', 'Dubai', 'دبي', 'UAE'], ['london', 'London', 'London', 'UK'], ['paris', 'Paris', 'Paris', 'France'],
   ['newyork', 'New York', 'New York', 'USA'], ['tokyo', 'Tokyo', '東京', 'Japan'], ['sydney', 'Sydney', 'Sydney', 'Australia'],
   ['rio', 'Rio de Janeiro', 'Rio', 'Brazil'], ['cairo', 'Cairo', 'القاهرة', 'Egypt'], ['capetown', 'Cape Town', 'Kaapstad', 'South Africa'],
@@ -725,7 +721,7 @@ async function handleApi(req, res, url, parts) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/districts') {
-    return send(res, 200, { districts: DISTRICTS.map(([id, en, ml]) => ({ id, name: en, malayalam: ml })) });
+    return send(res, 200, { districts: DISTRICTS.map(([id, en]) => ({ id, name: en })) });
   }
   if (req.method === 'GET' && url.pathname === '/api/items') {
     return send(res, 200, { items: Object.entries(ITEMS).map(([name, points]) => ({ name, points })) });
@@ -1239,9 +1235,9 @@ async function handleApi(req, res, url, parts) {
   if (req.method === 'GET' && url.pathname === '/api/leaderboards') {
     const players = (await store.allPlayers()).map(publicPlayer);
     const rows = await store.districtRows();
-    const districts = DISTRICTS.map(([id, en, ml]) => {
+    const districts = DISTRICTS.map(([id, en]) => {
       const row = rows.find(r => r.id === id) || { points: 0, players: 0 };
-      return { id, name: en, malayalam: ml, points: Number(row.points), playing: Number(row.players) };
+      return { id, name: en, points: Number(row.points), playing: Number(row.players) };
     }).sort((a, b) => b.points - a.points);
     const cityRows = await store.cityRows();
     const counts = await store.activeCityCounts(Date.now() - PRESENCE_TTL_MS);

@@ -1,6 +1,6 @@
 /* Little World - procedural low-poly cities. Original code, no copied assets. */
 import * as THREE from '/vendor/three.module.js';
-import { put, box, cyl, sph, cone, leafyTree, palm, M } from '/world.js';
+import { put, box, cyl, sph, cone, leafyTree, palm, M, textBoard } from '/world.js';
 import { buildClothingVenue } from '/clothingvenue.js';
 import { mergeStatic } from '/merge.js';
 import { riverReaches, bandOutline } from '/riverband.js';
@@ -1806,6 +1806,25 @@ const PLAZA_NOTCH = {
     for (const s of [-1, 1]) put(world, cyl(.08, .08, 1.3, 6, '#cfd6dc'), POOL.x - POOL.hw - .3, 1.3, POOL.z + s * 1.2);
     put(world, box(1.6, .08, .9, '#f2f0e6'), POOL.x + POOL.hw + 2.2, .9, POOL.z - 1).castShadow = false;
     places.push({ name: 'Pool', x: POOL.x, z: POOL.z, r: 9 });
+  }
+  /* Dec 1 user request: an Elysium-ecosystem venue in every city - candidate-clear placed like the pool. */
+  const CLUB = { x: 0, z: 0, hw: 6, hd: 5 }; let hasClub = false;
+  for (const [cx, cz] of [[-26, 28], [28, -28], [-30, -30], [30, 32], [-52, -14], [52, 16], [0, 46], [-40, 44], [42, -48], [-14, -52]]) {
+    const clear = Math.abs(cx) < S - 14 && inLand(cx - 8, cz) && inLand(cx + 8, cz) && inLand(cx, cz - 7) && inLand(cx, cz + 7)
+      && !onRoad(cx - 7, cz) && !onRoad(cx + 7, cz) && !onRoad(cx, cz - 6) && !onRoad(cx, cz + 6)
+      && !places.some(p => Math.hypot(cx - p.x, cz - p.z) < p.r + 12) && !colliders.some(k => Math.hypot(cx - k.x, cz - k.z) < k.r + 12)
+      && !(RCUTS.length && (NEWCLEAR[id] || []).some(([rx, rz, rr]) => Math.abs(cx - rx) < rr + CLUB.hw + 2 && Math.abs(cz - rz) < rr + CLUB.hd + 2));
+    if (clear) { CLUB.x = cx; CLUB.z = cz; hasClub = true; break; }
+  }
+  if (hasClub) {
+    const glow = { emissive: '#6fcde8', emissiveIntensity: .8 };
+    put(world, box(CLUB.hw * 2 + 3, .12, CLUB.hd * 2 + 3, '#e8e4d8'), CLUB.x, .6, CLUB.z).castShadow = false;
+    put(world, box(CLUB.hw * 2, 2.6, CLUB.hd * 2, '#0a2a33'), CLUB.x, 1.96, CLUB.z);
+    put(world, box(CLUB.hw * 2 + 1, .5, CLUB.hd * 2 + 1, '#0d3540'), CLUB.x, 3.45, CLUB.z);
+    for (const s of [-1, 1]) put(world, cyl(.3, .3, 4.2, 10, '#123e4a', glow), CLUB.x + s * (CLUB.hw + 1), 2.76, CLUB.z + CLUB.hd + 1);
+    put(world, textBoard(['Elysium Club', 'on the Hyperliquid L2'], 10, 3, '#04181c', '#6fcde8', '#6fcde8'), CLUB.x, 5, CLUB.z + CLUB.hd + .9);
+    colliders.push({ x: CLUB.x, z: CLUB.z, hw: CLUB.hw, hd: CLUB.hd });
+    places.push({ name: 'Elysium Club', x: CLUB.x, z: CLUB.z + CLUB.hd + 4, r: 9 });
   }
   const inPool = (x, z) => hasPool && Math.abs(x - POOL.x) < POOL.hw && Math.abs(z - POOL.z) < POOL.hd;
   const SWIM_OUT = 8; /* Update 118t (user request Oct 29 17:17, todo-01M63QSTFJECNH2YKS3NMHB1JG): beach swimming - the swimmable near-shore sea band, this many units past the waterline. Gameplay arrangement: a uniform shallow wade/swim margin on every city waterfront, NOT a surveyed bathymetry. */

@@ -21,14 +21,20 @@ import { OUTFITS } from '/outfits.js';
 
 const HAIR_STYLES = ['Short', 'Plait', 'Bun', 'Mullappoo', 'Curly', 'Ponytail', 'Long', 'Spiky'];
 const ITEM_TYPES = [
-  { name: 'flower', en: 'Flower', ml: 'പൂവ്', points: 5, w: .42 },
-  { name: 'mango', en: 'Mango', ml: 'മാങ്ങ', points: 10, w: .3 },
-  { name: 'jackfruit', en: 'Jackfruit', ml: 'ചക്ക', points: 15, w: .16 },
-  { name: 'umbrella', en: 'Umbrella', ml: 'കുട', points: 25, w: .09 },
-  { name: 'banana', en: 'Banana', ml: 'പഴം', points: 100, w: .03 },
+  { name: 'flower', en: 'Flower', points: 5, w: .42 },
+  { name: 'mango', en: 'Mango', points: 10, w: .3 },
+  { name: 'jackfruit', en: 'Jackfruit', points: 15, w: .16 },
+  { name: 'umbrella', en: 'Umbrella', points: 25, w: .09 },
+  { name: 'banana', en: 'Banana', points: 100, w: .03 },
 ];
 const cityItem = t => (CITY_ITEMS[state.city] || {})[t.name];
-const itemLabel = t => state.city === 'kerala' ? t.ml : (cityItem(t) ? cityItem(t)[0] : t.en);
+const itemLabel = t => cityItem(t) ? cityItem(t)[0] : t.en; // Dec 1: English everywhere, no Malayalam
+/* Dec 1: home-country pick (was Kerala district). account.district holds the country id ('none' if
+   unpicked). The live list comes from /api/districts; this static copy is the offline fallback. */
+const COUNTRIES_FALLBACK = ['Argentina', 'Australia', 'Brazil', 'Canada', 'China', 'Colombia', 'Egypt', 'France', 'Germany', 'Greece', 'Hong Kong', 'India', 'Indonesia', 'Italy', 'Japan', 'Kenya', 'Malaysia', 'Mexico', 'Morocco', 'Netherlands', 'New Zealand', 'Nigeria', 'Peru', 'Portugal', 'Russia', 'Singapore', 'South Africa', 'South Korea', 'Spain', 'Sweden', 'Thailand', 'Turkey', 'UAE', 'UK', 'USA']
+  .map(n => ({ id: n.toLowerCase().replace(/[^a-z0-9]+/g, ''), name: n }));
+let COUNTRIES = COUNTRIES_FALLBACK;
+const countryName = id => { const c = COUNTRIES.find(c => c.id === id); return c ? c.name : ''; };
 const EMO = { wave: 'waves', laugh: 'laughs', dance: 'dances', party: 'parties', heart: 'sends love', clap: 'claps', bow: 'bows', bhangra: 'does bhangra', disco: 'goes disco', robot: 'does the robot', spin: 'spins', moonwalk: 'moonwalks', garba: 'does garba', kathak: 'dances kathak', salsa: 'dances salsa', breakdance: 'breakdances', ballet: 'dances ballet', hula: 'dances hula', jump: 'jumps', sit: 'sits' };
 const DANCES = ['dance', 'party', 'bhangra', 'disco', 'robot', 'spin', 'moonwalk', 'garba', 'kathak', 'salsa', 'breakdance', 'ballet', 'hula', 'jump'];
 const LS_KEY = 'lk.account.v1';
@@ -519,8 +525,8 @@ function spawnPlayer(x, z) {
   scene.add(group);
   player = { group, x, z, dir: 0, moving: false, nameTag: null };
   if (state.account) {
-    const d = DISTRICTS[state.account.district];
-    player.nameTag = makeLabel('lk-nametag', esc(state.account.name) + (state.city === 'kerala' && d ? ' <span>(' + d[2] + ')</span>' : ''));
+    const cn = countryName(state.account.district); // Dec 1: home country tag (English), any city
+    player.nameTag = makeLabel('lk-nametag', esc(state.account.name) + (cn ? ' <span>(' + esc(cn) + ')</span>' : ''));
   }
   cam.target.set(x, 1.6, z);
 }
@@ -1159,12 +1165,12 @@ async function pollWorld() {
       if (state.account && rp.id === state.account.playerId) { state.selfPv = (!player || !player.pk) && Date.now() > (state.selfPvIgnore || 0) ? (rp.pos.pv || null) : null; continue; }
       seen.add(rp.id);
       let R = remotes.get(rp.id);
-      const d = state.city === 'kerala' ? DISTRICTS.findIndex(x => x[0] === rp.district) : -1;
+      const cn = countryName(rp.district); // Dec 1: country id -> English name
       if (!R) {
         const group = buildAvatar(rp.look);
         group.position.set(rp.pos.x || 0, worldData.groundY(rp.pos.x || 0, rp.pos.z || 0), rp.pos.z || 0);
         scene.add(group);
-        const base = esc(rp.name) + (d >= 0 ? ' <span>(' + DISTRICTS[d][2] + ')</span>' : '');
+        const base = esc(rp.name) + (cn ? ' <span>(' + esc(cn) + ')</span>' : '');
         R = { base, emote: null, group, veh: null, vkind: null, tag: makeLabel('lk-nametag lk-nametag-remote', base), tx: rp.pos.x || 0, tz: rp.pos.z || 0, dir: rp.pos.dir || 0, moving: !!rp.pos.moving };
         remotes.set(rp.id, R);
       } else {
@@ -1269,7 +1275,7 @@ async function onCollect(p) {
     { const now = Date.now(), nm = p.type.name; // identical pickups in a burst aggregate into one refreshing toast instead of stacking duplicates
       if (state._ct && state._ct.nm === nm && now - state._ct.at < 2500) state._ct.sum += p.type.points; else state._ct = { nm, sum: p.type.points };
       state._ct.at = now;
-      pushToast('+' + state._ct.sum + (state.city === 'kerala' ? ' പോയിന്റ് · ' : ' points · ') + itemLabel(p.type), 'collect'); }
+      pushToast('+' + state._ct.sum + ' points · ' + itemLabel(p.type), 'collect'); }
   }
   chime(p.type.points >= 100 ? [523, 659, 784, 1047] : p.type.points >= 25 ? [523, 659, 784] : [523, 659], .32);
   if (!state.account) return;
@@ -1280,7 +1286,7 @@ async function onCollect(p) {
     state._ptsSeq = (state._ptsSeq || 0) + 1; // this success is newer than any in-flight resync: a late resync must not apply over it
     if(collectSeq<(state._collectApplied||0)){resyncPoints();}
     else{state._collectApplied=collectSeq;setPoints(r.player.points);}
-    if (pending) { const d = r.player.points - ptsBefore; if (d > 0) { popup('+' + d, p.x, p.z); pushToast('+' + d + (cty === 'kerala' ? ' പോയിന്റ് · ' : ' points · ') + itemLabel(p.type), 'collect', true); } } // show the value the server actually awarded
+    if (pending) { const d = r.player.points - ptsBefore; if (d > 0) { popup('+' + d, p.x, p.z); pushToast('+' + d + ' points · ' + itemLabel(p.type), 'collect', true); } } // show the value the server actually awarded
     if (p.slot !== null && r.next) { const nx = r.next, city = cty; setTimeout(() => { if (account!==state.account || city !== state.city || gen !== state._cityGen || sync !== pickupSetId) return; removePickup(p); const t = ITEM_TYPES.find(x => x.name === nx.item); if (t) spawnPickup(slotSpot(nx), t, nx.id); }, r.readyIn); }
   } catch (e) {
     if(account!==state.account)return;
@@ -1494,8 +1500,8 @@ function updatePlayer(dt) {
   } else if (idx >= 0 && idx < DISTRICTS.length && idx !== state.districtIdx) {
     state.districtIdx = idx;
     const d = DISTRICTS[idx];
-    $('dt-en').textContent = d[1]; $('dt-ml').textContent = d[2];
-    if (state.stage === 'play' && state.account) pushToast(d[2] + ' ജില്ലയിലേക്ക് സ്വാഗതം!', 'district-welcome', true);
+    $('dt-en').textContent = d[1]; $('dt-ml').textContent = ''; // Dec 1: no Malayalam in the UI
+    if (state.stage === 'play' && state.account) pushToast('Welcome to ' + d[1] + '!', 'district-welcome', true);
   }
 }
 
@@ -2139,7 +2145,7 @@ function setMonsoon(on) {
   sun.intensity = on ? .8 : (worldData.sun ? worldData.sun[1] : 1.72); hemi.intensity = on ? .55 : .95;
   $('btn-monsoon').classList.toggle('is-on', on);
   rainSound(on);
-  if (on) pushToast('മഴ വന്നു! Monsoon rain', null, true);
+  if (on) pushToast('Monsoon rain!', null, true);
 }
 
 /* ---------- leaderboard ---------- */
@@ -2155,8 +2161,8 @@ async function renderBoard() {
   let rows = [];
   if (boardTab === 'districts') {
     const ds = data.districts;
-    const myId = state.account && DISTRICTS[state.account.district] ? DISTRICTS[state.account.district][0] : null;
-    rows = ds.map(d => ({ name: d.name, sub: d.malayalam, points: d.points, you: d.id === myId && d.points > 0 }));
+    const myId = state.account ? state.account.district : null; // Dec 1: country id directly
+    rows = ds.map(d => ({ name: d.name, sub: (d.playing || 0) + ' picked', points: d.points, you: d.id === myId && d.points > 0 }));
   } else if (boardTab === 'countries') {
     const by = {};
     for (const c of (data ? data.cities : [])) { by[c.country] = by[c.country] || { name: c.country, sub: '', points: 0, online: 0 }; by[c.country].points += c.points; by[c.country].online += c.online; }
@@ -2323,24 +2329,24 @@ async function walletLink() {
 
 function walletShort(a) { return a ? a.slice(0, 6) + '\u2026' + a.slice(-4) : ''; }
 
-async function join(name, districtIdx) {
-  const d = DISTRICTS[districtIdx] || null;
+async function join(name, districtId) { // Dec 1: districtId is a country id string ('none' when unpicked)
+  const district = districtId && districtId !== 'none' ? districtId : 'none';
   const look = { preset: 0, skin: 3, hair: 0, hairColor: 0 };
   try {
-    const r = await api('/join', { method: 'POST', body: JSON.stringify({ name, district: d ? d[0] : 'none', adult: true, look }) });
-    state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: districtIdx, look: r.player.look };
+    const r = await api('/join', { method: 'POST', body: JSON.stringify({ name, district, adult: true, look }) });
+    state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district, look: r.player.look };
     saveAccount();
     setPoints(r.player.points);
     window.LW_PLAYER_NAME = r.player.name; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
     if (state.wallet) walletLink().then(() => walletSignIn()).catch(() => {});
   } catch {
-    state.account = { playerId: null, token: null, name, district: districtIdx, look };
+    state.account = { playerId: null, token: null, name, district, look };
     saveAccount();
     setPoints(state.points + 15);
     state.apiDown = true;
   }
   state.districtIdx = -1;
-  const { zc } = districtZone(districtIdx >= 0 ? districtIdx : 3);
+  const { zc } = districtZone(3); // the country pick no longer moves the Kerala spawn (Ernakulam default)
   spawnPlayer(-20, zc + 8);
   seedPickups(-20, zc + 8, 10, 26); syncPickups();
   setStage('play');
@@ -2900,18 +2906,19 @@ function boot() {
   initThree();
   bindInput();
 
-  // districts into select
+  // countries into select (Dec 1: was Kerala districts) - live list from the server, static fallback
   const sel = $('ob-district');
-  DISTRICTS.forEach((d, i) => {
-    const o = document.createElement('option');
-    o.value = i; o.textContent = d[1] + ' · ' + d[2];
-    sel.appendChild(o);
-  });
+  const fillCountries = list => {
+    COUNTRIES = list;
+    sel.innerHTML = '<option value="none">No country</option>';
+    list.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; sel.appendChild(o); });
+  };
+  boundedRead('/districts').then(r => fillCountries(r && r.districts && r.districts.length ? r.districts : COUNTRIES_FALLBACK)).catch(() => fillCountries(COUNTRIES_FALLBACK));
 
   const refreshJoinBtn = () => { $('ob-join').disabled = !($('ob-adult').checked && $('ob-name').value.trim()); };
   sel.onchange = refreshJoinBtn; $('ob-adult').onchange = refreshJoinBtn;
   $('ob-name').oninput = refreshJoinBtn;
-  $('ob-join').onclick = () => join($('ob-name').value.trim().slice(0, 24) || 'Guest', +sel.value);
+  $('ob-join').onclick = () => join($('ob-name').value.trim().slice(0, 24) || 'Guest', sel.value);
   $('ob-wallet').onclick = async () => { /* dual entry: optional wallet before joining */
     const address = await walletConnect(); const status = $('ob-wallet-status');
     if (address) { status.hidden = false; status.textContent = 'Wallet linked: ' + walletShort(address) + '. Your player will be tied to this wallet.'; $('ob-wallet').textContent = 'Wallet connected: ' + walletShort(address); }
@@ -2925,12 +2932,13 @@ function boot() {
     audio(); // unlock audio on gesture
     const acc = loadAccount();
     if (acc && acc.playerId) {
+      if (typeof acc.district === 'number') { acc.district = 'none'; saveAccount(); } // Dec 1: legacy district index -> no country
       state.account = acc;
       window.LW_PLAYER_NAME = acc.name || window.LW_PLAYER_NAME;
       setPoints(acc.points || 15);
       if (acc.playerId) resyncPoints();
       state.districtIdx = -1;
-      const { zc } = districtZone(acc.district >= 0 ? acc.district : 3);
+      const { zc } = districtZone(3); // Dec 1: country pick no longer moves the spawn
       spawnPlayer(-20, zc + 8);
       seedPickups(-20, zc + 8, 10, 26); syncPickups();
       setStage('play');
