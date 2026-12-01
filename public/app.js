@@ -3092,8 +3092,9 @@ function voiceAttach(id, p, stream) { // global voice (Dec 1): every audible pee
       const src = V.ac.createMediaStreamSource(stream);
       const g = V.ac.createGain(); g.gain.value = V.blocked.has(id) ? 0 : 1;
       src.connect(g); g.connect(V.ac.destination);
-      if (V.ac.state === 'suspended' || V.ac.state === 'interrupted') V.ac.resume().catch(() => {});
-      V.pan.set(id, { src, g }); return;
+      V.pan.set(id, { src, g });
+      if (V.ac.state === 'suspended' || V.ac.state === 'interrupted') { p.needTap = true; voiceRender(); V.ac.resume().then(() => { if (V.peers.get(id) === p) { p.needTap = false; voiceRender(); } }).catch(() => {}); }
+      return;
     } catch {}
   }
   if (!p.audio) { p.audio = document.createElement('audio'); p.audio.autoplay = true; p.audio.setAttribute('playsinline', ''); document.body.appendChild(p.audio); }
@@ -3111,7 +3112,8 @@ function voiceDiag(s, p) { // outcome + network path only: no audio, no ids, no 
       if (cp) { st.forEach(r => { if (r.id === cp.localCandidateId) loc = r; if (r.id === cp.remoteCandidateId) rem = r; });
         pair = (loc ? loc.candidateType : '?') + '>' + (rem ? rem.candidateType : '?'); }
     } catch {}
-    fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s, ice: p.pc.iceConnectionState, ms: Date.now() - p.t0, role: p.lower ? 'caller' : 'callee', pair, gather: p.gather ? [...p.gather].join('+') : '' }) }).catch(() => {});
+    let idOf = null; for (const [pid, pp] of V.peers) if (pp === p) { idOf = pid; break; }
+    fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s, ice: p.pc.iceConnectionState, ms: Date.now() - p.t0, role: p.lower ? 'caller' : 'callee', pair, gather: p.gather ? [...p.gather].join('+') : '', rx: p.rx || 0, ac: V.ac ? V.ac.state : 'none', pan: idOf ? (V.pan.has(idOf) ? 1 : 0) : 0, ael: p.audio ? (p.audio.paused ? 'paused' : 'playing') : 'none' }) }).catch(() => {});
   })();
 }
 function voicePeer(id, gen, lower) {
@@ -3125,7 +3127,7 @@ function voicePeer(id, gen, lower) {
   const send = data => {if(!current())return;return vApi('/signal', { to: id, data: Object.assign({ g: p.gen, f: p.rgen }, data) }).catch(() => {});};
   p.send = send;
   pc.onicecandidate = e => { if (e.candidate) { p.gather.add(e.candidate.type || 'unknown'); send({ c: e.candidate }); } };
-  pc.onconnectionstatechange = () => { if(!current())return;p.state = pc.connectionState; if (!p.diag && (p.state === 'connected' || p.state === 'failed')) { p.diag = true; voiceDiag(p.state, p); } voiceRender(); };
+  pc.onconnectionstatechange = () => { if(!current())return;p.state = pc.connectionState; if (!p.diag && (p.state === 'connected' || p.state === 'failed')) { p.diag = true; voiceDiag(p.state, p); if (p.state === 'connected') setTimeout(() => { if (current() && p.pc.connectionState === 'connected') voiceDiag('flow', p); }, 8000); } voiceRender(); };
   pc.ontrack = e => {
     if(!current())return;
     const stream = e.streams[0] || new MediaStream([e.track]);
@@ -3212,7 +3214,7 @@ async function voicePollInner() {
   if(current())voiceRender();
 }
 function voiceSoundNeedsTap(){return !!((V.ac&&V.pan.size&&['suspended','interrupted'].includes(V.ac.state))||[...V.peers.values()].some(p=>p.needTap));}
-function voiceTap() { if (V.ac && ['suspended','interrupted'].includes(V.ac.state)) V.ac.resume().then(() => voiceRender()).catch(() => voiceRender()); for (const p of V.peers.values()) if (p.audio) p.audio.play().then(() => { p.needTap = false; voiceRender(); }).catch(() => {}); }
+function voiceTap() { const hadAc = V.ac && ['suspended','interrupted'].includes(V.ac.state); if (hadAc) V.ac.resume().then(() => { for (const [id, p] of V.peers) if (!p.audio && V.pan.has(id)) p.needTap = false; voiceRender(); }).catch(() => voiceRender()); for (const p of V.peers.values()) if (p.audio) p.audio.play().then(() => { p.needTap = false; voiceRender(); }).catch(() => {}); }
 function voicePeerLabel(p) {
   if (!p) return 'connecting';
   if (p.needTap) return 'connected · tap "Turn on sound"';
