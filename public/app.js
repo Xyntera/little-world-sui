@@ -2267,6 +2267,26 @@ async function saveLook() {
 }
 
 /* ---------- join ---------- */
+/* ---------- Wallet: EVM connect + player linking (Dec 1). Chain-independent: any injected EIP-1193 provider. Signature-verified auth and on-chain identity land with the chain-specific pass. ---------- */
+async function walletConnect() {
+  if (!window.ethereum) { pushToast('No EVM wallet found in this browser. Install MetaMask or another EVM wallet, or just play as a guest.'); return null; }
+  try {
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    const address = String((accounts && accounts[0]) || '').toLowerCase();
+    if (!address) return null;
+    state.wallet = address; try { localStorage.setItem('lk.wallet', address); } catch {}
+    if (state.account && state.account.playerId) walletLink().catch(() => {});
+    return address;
+  } catch { pushToast('Wallet connection cancelled.'); return null; }
+}
+
+async function walletLink() {
+  if (!state.wallet || !state.account || !state.account.playerId) return;
+  await api('/players/' + state.account.playerId + '/wallet', { method: 'PUT', body: JSON.stringify({ address: state.wallet }) });
+}
+
+function walletShort(a) { return a ? a.slice(0, 6) + '\u2026' + a.slice(-4) : ''; }
+
 async function join(name, districtIdx) {
   const d = DISTRICTS[districtIdx] || null;
   const look = { preset: 0, skin: 3, hair: 0, hairColor: 0 };
@@ -2275,6 +2295,7 @@ async function join(name, districtIdx) {
     state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: districtIdx, look: r.player.look };
     saveAccount();
     setPoints(r.player.points);
+    if (state.wallet) walletLink().catch(() => {});
   } catch {
     state.account = { playerId: null, token: null, name, district: districtIdx, look };
     saveAccount();
@@ -2854,7 +2875,12 @@ function boot() {
   sel.onchange = refreshJoinBtn; $('ob-adult').onchange = refreshJoinBtn;
   $('ob-name').oninput = refreshJoinBtn;
   $('ob-join').onclick = () => join($('ob-name').value.trim().slice(0, 24) || 'Guest', +sel.value);
+  $('ob-wallet').onclick = async () => { /* dual entry: optional wallet before joining */
+    const address = await walletConnect(); const status = $('ob-wallet-status');
+    if (address) { status.hidden = false; status.textContent = 'Wallet linked: ' + walletShort(address) + '. Your player will be tied to this wallet.'; $('ob-wallet').textContent = 'Wallet connected: ' + walletShort(address); }
+  };
 
+  try { const savedWallet = localStorage.getItem('lk.wallet'); if (savedWallet) state.wallet = savedWallet; } catch {}
   $('intro-skip').textContent = loadAccount()?.playerId ? 'Continue adventure' : 'Play';
   $('intro-skip').onclick = () => {
     audio(); // unlock audio on gesture

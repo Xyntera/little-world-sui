@@ -599,7 +599,7 @@ function cleanLook(raw, base) {
   return out;
 }
 function publicPlayer(p) {
-  return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, joinedAt: p.joinedAt };
+  return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, wallet: p.wallet || null, joinedAt: p.joinedAt };
 }
 
 function send(res, status, body, headers) {
@@ -1130,6 +1130,16 @@ async function handleApi(req, res, url, parts) {
       await store.bumpCity(cityId, value);
       return send(res, 200, Object.assign({ player: publicPlayer(player), gained: value }, slotInfo || {}));
     }
+    if (req.method === 'PUT' && action === 'wallet') { /* EVM wallet link (Dec 1): address only, no signature verify yet - chain-specific verified auth lands with the chain integration pass */
+      const body = await readBody(req);
+      const address = String((body || {}).address || '');
+      if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return send(res, 400, { error: 'invalid wallet address' });
+      player.wallet = address.toLowerCase();
+      player.lastSeen = Date.now();
+      await store.putPlayer(player);
+      return send(res, 200, { player: publicPlayer(player) });
+    }
+
     if (req.method === 'PATCH' && action === 'look') {
       const body = await readBody(req);
       player.look = cleanLook(body, player.look);
