@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>/* TEMP boot diagnostics (Dec 1): records first page error for remote debugging; remove after mobile-boot fix */
+window.addEventListener('error', function (e) { try { localStorage.setItem('lw.bootError', String(e.message || e.error) + ' @ ' + String(e.filename || '').split('/').pop() + ':' + e.lineno); } catch (_) {} }, true);
+window.addEventListener('unhandledrejection', function (e) { try { localStorage.setItem('lw.bootError', 'rej: ' + String(e.reason)); } catch (_) {} });</script>
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
