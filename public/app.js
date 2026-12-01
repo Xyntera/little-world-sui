@@ -2331,6 +2331,7 @@ async function join(name, districtIdx) {
     state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: districtIdx, look: r.player.look };
     saveAccount();
     setPoints(r.player.points);
+    window.LW_PLAYER_NAME = r.player.name; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
     if (state.wallet) walletLink().then(() => walletSignIn()).catch(() => {});
   } catch {
     state.account = { playerId: null, token: null, name, district: districtIdx, look };
@@ -2925,6 +2926,7 @@ function boot() {
     const acc = loadAccount();
     if (acc && acc.playerId) {
       state.account = acc;
+      window.LW_PLAYER_NAME = acc.name || window.LW_PLAYER_NAME;
       setPoints(acc.points || 15);
       if (acc.playerId) resyncPoints();
       state.districtIdx = -1;

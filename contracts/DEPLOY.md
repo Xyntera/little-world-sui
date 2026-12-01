@@ -5,12 +5,16 @@ Facts: https://docs.elysiumswap.finance/network.html
 RPC: https://rpc.elysium.kinetiq.xyz (keyless) - game server proxies it same-origin at /ely-rpc
 Explorer: https://elyscan.live
 
-## Status
-- Compiled with solc 0.8.24, all semantics tested on a local EVM (mint, stamp, bitmap,
-  double-stamp / invalid-city / no-passport reverts, per-address isolation).
-- Local measured gas: deploy 495,967 - mint 44,840 - stamp 47,959.
-- At the live gas price observed 2026-12-01 (0.5007 gwei): deploy ~= 0.000248 HYPE.
-- Deployment is gated: needs approval + enough HYPE in the dedicated deployment wallet.
+## Status - DEPLOYED 2026-12-01 ~22:08 IST
+- Contract: 0x7Ea1B6Ff078F16956Ac5968411Fd173bD87C7752 (Elysium mainnet, chain 99901)
+- Deploy tx: 0x6cf5d2df3ec2b79c95726349d49241bc1e65e93bf5c321bf1f265ce64ef32d41
+- Deployer: 0x44c5048F2e0F548894Ae2c2360F00faA08f20867 (dedicated deployment wallet)
+- Gas used 236,000 @ 0.50115 gwei = 0.0001183186 HYPE (user funded 0.01 HYPE + approved deploy)
+- Verified post-deploy: code live (845 bytes), hasPassport(deployer)=false, stampsOf(deployer)=0
+- Compiled with solc 0.8.24 (optimizer 200 runs); semantics tested on a local EVM earlier
+  (mint, stamp, bitmap, double-stamp / invalid-city / no-passport reverts, per-address isolation).
+- Passport panel now personalizes per player: wallet players see "<name>'s Elysium passport",
+  guests see a Guest explorer label (name only counts with a wallet); plain-language explainer in-game.
 
 ## Deploy steps (once approved)
 1. Read the deployment wallet private key from the vault entry

@@ -13,9 +13,9 @@ const RPC_URL = window.LWElysiumRpc || '/ely-rpc'; // same-origin proxy to the f
 const EXPLORER = window.LWElysiumExplorer || 'https://elyscan.live';
 const ADD_CHAIN_PARAMS = { chainId: CHAIN_ID_HEX, chainName: 'Elysium', nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 }, rpcUrls: ['https://rpc.elysium.kinetiq.xyz'], blockExplorerUrls: [EXPLORER] };
 
-/* Contract address on Elysium mainnet. null = deployment pending (contract source is in
-   /contracts/ExplorerPassport.sol; deployment is a gated step funded by the deployment wallet). */
-const PASSPORT_ADDRESS = window.LWElysiumContract || null;
+/* ExplorerPassport on Elysium mainnet. Deployed 2026-12-01 (tx 0x6cf5d2df3ec2b79c95726349d49241bc1e65e93bf5c321bf1f265ce64ef32d41).
+   Source: /contracts/ExplorerPassport.sol */
+const PASSPORT_ADDRESS = window.LWElysiumContract || '0x7Ea1B6Ff078F16956Ac5968411Fd173bD87C7752';
 const ABI = [
   'function mint() external',
   'function stamp(uint8 cityId) external',
@@ -121,12 +121,19 @@ async function mintStamp(cityId) {
   state.busy = false; render();
 }
 
+function playerName() {
+  const n = window.LW_PLAYER_NAME || (window.__lk && window.__lk.player && window.__lk.player.name) || '';
+  return String(n).trim().slice(0, 24);
+}
+
 function render() {
   const root = $('elysium-passport'); if (!root) return;
   root.replaceChildren();
-  const h = document.createElement('h3'); h.textContent = 'Elysium passport (Hyperliquid L2)';
+  const name = playerName();
+  const h = document.createElement('h3');
+  h.textContent = state.account && name ? name + '\u2019s Elysium passport' : 'Elysium passport (Hyperliquid L2)';
   const note = document.createElement('p'); note.className = 'ely-note';
-  note.textContent = 'In-game exploration record on the Elysium chain (HYPE gas). Stamps record in-game exploration only - not real-world travel. Non-financial collectible; no token, no sale, no value promise.';
+  note.textContent = 'Your travel stamp book on the Elysium blockchain. Create it once with your wallet, then every city landmark you stamp in the game is recorded on-chain. It is yours - nobody can fake it or take it. Creating and stamping cost a tiny bit of HYPE gas (about 0.00002 each). It records in-game exploring only, not real-world travel. No token, no sale, no value promise.';
   root.append(h, note);
   if (!PASSPORT_ADDRESS) {
     const p = document.createElement('p'); p.className = 'ely-note';
@@ -135,13 +142,17 @@ function render() {
     return;
   }
   if (!state.account) {
+    const g = document.createElement('p'); g.className = 'ely-addr';
+    g.textContent = name ? name + ' · Guest explorer' : 'Guest explorer';
+    const g2 = document.createElement('p'); g2.className = 'ely-note';
+    g2.textContent = 'Your game name is just a label for now - a passport only counts with a wallet. Connect one and the passport becomes yours, tied to your wallet, with your name on it.';
     const b = document.createElement('button'); b.className = 'lk-btn'; b.type = 'button'; b.textContent = 'Connect EVM wallet (Elysium)';
     b.onclick = () => connectWallet().catch(e => ui('Connect failed: ' + (e.message || e), 'ely-warn'));
-    root.append(b);
+    root.append(g, g2, b);
     return;
   }
   const addr = document.createElement('p'); addr.className = 'ely-addr';
-  addr.textContent = 'Wallet (Elysium): ' + short(state.account);
+  addr.textContent = (name ? name + ' · ' : '') + 'Wallet (Elysium): ' + short(state.account);
   root.append(addr);
   if (!state.hasPassport) {
     const b = document.createElement('button'); b.className = 'lk-btn'; b.type = 'button'; b.disabled = state.busy;
@@ -151,7 +162,7 @@ function render() {
     return;
   }
   const p = document.createElement('p');
-  p.innerHTML = 'Passport active · ' + state.stamps.size + ' / ' + CITY_IDS.length + ' on-chain stamps · <a href="' + esc(EXPLORER + '/address/' + state.account) + '" target="_blank" rel="noreferrer noopener">view wallet</a>';
+  p.innerHTML = (name ? esc(name) + '\u2019s passport · ' : 'Passport active · ') + state.stamps.size + ' / ' + CITY_IDS.length + ' on-chain stamps · unique to your wallet · <a href="' + esc(EXPLORER + '/address/' + state.account) + '" target="_blank" rel="noreferrer noopener">view on explorer</a>';
   root.append(p);
   const sessionStamps = (window.LW_SESSION_PASSPORT || {});
   const list = document.createElement('ul'); list.className = 'ely-stamps';
