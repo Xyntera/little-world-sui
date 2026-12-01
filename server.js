@@ -1180,8 +1180,6 @@ async function handleApi(req, res, url, parts) {
     if (voiceDiagN <= 5000) console.log('voice-diag', ok(b.s), 'ice=' + ok(b.ice), 'role=' + ok(b.role), 'ms=' + Math.min(99999, Number(b.ms) || 0));
     return send(res, 200, { ok: true });
   }
-  if (req.method === 'GET' && url.pathname === '/api/health') {
-    { const cut = Date.now() - 86400000; for (const [k, t] of legacyPlayers) if (t < cut) legacyPlayers.delete(k); }
     if (req.method === 'GET' && url.pathname === '/api/voice-ice') { // public ICE config: STUN + TURN relays (static-auth credentials, per-request, 24h TTL)
       const user = (Math.floor(Date.now() / 1000) + 86400) + ':littleworld';
       const cred = crypto.createHmac('sha1', TURN_STATIC_SECRET).update(user).digest('base64');
@@ -1191,6 +1189,8 @@ async function handleApi(req, res, url, parts) {
         { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }, // legacy public creds; kept as a second relay option while they still answer
       ] });
     }
+  if (req.method === 'GET' && url.pathname === '/api/health') {
+    { const cut = Date.now() - 86400000; for (const [k, t] of legacyPlayers) if (t < cut) legacyPlayers.delete(k); }
     return send(res, 200, { ok: true, storage: store.kind, voice: VOICE_ENABLED, social: SOCIAL, pairVoice: PAIR_VOICE, dmRetentionDays: SOCIAL || dmPurgeState.active ? DM_RETENTION_DAYS : null, dmPurge: SOCIAL || dmPurgeState.active ? dmPurgeState : null, voiceMax: VOICE_MAX, legacyMode: LEGACY_MODE, legacyCollects, legacyPlayers24h: legacyPlayers.size });
   }
   return send(res, 404, { error: 'not found' });
