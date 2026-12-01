@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagro - A living world on Elysium</title>
+<meta name="description" content="Vagro is a free multiplayer world of 37 cities on the Elysium chain. Explore, talk, play, and stamp your soulbound explorer passport.">
+<link rel="icon" href="/favicon.png">
+<style>
+  :root { --ink:#eaf6f8; --dim:#9dbdc4; --acc:#6fcde8; --gold:#ffd37a; --bg:#04181c; --card:#072830; --line:#11414c; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:Georgia,'Times New Roman',serif; line-height:1.55; }
+  a { color:var(--acc); text-decoration:none; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:18px 0; }
+  .mark { font-size:22px; letter-spacing:.28em; color:var(--ink); }
+  nav a { margin-left:18px; font-size:15px; }
+  .hero { text-align:center; padding:42px 0 30px; }
+  .hero img { width:100%; max-width:720px; border-radius:18px; border:1px solid var(--line); }
+  h1 { font-size:clamp(34px,7vw,58px); letter-spacing:.12em; margin:28px 0 10px; }
+  .tag { color:var(--dim); font-size:clamp(16px,3.4vw,20px); max-width:640px; margin:0 auto 26px; }
+  .cta { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:40px; }
+  .btn { display:inline-block; padding:14px 28px; border-radius:999px; font-size:17px; font-family:inherit; border:1px solid var(--line); color:var(--ink); background:var(--card); }
+  .btn-main { background:var(--acc); color:#03222a; border-color:var(--acc); font-weight:bold; }
+  section { padding:34px 0; border-top:1px solid var(--line); }
+  h2 { font-size:26px; letter-spacing:.06em; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card h3 { font-size:17px; color:var(--acc); margin-bottom:6px; }
+  .card p { color:var(--dim); font-size:14.5px; }
+  .contract { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:12px; }
+  .contract .label { color:var(--dim); font-size:13px; text-transform:uppercase; letter-spacing:.14em; }
+  .contract code { display:block; word-break:break-all; color:var(--ink); font-size:14px; margin:6px 0; background:#032025; padding:8px 10px; border-radius:8px; }
+  .warn { border-color:#7a5a1e; background:#231a06; }
+  .warn .label { color:var(--gold); }
+  footer { color:var(--dim); font-size:13.5px; text-align:center; padding:28px 0 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="mark">VAGRO</span>
+    <nav>
+      <a href="/play">Play</a>
+      <a href="/docs">Docs</a>
+      <a href="https://elyscan.live" rel="noopener">Explorer</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <img src="/hero.jpg" alt="Illustration of the Vagro world: city islands joined by roads, landmark towers, a houseboat, vehicles and a waving explorer">
+    <h1>VAGRO</h1>
+    <p class="tag">A living multiplayer world on the Elysium chain. Walk 37 cities, talk in global or area rooms, and stamp a soulbound explorer passport that belongs to your wallet.</p>
+    <div class="cta">
+      <a class="btn btn-main" href="/play">Enter the world</a>
+      <a class="btn" href="/docs">Read the docs</a>
+    </div>
+  </div>
+
+  <section>
+    <h2>The world</h2>
+    <div class="grid">
+      <div class="card"><h3>37 cities</h3><p>From Kerala to New York, Cairo to Tokyo. Walk, run, swim, drive taxis and scooters, fly or take ferries between cities.</p></div>
+      <div class="card"><h3>Global &amp; area chat</h3><p>Text and voice rooms for the whole world or just your city. The area room follows you when you travel.</p></div>
+      <div class="card"><h3>Explorer passport</h3><p>One soulbound NFT per wallet on Elysium. Mint it in-game, collect city stamps, build your explorer record.</p></div>
+      <div class="card"><h3>Games &amp; stages</h3><p>Ludo-style race, Echo Dance, Freeze Beat, stage shows and venue hangouts like the Elysium Club.</p></div>
+      <div class="card"><h3>Free to play</h3><p>Jump in as a guest in seconds, or sign in with your wallet. No gas needed to sign in.</p></div>
+      <div class="card"><h3>Phone-first</h3><p>Built for a phone screen first, portrait or landscape, with the same world on desktop.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Contracts</h2>
+    <div class="contract">
+      <span class="label">Explorer passport</span>
+      <code>0x7Ea1B6Ff078F16956Ac5968411Fd173bD87C7752</code>
+      <a href="https://elyscan.live/address/0x7Ea1B6Ff078F16956Ac5968411Fd173bD87C7752" rel="noopener">View on elyscan</a>
+    </div>
+    <div class="contract">
+      <span class="label">Explorer passport NFT (VXPASS) - soulbound, one per wallet</span>
+      <code>0xd02f9A54185eAf0706719169077d79649a068Ab4</code>
+      <a href="https://elyscan.live/address/0xd02f9A54185eAf0706719169077d79649a068Ab4" rel="noopener">View on elyscan</a>
+    </div>
+    <div class="contract warn">
+      <span class="label">VAGRO coin - not launched</span>
+      <p style="color:var(--dim);font-size:14.5px;margin-top:6px">There is no official VAGRO coin or contract address yet. Any token or contract address claiming to be VAGRO today is fake. When it launches, the contract address will appear here, in the docs, and in the game itself - nowhere else first.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Chain</h2>
+    <div class="grid">
+      <div class="card"><h3>Elysium</h3><p>Hyperliquid L2, built by Kinetiq. Chain ID 99901, gas in HYPE.</p></div>
+      <div class="card"><h3>Explorer</h3><p><a href="https://elyscan.live" rel="noopener">elyscan.live</a></p></div>
+      <div class="card"><h3>RPC</h3><p>rpc.elysium.kinetiq.xyz</p></div>
+    </div>
+  </section>
+
+  <footer>
+    Vagro runs on Elysium. In-game collectibles only - nothing here is a sale or a promise of value.
+  </footer>
+</div>
+</body>
+</html>

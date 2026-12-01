@@ -683,7 +683,15 @@ const zlib = require('zlib');
 const STATIC_CACHE = new Map(); /* file -> { mtimeMs, buf, gz, etag } */
 const GZIP_EXTS = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.xml', '.map', '.webmanifest']);
 function serveStatic(req, res, pathname) {
-  let rel = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
+  const host = String((req.headers && req.headers.host) || '').toLowerCase();
+  const docsHost = host.startsWith('docs.'); /* docs.vagro.xyz serves the docs site */
+  let rel = decodeURIComponent(
+    pathname === '/' ? (docsHost ? '/docs-site/index.html' : '/landing.html')
+    : (pathname === '/play' || pathname === '/play/') ? '/index.html'
+    : pathname === '/index.html' ? '/index.html' /* direct game link keeps working */
+    : docsHost ? '/docs-site/index.html' /* single-page docs: every path on the docs host lands here */
+    : (pathname === '/docs' || pathname === '/docs/') ? '/docs-site/index.html'
+    : pathname);
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   const relative = path.relative(PUBLIC_DIR, file); //298 a sibling named public-* is outside too, despite sharing the string prefix
   if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) { send(res, 403, { error: 'forbidden' }); return; }

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagro Docs</title>
+<meta name="description" content="Vagro documentation: getting started, the world, chat and voice, the explorer passport, contracts and chain details.">
+<link rel="icon" href="/favicon.png">
+<style>
+  :root { --ink:#eaf6f8; --dim:#9dbdc4; --acc:#6fcde8; --gold:#ffd37a; --bg:#04181c; --card:#072830; --line:#11414c; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:Georgia,'Times New Roman',serif; line-height:1.6; }
+  a { color:var(--acc); text-decoration:none; }
+  .wrap { max-width:760px; margin:0 auto; padding:0 20px 60px; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:18px 0; border-bottom:1px solid var(--line); }
+  .mark { font-size:20px; letter-spacing:.28em; }
+  nav a { margin-left:16px; font-size:15px; }
+  h1 { font-size:34px; letter-spacing:.08em; margin:30px 0 6px; }
+  .sub { color:var(--dim); margin-bottom:26px; }
+  h2 { font-size:22px; color:var(--acc); letter-spacing:.05em; margin:34px 0 10px; }
+  h3 { font-size:17px; margin:18px 0 6px; }
+  p, li { color:var(--ink); font-size:15.5px; }
+  li { margin-left:22px; margin-bottom:4px; }
+  .muted { color:var(--dim); }
+  code { background:#032025; padding:2px 6px; border-radius:6px; font-size:13.5px; word-break:break-all; }
+  .contract { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:10px 0; }
+  .contract .label { color:var(--dim); font-size:12.5px; text-transform:uppercase; letter-spacing:.14em; }
+  .contract code { display:block; margin:6px 0; padding:8px 10px; }
+  .warn { border-color:#7a5a1e; background:#231a06; }
+  .warn .label { color:var(--gold); }
+  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:14.5px; }
+  td, th { text-align:left; padding:8px 10px; border:1px solid var(--line); }
+  th { color:var(--acc); font-weight:normal; letter-spacing:.06em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="mark">VAGRO DOCS</span>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/play">Play</a>
+    </nav>
+  </header>
+
+  <h1>Documentation</h1>
+  <p class="sub">Everything about the Vagro world, the explorer passport, and the contracts on Elysium.</p>
+
+  <h2>What is Vagro?</h2>
+  <p>Vagro is a free multiplayer world on the Elysium chain (Hyperliquid L2, built by Kinetiq). You explore 37 cities with other players in real time, talk in text and voice rooms, play mini-games, and collect stamps on a soulbound explorer passport tied to your wallet.</p>
+
+  <h2>Getting started</h2>
+  <h3>Play as a guest</h3>
+  <p>Open <a href="/play">vagro.xyz/play</a>, tap play, pick a name, and you are in. Guests can explore, chat, and play games. No wallet, no email.</p>
+  <h3>Sign in with a wallet</h3>
+  <p>Connect an EVM wallet and sign a message to link it to your player. Signing is free - it costs no gas and writes nothing on-chain. A linked wallet is what unlocks the passport NFT.</p>
+
+  <h2>The world</h2>
+  <ul>
+    <li>37 cities across the world, each with its own landmarks, venues and stages.</li>
+    <li>Move on foot, swim, drive taxis, scooters and cars, or take flights and ferries between cities.</li>
+    <li>Every player starts at the Elysium Hub in Kerala - a shared spawn plaza with the passport kiosk and wayfinding pads.</li>
+    <li>Points and leaderboards track exploring, collections and games, by city and by country.</li>
+  </ul>
+
+  <h2>Chat and voice</h2>
+  <ul>
+    <li><b>Global</b> rooms reach every player in the world. <b>Area</b> rooms reach only your current city and follow you when you travel.</li>
+    <li>Text chat lives in the Chat panel. Voice rooms live in the Voice panel, with mute and block controls.</li>
+    <li>World chat is kept in server memory only (last 100 messages per room) and clears when the server restarts. Private messages are stored as readable text and expire after 14 days; you can delete messages you sent.</li>
+    <li>Blocking someone hides their messages and stops their calls. Reports save a note for review.</li>
+  </ul>
+
+  <h2>Explorer passport &amp; stamps</h2>
+  <p>Your passport is your explorer record. With a linked wallet you can mint the Explorer Passport NFT: one unique, soulbound NFT per wallet on Elysium. Soulbound means it cannot be transferred or sold - it proves the wallet earned it. Visiting landmarks and cities adds stamps to your passport in-game.</p>
+
+  <h2>Contracts</h2>
+  <p class="muted">Everything official lives at these addresses. Verify here before trusting anything else.</p>
+  <div class="contract">
+    <span class="label">Explorer passport</span>
+    <code>0x7Ea1B6Ff078F16956Ac5968411Fd173bD87C7752</code>
+    <a href="https://elyscan.live/address/0x7Ea1B6Ff078F16956Ac5968411Fd173bD87C7752" rel="noopener">View on elyscan</a>
+  </div>
+  <div class="contract">
+    <span class="label">Explorer passport NFT (VXPASS)</span>
+    <code>0xd02f9A54185eAf0706719169077d79649a068Ab4</code>
+    <a href="https://elyscan.live/address/0xd02f9A54185eAf0706719169077d79649a068Ab4" rel="noopener">View on elyscan</a> · <a href="https://elyscan.live/tx/0xa9fa8c3427933598979c3772aff9defd7e01d2e30d7ace35a005fb9d264d7f72" rel="noopener">Deploy transaction</a>
+  </div>
+  <div class="contract warn">
+    <span class="label">VAGRO coin - not launched</span>
+    <p style="margin-top:6px">There is no official VAGRO coin or contract address yet. Any token claiming to be VAGRO today is fake. At launch the contract address will be published on this page, on the landing page, and inside the game - in that order, before anywhere else.</p>
+  </div>
+
+  <h2>Chain details</h2>
+  <table>
+    <tr><th>Network</th><td>Elysium (Hyperliquid L2, built by Kinetiq)</td></tr>
+    <tr><th>Chain ID</th><td>99901 (0x1863d)</td></tr>
+    <tr><th>Gas token</th><td>HYPE</td></tr>
+    <tr><th>RPC</th><td><code>https://rpc.elysium.kinetiq.xyz</code></td></tr>
+    <tr><th>Explorer</th><td><a href="https://elyscan.live" rel="noopener">elyscan.live</a></td></tr>
+  </table>
+
+  <h2>Fair play &amp; safety</h2>
+  <ul>
+    <li>You must confirm you are an adult to join.</li>
+    <li>Block stops messages and calls from that person, in both directions.</li>
+    <li>Nothing in the game is a financial product. Collectibles are in-game only, with no sale and no promise of value.</li>
+  </ul>
+</div>
+</body>
+</html>
