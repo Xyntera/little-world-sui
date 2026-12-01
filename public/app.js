@@ -159,7 +159,6 @@ function setStage(s) {
   $('play').hidden = s === 'intro';
   $('onboard').hidden = s !== 'onboard';
   $('district-tag').hidden = !(s === 'play');
-  $('footnote').hidden = s !== 'play';
 }
 function setPanel(p) {
   closeGate();
