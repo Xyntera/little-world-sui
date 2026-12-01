@@ -27,9 +27,8 @@ selected yet (see NOTICE.md).
   Natural Earth 10m land polygons, public domain
   (https://www.naturalearthdata.com/about/terms-of-use/).
 
-## On-chain package (move/little_world)
-- Original Move source, Sui testnet only. Package id recorded in
-  move/little_world/Published.toml. Non-financial collectible; no token.
+## On-chain contract (contracts/ExplorerPassport.sol)
+- Original work for this project (MIT); see the file header. Non-financial collectible; no token.
 
 ## Vendor libraries (public/vendor)
 - Three.js and related browser libraries: MIT license; see their headers.

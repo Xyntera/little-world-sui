@@ -400,12 +400,13 @@ async function ludoReward(g, player) {
 
 /* ---- Voice rooms (signalling only; audio is peer-to-peer WebRTC, nothing recorded) ---- */
 const VOICE_ENABLED = process.env.VOICE_ENABLED === '1';
+const TURN_STATIC_SECRET = process.env.TURN_STATIC_SECRET || 'openrelayprojectsecret'; // Open Relay public static-auth secret (published at metered.ca/tools/openrelay); override when a dedicated TURN exists
 // Mesh cost grows per member: every client connects to every other client, so each extra member
 // is one more audio upload and one more decoder on every device, and every join bursts SDP+ICE
 // signals against the 40 signals/s rate limit. 8 doubles the room while staying phone-friendly.
 // A bigger city crowd needs a proximity subset or a media server, not a bigger mesh.
 const VOICE_MAX = Math.max(2, Math.min(50, Number(process.env.VOICE_MAX) || 50)), VOICE_TTL = 15000; // room size cap; each member still hears only their VOICE_HEAR nearest
-const VOICE_HEAR = Math.max(1, Math.min(12, Number(process.env.VOICE_HEAR) || 6)); // how many nearest voices a member hears
+const VOICE_HEAR = Math.max(1, Math.min(24, Number(process.env.VOICE_HEAR) || 12)); // global voice room (Dec 1): a member hears everyone in the room up to this cap; beyond it a deterministic tie-break picks
 const VOICE_INBOUND = Math.max(VOICE_HEAR, Math.min(24, Number(process.env.VOICE_INBOUND) || 12)); // cap on total connections per member so a dense pile can't force unbounded uploads
 
 // ---- abuse limits (in-memory, per dyno; generous for real play) ----
@@ -546,9 +547,9 @@ function voiceView(room, pid, hide) {
   hide = hide || new Set();
   const m = voiceRooms.get(room) || new Map();
   const members = [...m].filter(([id]) => !hide.has(id)).map(([id, v]) => ({ id, name: v.name, listenOnly: v.listenOnly }));
-  // proximity hearing (approved design 2026-10-25): a member hears their VOICE_HEAR nearest roommates, spatially mixed by the client.
-  // positions come from trackPos (client pings); positionless members rank far. Only hear-set positions are returned.
-  const g = voiceGraph(m, room.slice(5));
+  // global voice room (Dec 1 user request): a member hears everyone in the room up to VOICE_HEAR; no proximity gating
+  // or spatial mixing. Positions only serve as a deterministic overflow tie-break when the room exceeds the cap.
+  const g = voiceGraph(m, room === 'world' ? null : room.slice(5));
   const conn = g.deg.get(pid) || new Set();
   const hear = (g.hear.get(pid) || []).filter(id => conn.has(id) && !hide.has(id)); // audible = wanted AND connected
   const inbound = [...conn].filter(id => hear.indexOf(id) < 0 && !hide.has(id));
@@ -747,7 +748,7 @@ async function handleApi(req, res, url, parts) {
       if (!VOICE_ENABLED) return send(res, 404, { error: 'voice is not enabled' });
       const sub = parts[4] || '', now = Date.now();
       voiceSweep(now);
-      let room = 'city:' + (player.city || 'kerala');
+      let room = 'world'; // one global voice room (Dec 1 user request): city/proximity gating removed
       if (sub === 'join' && req.method === 'POST') {
         const body = await readBody(req);
         if (!body.dm) {
@@ -774,13 +775,13 @@ async function handleApi(req, res, url, parts) {
       }
       const mine = voiceOf.get(player.id), mm = mine && voiceRooms.get(mine), me = mm && mm.get(player.id);
       // A non-owning tab must not drain signals or end the active driver's city voice.
-      if (mine?.startsWith('city:')) {
+      if (mine && !mine.startsWith('dm:')) {
         const rawTab=url.searchParams.get('tab'),tab=typeof rawTab==='string'&&/^[a-z0-9]{4,16}$/.test(rawTab)?rawTab:'x';
         if ([...pvClaims.values()].some(c=>c.pid===player.id&&c.tab!==tab&&now-c.t<=PV_CLAIM_TTL_MS))
           return send(res,409,{error:'Another tab is driving this account. Use voice in that tab.'});
       }
       if (sub === 'leave' && req.method === 'POST') { const call=privateCalls.endPlayer(player.id,now);if(call){voiceLeave(call.from);voiceLeave(call.to);}voiceLeave(player.id); return send(res, 200, { ok: true }); }
-      if (!me) { const df = voiceDrops.get(player.id); if (df && now - df < 60000) return send(res, 409, { error: "that city's voice room is full (max " + VOICE_MAX + ") - tap Voice to try again" }); return send(res, 409, { error: 'not in a voice room' }); }
+      if (!me) { const df = voiceDrops.get(player.id); if (df && now - df < 60000) return send(res, 409, { error: "the voice room is full (max " + VOICE_MAX + ") - tap Voice to try again" }); return send(res, 409, { error: 'not in a voice room' }); }
       if(mine.startsWith('dm:')){const call=privateCalls.get(player.id,now);if(!call||call.state!=='accepted'){voiceLeave(player.id);return send(res,409,{error:'private call ended'});}if(mm.size===2)call.expires=now+120000;}
       me.last = now;
       if (sub === '' && req.method === 'GET') {
@@ -999,7 +1000,7 @@ async function handleApi(req, res, url, parts) {
       }
       // a player in voice who has arrived in a different city belongs to that city's room:
       // move them so they hear and are heard by the people around them now, not the city they left.
-      const vCur = voiceOf.get(player.id), vWant = 'city:' + (player.city || 'kerala');
+      const vCur = voiceOf.get(player.id), vWant = 'world';
       if (vCur && vCur.startsWith('dm:')) { // a 1:1 call is not a city room: ordinary same-city pings leave it alone; actually travelling to another city ends it (no auto-join of the city room)
         const seen = citySeenAt.get(player.id);
         if (seen && seen.city !== (player.city || 'kerala')) {const call=privateCalls.endPlayer(player.id,Date.now());if(call){voiceLeave(call.from);voiceLeave(call.to);}voiceLeave(player.id);}
@@ -1181,6 +1182,15 @@ async function handleApi(req, res, url, parts) {
   }
   if (req.method === 'GET' && url.pathname === '/api/health') {
     { const cut = Date.now() - 86400000; for (const [k, t] of legacyPlayers) if (t < cut) legacyPlayers.delete(k); }
+    if (req.method === 'GET' && url.pathname === '/api/voice-ice') { // public ICE config: STUN + TURN relays (static-auth credentials, per-request, 24h TTL)
+      const user = (Math.floor(Date.now() / 1000) + 86400) + ':littleworld';
+      const cred = crypto.createHmac('sha1', TURN_STATIC_SECRET).update(user).digest('base64');
+      return send(res, 200, { iceServers: [
+        { urls: ['stun:stun.cloudflare.com:3478', 'stun:openrelay.metered.ca:80'] },
+        { urls: ['turn:staticauth.openrelay.metered.ca:80', 'turn:staticauth.openrelay.metered.ca:443', 'turn:staticauth.openrelay.metered.ca:443?transport=tcp'], username: user, credential: cred },
+        { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }, // legacy public creds; kept as a second relay option while they still answer
+      ] });
+    }
     return send(res, 200, { ok: true, storage: store.kind, voice: VOICE_ENABLED, social: SOCIAL, pairVoice: PAIR_VOICE, dmRetentionDays: SOCIAL || dmPurgeState.active ? DM_RETENTION_DAYS : null, dmPurge: SOCIAL || dmPurgeState.active ? dmPurgeState : null, voiceMax: VOICE_MAX, legacyMode: LEGACY_MODE, legacyCollects, legacyPlayers24h: legacyPlayers.size });
   }
   return send(res, 404, { error: 'not found' });

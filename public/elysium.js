@@ -1,6 +1,6 @@
 /* Little World on Elysium (chain id 99901, HYPE gas).
-   On-chain Explorer Passport: the same in-game landmark stamps as the Sui testnet build,
-   recorded on the Elysium L2 (Kinetiq L2 on Arbitrum, settling to HyperEVM).
+   On-chain Explorer Passport: in-game landmark stamps recorded
+   on the Elysium L2 (Kinetiq L2 on Arbitrum, settling to HyperEVM).
    Stamps record in-game exploration only - they do NOT verify real-world travel or location.
    Non-financial collectible: no token, no transfer market, no sale, no value promise.
    Every transaction is signed by the player's own wallet; the game never holds keys.
@@ -24,8 +24,7 @@ const ABI = [
 ];
 
 /* FROZEN explicit city->on-chain-id map (contract MAX_CITY_ID 36). NEVER renumber existing
-   entries - old on-chain stamps must keep their meaning. New cities APPEND with the next free id only.
-   Identical ids to the Sui build so a stamp means the same city on both chains. */
+   entries - old on-chain stamps must keep their meaning. New cities APPEND with the next free id only. */
 const CITY_ID_MAP = Object.freeze({ amsterdam:0, athens:1, auckland:2, bangkok:3, beijing:4, berlin:5, bogota:6, buenosaires:7, cairo:8, capetown:9, delhi:10, dubai:11, hongkong:12, istanbul:13, jakarta:14, kualalumpur:15, lagos:16, lima:17, lisbon:18, london:19, losangeles:20, madrid:21, marrakesh:22, mexicocity:23, moscow:24, mumbai:25, nairobi:26, newyork:27, paris:28, rio:29, rome:30, seoul:31, singapore:32, stockholm:33, sydney:34, tokyo:35, toronto:36 });
 const CITY_IDS = Object.keys(CITY_ID_MAP); // index order = id order
 

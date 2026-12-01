@@ -4,7 +4,7 @@ pragma solidity ^0.8.24;
 /// Little World Explorer Passport on Elysium (chain id 99901, HYPE gas).
 /// Records in-game landmark stamps only - not real-world travel.
 /// Non-financial collectible: no token, no transfers, no fees, no sale, no value promise.
-/// Mirrors the Sui passport module: one passport per player, one stamp per city.
+/// One passport per player address, one stamp per city.
 contract ExplorerPassport {
     uint8 public constant MAX_CITY_ID = 36; // city ids 0-36 match the frozen in-game city map
 

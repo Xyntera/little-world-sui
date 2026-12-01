@@ -25,4 +25,4 @@ Explorer: https://elyscan.live
 - Client reads go through /ely-rpc (same-origin proxy, fixed upstream, server holds no keys).
 - Writes (mint/stamp) are signed by each player's own wallet (window.ethereum); gas is paid
   by the player in HYPE (~0.0000225 HYPE per mint, ~0.000024 HYPE per stamp at 0.5 gwei).
-- City ids are the frozen map shared with the Sui build (0-36). Never renumber.
+- City ids are the frozen 37-city map (0-36). Never renumber existing entries; append new cities only.

@@ -2978,12 +2978,13 @@ gamesWire();
   requestAnimationFrame(loop);
   setStage('intro');
 }
-/* ---------- Voice (WebRTC mesh, up to VOICE_MAX (default 8), opt-in) ---------- */
-const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
-const V = { on: false, stream: null, peers: new Map(), muted: false, blocked: new Set(), timer: null, members: [], listenOnly: false, hearSet: new Set(), inSet: new Set(), ac: null, pan: new Map(), lisT: null };
+/* ---------- Voice (WebRTC mesh, opt-in) ---------- */
+const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }]; // fallback until /api/voice-ice answers; the endpoint adds TURN relays so mobile/carrier-grade NAT pairs can connect
+const V = { on: false, stream: null, peers: new Map(), muted: false, blocked: new Set(), timer: null, members: [], listenOnly: false, hearSet: new Set(), inSet: new Set(), ac: null, pan: new Map(), lisT: null, ice: null, hearMax: 12, resumeHook: false };
 try { JSON.parse(localStorage.getItem('lk.voice.blocked') || '[]').forEach(x => V.blocked.add(x)); } catch {}
 const vApi = (p, body) => api('/players/' + state.account.playerId + '/voice' + p + '?tab=' + encodeURIComponent(TAB_ID), body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) });
 function voiceWire() {
+  fetch('/api/voice-ice').then(r => r.ok ? r.json() : null).then(c => { if (c && Array.isArray(c.iceServers) && c.iceServers.length) V.ice = c.iceServers; }).catch(() => {});
   fetch('/api/health').then(r => r.json()).then(h => { $('btn-voice').hidden = !h.voice; $('btn-mic').hidden = !h.voice; SOCIAL_ON = h.social === true;PAIR_UI_ON=h.pairVoice===true&&h.voice===true;$('btn-messages').hidden=!SOCIAL_ON;if(SOCIAL_ON&&h.dmRetentionDays)$('dm-retention').textContent='Messages are stored as readable text on the server and expire after '+h.dmRetentionDays+' days. Backups may keep copies longer.'; { const vb = document.getElementById('voice-blocked'); if (vb) vb.hidden = !SOCIAL_ON; } if (h.voiceMax) $('voice-max-n').textContent = h.voiceMax; }).catch(() => {});
   $('voice-join').onclick = () => voiceJoin(false);
   $('voice-listen').onclick = () => voiceJoin(true);
@@ -2996,7 +2997,7 @@ function micBtnRender() { // on-screen voice toggle (tap to talk, tap again to m
   const b = $('btn-mic'); if (!b) return;
   const live = V.on && !V.listenOnly, on = live && !V.muted;
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  b.setAttribute('aria-label', on ? 'Voice live: your microphone is on. Tap to mute.' : (live ? 'Voice muted. Tap to unmute.' : 'Voice: tap to join the city voice room and talk'));
+  b.setAttribute('aria-label', on ? 'Voice live: your microphone is on. Tap to mute.' : (live ? 'Voice muted. Tap to unmute.' : 'Voice: tap to join the world voice room and talk'));
   b.setAttribute('data-caption', on ? 'LIVE · TAP TO MUTE' : (live ? 'MUTED · TAP TO UNMUTE' : 'TAP TO TALK'));
   b.classList.toggle('lk-mic-live', on);
   b.classList.toggle('lk-mic-muted', live && V.muted);
@@ -3066,7 +3067,8 @@ async function voiceJoin(listenOnly) {
   try { if (!V.ac && (window.AudioContext || window.webkitAudioContext)) { V.ac = new (window.AudioContext || window.webkitAudioContext)(); const ac=V.ac;ac.onstatechange=()=>{if(V.ac===ac&&V.on)voiceRender();};if (V.ac.state === 'suspended') V.ac.resume().catch(() => {}); } } catch {}
   V.on = true; $('voice-intro').hidden = true; $('voice-live').hidden = false;
   if (V.stream) voiceLevelWatch(V.stream, session);
-  clearInterval(V.timer); V.timer = setInterval(voicePoll, 1000); clearInterval(V.st); V.st = setInterval(voiceStats, 2000); clearInterval(V.lisT); V.lisT = setInterval(voiceListener, 100); voicePoll();
+  clearInterval(V.timer); V.timer = setInterval(voicePoll, 1000); clearInterval(V.st); V.st = setInterval(voiceStats, 2000); voicePoll();
+  if (!V.resumeHook) { V.resumeHook = true; const resumeAudio = () => { if (!V.on) return; if (V.ac && (V.ac.state === 'suspended' || V.ac.state === 'interrupted')) V.ac.resume().catch(() => {}); for (const p of V.peers.values()) if (p.audio) p.audio.play().catch(() => {}); }; document.addEventListener('touchend', resumeAudio, { passive: true }); document.addEventListener('click', resumeAudio); } // mobile browsers can re-suspend audio after the join gesture; any later tap revives it
   } finally { if(session===voiceSession){V.busy=false;V.joining=null;voiceJoinUi();} }
 }
 function voiceCleanup() {
@@ -3084,40 +3086,29 @@ function voiceCleanup() {
 }
 async function voiceLeave() { if(V.leaving)return;const pending=voicePendingJoin;V.leaving=true;voiceCleanup();try { if(pending){try{await pending;}catch{}}await vApi('/leave', {}); } catch {}finally{V.leaving=false;voiceJoinUi();} }
 let voiceGenSeq = 0;
-function voiceAttach(id, p, stream) { // audible peer: route through a spatial panner (nearby-voice design); fallback to a plain audio element
+function voiceAttach(id, p, stream) { // global voice (Dec 1): every audible peer plays at full level - no distance gating or spatial pan
   if(!V.on||V.peers.get(id)!==p)return;
   if (V.ac) {
     try {
       const src = V.ac.createMediaStreamSource(stream);
-      const pan = V.ac.createPanner(); pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 2; pan.maxDistance = 20; pan.rolloffFactor = 1.4;
       const g = V.ac.createGain(); g.gain.value = V.blocked.has(id) ? 0 : 1;
-      src.connect(pan); pan.connect(g); g.connect(V.ac.destination);
-      V.pan.set(id, { src, pan, g }); return;
+      src.connect(g); g.connect(V.ac.destination);
+      if (V.ac.state === 'suspended' || V.ac.state === 'interrupted') V.ac.resume().catch(() => {});
+      V.pan.set(id, { src, g }); return;
     } catch {}
   }
   if (!p.audio) { p.audio = document.createElement('audio'); p.audio.autoplay = true; p.audio.setAttribute('playsinline', ''); document.body.appendChild(p.audio); }
   p.audio.srcObject = stream; p.audio.muted = V.blocked.has(id);
   p.audio.play().then(() => { if(!V.on||V.peers.get(id)!==p)return;p.needTap = false; voiceRender(); }).catch(() => { if(!V.on||V.peers.get(id)!==p)return;p.needTap = true; voiceRender(); });
 }
-function voiceDetach(id) { const n = V.pan.get(id); if (n) { try { n.src.disconnect(); n.pan.disconnect(); n.g.disconnect(); } catch {} V.pan.delete(id); } }
-function voicePosUpdate(pos) { // place heard voices in the world (1s poll cadence, smoothed)
-  if (!V.ac) return; const t = V.ac.currentTime;
-  for (const [id, n] of V.pan) { const q = pos && pos[id]; if (q) { n.pan.positionX.setTargetAtTime(q[0], t, .3); n.pan.positionY.setTargetAtTime(1.6, t, .3); n.pan.positionZ.setTargetAtTime(q[1], t, .3); } }
-}
-function voiceListener() { // keep the Web Audio listener glued to the player
-  if (!V.ac || !V.on || !player) return; const L = V.ac.listener, t = V.ac.currentTime;
-  if (!L.positionX) return;
-  L.positionX.setTargetAtTime(player.x, t, .08); L.positionY.setTargetAtTime(1.6, t, .08); L.positionZ.setTargetAtTime(player.z, t, .08);
-  L.forwardX.setTargetAtTime(Math.sin(cam.yaw), t, .08); L.forwardY.setTargetAtTime(0, t, .08); L.forwardZ.setTargetAtTime(Math.cos(cam.yaw), t, .08);
-  L.upX.setTargetAtTime(0, t, .08); L.upY.setTargetAtTime(1, t, .08); L.upZ.setTargetAtTime(0, t, .08);
-}
+function voiceDetach(id) { const n = V.pan.get(id); if (n) { try { n.src.disconnect(); if (n.pan) n.pan.disconnect(); n.g.disconnect(); } catch {} V.pan.delete(id); } }
 function voiceClosePeer(id) { const p = V.peers.get(id); if (!p) return; voiceDetach(id); try { p.pc.close(); } catch {} if (p.audio) p.audio.remove(); V.peers.delete(id); }
 function voiceDiag(s, p) { // outcome only: no audio, no ids, no addresses
   fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s, ice: p.pc.iceConnectionState, ms: Date.now() - p.t0, role: p.lower ? 'caller' : 'callee' }) }).catch(() => {});
 }
 function voicePeer(id, gen, lower) {
   const session=voiceSession;
-  const pc = new RTCPeerConnection({ iceServers: ICE });
+  const pc = new RTCPeerConnection({ iceServers: window.LW_VOICE_ICE || V.ice || ICE, iceTransportPolicy: window.LW_VOICE_FORCE_RELAY ? 'relay' : 'all' });
   const p = { pc, audio: null, state: 'new', pending: [], gen, rgen: 0, lower, t0: Date.now(), rx: 0, rxAt: 0, flowing: false, needTap: false, diag: false, audible: V.hearSet.has(id), trackStream: null };
   V.peers.set(id, p);
   const current=()=>V.on&&session===voiceSession&&V.peers.get(id)===p;
@@ -3162,13 +3153,12 @@ async function voicePollInner() {
   catch (e) { if(current()){if(e.status===409){voiceCleanup();pushToast(/voice room is full/.test(e.message)?e.message:'You left the voice room (connection paused too long). Tap Voice to rejoin.');}else{V.pollStale=true;voiceRender();}}return; }
   finally {clearTimeout(timeout);}
   if(!V.on||session!==voiceSession||city!==state.city||gen!==state._cityGen)return;
-  V.pollStale=false;V.members = r.members;
+  V.pollStale=false;V.members = r.members; if (r.hearMax) V.hearMax = r.hearMax;
   const me = state.account.playerId;
   const hearNew = new Set(r.hear || []), inNew = new Set(r.inbound || []);
   const ids = new Set([...hearNew, ...inNew]); // connect only to voices nearby and to those nearby enough to hear us - not the whole room
   for (const [id, p] of [...V.peers]) { if (!ids.has(id)) { voiceDetach(id); voiceClosePeer(id); } else if (p.audible !== hearNew.has(id)) { p.audible = hearNew.has(id); if (p.audible && p.trackStream) voiceAttach(id, p, p.trackStream); if (!p.audible) { voiceDetach(id); if (p.audio) { p.audio.remove(); p.audio = null; } } } }
   V.hearSet = hearNew; V.inSet = inNew;
-  voicePosUpdate(r.pos);
   if (V.travelPending) { voiceRender(); return; } // between cities: view updates are fine, connections wait for this city's ping ack
   // the lower id calls. A stuck or failed call is rebuilt with a newer generation.
   for (const m of r.members) {
@@ -3249,9 +3239,9 @@ function voiceRender() {
   const flow = conn.filter(m => V.peers.get(m.id).flowing && V.hearSet.has(m.id));
   let msg;
   if (!others.length) msg = 'You are in the room. Waiting for someone else to join.';
-  else if (!linked.length) msg = 'No voices near you yet. ' + others.length + (others.length === 1 ? ' person is' : ' people are') + ' in this city\'s voice room.';
-  else if (!conn.length) msg = 'Connecting to ' + linked.length + ' nearby ' + (linked.length === 1 ? 'voice' : 'voices') + '. Nobody can hear anyone yet.';
-  else msg = 'Connected to ' + conn.length + ' of ' + linked.length + ' nearby. Audio arriving from ' + flow.length + '.' + (others.length > linked.length ? ' ' + others.length + ' total in the room - you hear the nearest.' : '') + (V.listenOnly ? '' : (V.muted ? ' Your mic is muted.' : ' Your mic is sent to connected people.'));
+  else if (!linked.length) msg = 'No voice connections yet. ' + others.length + (others.length === 1 ? ' person is' : ' people are') + ' in the world voice room.';
+  else if (!conn.length) msg = 'Connecting to ' + linked.length + (linked.length === 1 ? ' voice' : ' voices') + '. Nobody can hear anyone yet.';
+  else msg = 'Connected to ' + conn.length + ' of ' + linked.length + '. Audio arriving from ' + flow.length + '.' + (others.length > linked.length ? ' ' + others.length + ' total in the room - you hear up to ' + V.hearMax + '.' : '') + (V.listenOnly ? '' : (V.muted ? ' Your mic is muted.' : ' Your mic is sent to connected people.'));
   if(V.pollStale)msg='Voice room updates are delayed. Nearby people and connections may be out of date. Existing audio may continue. Retrying...';
   if (voiceSoundNeedsTap()) msg += ' Sound playback is paused in this browser. Tap "Turn on sound".';
   $('voice-status').textContent = msg;
