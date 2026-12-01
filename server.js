@@ -1177,7 +1177,7 @@ async function handleApi(req, res, url, parts) {
     const b = await readBody(req).catch(() => ({}));
     const ok = v => String(v || '').replace(/[^a-z-]/g, '').slice(0, 14);
     voiceDiagN = (voiceDiagN || 0) + 1;
-    if (voiceDiagN <= 5000) console.log('voice-diag', ok(b.s), 'ice=' + ok(b.ice), 'role=' + ok(b.role), 'ms=' + Math.min(99999, Number(b.ms) || 0));
+    if (voiceDiagN <= 5000) console.log('voice-diag', ok(b.s), 'ice=' + ok(b.ice), 'role=' + ok(b.role), 'pair=' + ok(b.pair), 'gather=' + ok(b.gather), 'ms=' + Math.min(99999, Number(b.ms) || 0));
     return send(res, 200, { ok: true });
   }
     if (req.method === 'GET' && url.pathname === '/api/voice-ice') { // public ICE config: STUN + TURN relays (static-auth credentials, per-request, 24h TTL)

@@ -3102,20 +3102,29 @@ function voiceAttach(id, p, stream) { // global voice (Dec 1): every audible pee
 }
 function voiceDetach(id) { const n = V.pan.get(id); if (n) { try { n.src.disconnect(); if (n.pan) n.pan.disconnect(); n.g.disconnect(); } catch {} V.pan.delete(id); } }
 function voiceClosePeer(id) { const p = V.peers.get(id); if (!p) return; voiceDetach(id); try { p.pc.close(); } catch {} if (p.audio) p.audio.remove(); V.peers.delete(id); }
-function voiceDiag(s, p) { // outcome only: no audio, no ids, no addresses
-  fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s, ice: p.pc.iceConnectionState, ms: Date.now() - p.t0, role: p.lower ? 'caller' : 'callee' }) }).catch(() => {});
+function voiceDiag(s, p) { // outcome + network path only: no audio, no ids, no addresses
+  (async () => {
+    let pair = '';
+    try {
+      const st = await p.pc.getStats(); let cp = null, loc = null, rem = null;
+      st.forEach(r => { if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || !cp)) cp = r; });
+      if (cp) { st.forEach(r => { if (r.id === cp.localCandidateId) loc = r; if (r.id === cp.remoteCandidateId) rem = r; });
+        pair = (loc ? loc.candidateType : '?') + '>' + (rem ? rem.candidateType : '?'); }
+    } catch {}
+    fetch('/api/voice-diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s, ice: p.pc.iceConnectionState, ms: Date.now() - p.t0, role: p.lower ? 'caller' : 'callee', pair, gather: p.gather ? [...p.gather].join('+') : '' }) }).catch(() => {});
+  })();
 }
 function voicePeer(id, gen, lower) {
   const session=voiceSession;
   const pc = new RTCPeerConnection({ iceServers: window.LW_VOICE_ICE || V.ice || ICE, iceTransportPolicy: window.LW_VOICE_FORCE_RELAY ? 'relay' : 'all' });
-  const p = { pc, audio: null, state: 'new', pending: [], gen, rgen: 0, lower, t0: Date.now(), rx: 0, rxAt: 0, flowing: false, needTap: false, diag: false, audible: V.hearSet.has(id), trackStream: null };
+  const p = { pc, audio: null, state: 'new', pending: [], gen, rgen: 0, lower, t0: Date.now(), rx: 0, rxAt: 0, flowing: false, needTap: false, diag: false, audible: V.hearSet.has(id), trackStream: null, gather: new Set() };
   V.peers.set(id, p);
   const current=()=>V.on&&session===voiceSession&&V.peers.get(id)===p;
   try { if (V.stream) V.stream.getTracks().forEach(t => pc.addTrack(t, V.stream)); else pc.addTransceiver('audio', { direction: 'recvonly' }); }
   catch(e){if(V.peers.get(id)===p)V.peers.delete(id);try{pc.close();}catch{}throw e;}
   const send = data => {if(!current())return;return vApi('/signal', { to: id, data: Object.assign({ g: p.gen, f: p.rgen }, data) }).catch(() => {});};
   p.send = send;
-  pc.onicecandidate = e => { if (e.candidate) send({ c: e.candidate }); };
+  pc.onicecandidate = e => { if (e.candidate) { p.gather.add(e.candidate.type || 'unknown'); send({ c: e.candidate }); } };
   pc.onconnectionstatechange = () => { if(!current())return;p.state = pc.connectionState; if (!p.diag && (p.state === 'connected' || p.state === 'failed')) { p.diag = true; voiceDiag(p.state, p); } voiceRender(); };
   pc.ontrack = e => {
     if(!current())return;
