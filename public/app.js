@@ -2973,6 +2973,7 @@ function boot() {
   $('btn-voice').onclick = () => setPanel('voice');
   $('btn-chat').onclick = () => setPanel('chat');
   $('btn-account').onclick = () => setPanel('account');
+  $('btn-account').hidden = true; fetch('/api/privy/status').then(r => r.ok ? r.json() : null).then(j => { if (j && j.enabled) $('btn-account').hidden = false; }).catch(() => {});
   $('acct-tab-link').onclick = () => acctSet('link'); $('acct-tab-recover').onclick = () => acctSet('recover'); $('acct-form').onsubmit = acctSubmit;
   $('btn-invite').onclick = async () => {
     const link = 'https://www.vagro.xyz/';
