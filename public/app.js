@@ -258,7 +258,7 @@ function initThree() {
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();state.graphicsDown=true;state._resetInput?.();$('play').inert=true;recovery.hidden=false;document.body.classList.add('lk-graphics-down');});
   canvas.addEventListener('webglcontextrestored',()=>{state.graphicsDown=false;state._resetInput?.();$('play').inert=false;recovery.hidden=true;document.body.classList.remove('lk-graphics-down');sizeRenderer();});
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; /* perf pass (Dec 1): PCF is ~2x cheaper than PCFSoft on mid phones, near-identical at this scene scale */
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   scene = new THREE.Scene();
@@ -2267,17 +2267,53 @@ async function saveLook() {
 }
 
 /* ---------- join ---------- */
-/* ---------- Wallet: EVM connect + player linking (Dec 1). Chain-independent: any injected EIP-1193 provider. Signature-verified auth and on-chain identity land with the chain-specific pass. ---------- */
+/* ---------- Wallet: Elysium connect + verified sign-in (Dec 1). Elysium = Kinetiq's Hyperliquid L2, chain id 99901, HYPE gas. Verified sign-in = EIP-191 personal_sign, no gas, no on-chain write. ---------- */
+const ELY_CHAIN = { chainId: '0x1863d', chainName: 'Elysium', nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 }, rpcUrls: ['https://rpc.elysium.kinetiq.xyz'], blockExplorerUrls: ['https://elyscan.live'] };
+async function walletEnsureChain() {
+  const current = await window.ethereum.request({ method: 'eth_chainId' });
+  if (String(current).toLowerCase() === ELY_CHAIN.chainId) return;
+  try { await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: ELY_CHAIN.chainId }] }); }
+  catch (e) {
+    if (e && (e.code === 4902 || /unrecognized|unknown chain|not added/i.test(String((e && e.message) || '')))) {
+      await window.ethereum.request({ method: 'wallet_addEthereumChain', params: [ELY_CHAIN] });
+    } else throw e;
+  }
+}
+
 async function walletConnect() {
   if (!window.ethereum) { pushToast('No EVM wallet found in this browser. Install MetaMask or another EVM wallet, or just play as a guest.'); return null; }
   try {
     const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
     const address = String((accounts && accounts[0]) || '').toLowerCase();
     if (!address) return null;
-    state.wallet = address; try { localStorage.setItem('lk.wallet', address); } catch {}
-    if (state.account && state.account.playerId) walletLink().catch(() => {});
+    await walletEnsureChain();
+    state.wallet = address; state.walletVerified = false;
+    try { localStorage.setItem('lk.wallet', address); } catch {}
+    walletBadgeRender();
+    if (state.account && state.account.playerId) { await walletLink().catch(() => {}); walletSignIn().catch(() => {}); }
     return address;
-  } catch { pushToast('Wallet connection cancelled.'); return null; }
+  } catch (e) { pushToast(e && e.code === 4001 ? 'Wallet connection cancelled.' : 'Could not switch the wallet to Elysium. You can switch networks in your wallet and retry.'); return null; }
+}
+
+async function walletSignIn() { /* one signature proves wallet ownership; no gas, no transaction */
+  if (!state.wallet || !state.account || !state.account.playerId || !window.ethereum) return false;
+  const message = 'Vagro wallet link\nplayer:' + state.account.playerId + '\nts:' + Date.now() + '\nchain: Elysium (99901)';
+  try {
+    const signature = await window.ethereum.request({ method: 'personal_sign', params: [message, state.wallet] });
+    const r = await api('/players/' + state.account.playerId + '/wallet/verify', { method: 'POST', body: JSON.stringify({ address: state.wallet, message, signature }) });
+    state.walletVerified = Boolean(r && r.player && r.player.walletVerified);
+    walletBadgeRender();
+    if (state.walletVerified) pushToast('Wallet verified on Elysium. Signed only - no gas spent.');
+    return state.walletVerified;
+  } catch { pushToast('Wallet verification was not completed. Your play is unaffected.'); walletBadgeRender(); return false; }
+}
+
+function walletBadgeRender() {
+  const badge = $('wallet-badge'); if (!badge) return;
+  if (!state.wallet) { badge.hidden = true; return; }
+  badge.hidden = false;
+  badge.textContent = (state.walletVerified ? '\u2b21 Elysium \u00b7 ' : '\u2b21 ') + walletShort(state.wallet) + (state.walletVerified ? ' \u2713' : ' \u00b7 tap to verify');
+  badge.classList.toggle('lk-wallet-verified', Boolean(state.walletVerified));
 }
 
 async function walletLink() {
@@ -2295,7 +2331,7 @@ async function join(name, districtIdx) {
     state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: districtIdx, look: r.player.look };
     saveAccount();
     setPoints(r.player.points);
-    if (state.wallet) walletLink().catch(() => {});
+    if (state.wallet) walletLink().then(() => walletSignIn()).catch(() => {});
   } catch {
     state.account = { playerId: null, token: null, name, district: districtIdx, look };
     saveAccount();
@@ -2881,6 +2917,8 @@ function boot() {
   };
 
   try { const savedWallet = localStorage.getItem('lk.wallet'); if (savedWallet) state.wallet = savedWallet; } catch {}
+  walletBadgeRender();
+  const walletBadgeEl = $('wallet-badge'); if (walletBadgeEl) walletBadgeEl.onclick = () => { if (!state.wallet) walletConnect(); else if (!state.walletVerified) walletSignIn(); };
   $('intro-skip').textContent = loadAccount()?.playerId ? 'Continue adventure' : 'Play';
   $('intro-skip').onclick = () => {
     audio(); // unlock audio on gesture

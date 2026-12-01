@@ -599,7 +599,7 @@ function cleanLook(raw, base) {
   return out;
 }
 function publicPlayer(p) {
-  return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, wallet: p.wallet || null, joinedAt: p.joinedAt };
+  return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, wallet: p.wallet || null, walletVerified: Boolean(p.walletVerified), joinedAt: p.joinedAt };
 }
 
 function send(res, status, body, headers) {
@@ -616,15 +616,85 @@ const { readBody } = require('./read-body');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
+/* ---- secp256k1 recovery + keccak-256 (vendored js-sha3, MIT) for verified wallet sign-in on Elysium (Dec 1) ---- */
+const { keccak_256 } = require('./vendor/sha3.js');
+function keccak256(buf) { return Buffer.from(keccak_256(new Uint8Array(buf)), 'hex'); }
+const SEC_P = 2n**256n - 2n**32n - 977n;
+const SEC_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const SEC_G = [0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n, 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n];
+const modP = (a, m) => { const r = a % m; return r < 0n ? r + m : r; };
+const powMod = (a, e, m) => { let r = 1n, b = modP(a, m); while (e > 0n) { if (e & 1n) r = modP(r * b, m); b = modP(b * b, m); e >>= 1n; } return r; };
+const invMod = (a, m) => powMod(a, m - 2n, m);
+function ecAdd(p, q) {
+  if (!p) return q; if (!q) return p;
+  const [x1, y1] = p, [x2, y2] = q;
+  if (x1 === x2) {
+    if (modP(y1 + y2, SEC_P) === 0n) return null;
+    const m = modP(3n * x1 * x1 * invMod(2n * y1, SEC_P), SEC_P);
+    const x3 = modP(m * m - 2n * x1, SEC_P);
+    return [x3, modP(m * (x1 - x3) - y1, SEC_P)];
+  }
+  const m = modP((y2 - y1) * invMod(x2 - x1, SEC_P), SEC_P);
+  const x3 = modP(m * m - x1 - x2, SEC_P);
+  return [x3, modP(m * (x1 - x3) - y1, SEC_P)];
+}
+function ecMul(k, p) { let r = null, b = p; while (k > 0n) { if (k & 1n) r = ecAdd(r, b); b = ecAdd(b, b); k >>= 1n; } return r; }
+function ecrecoverAddress(hashBuf, r, sv, recId) {
+  const x = r + BigInt(recId >> 1) * SEC_N;
+  if (x >= SEC_P) return null;
+  const alpha = modP(x * x * x + 7n, SEC_P);
+  const beta = powMod(alpha, (SEC_P + 1n) / 4n, SEC_P);
+  const y = (beta % 2n === BigInt(recId & 1)) ? beta : SEC_P - beta;
+  const e = BigInt('0x' + hashBuf.toString('hex'));
+  const sR = ecMul(sv, [x, y]);
+  const eG = ecMul(modP(e, SEC_N), SEC_G);
+  if (!sR || !eG) return null;
+  const Q = ecMul(invMod(r, SEC_N), ecAdd(sR, [eG[0], modP(-eG[1], SEC_P)]));
+  if (!Q) return null;
+  const buf = Buffer.alloc(64);
+  let qx = Q[0], qy = Q[1];
+  for (let i = 0; i < 32; i++) { buf[31 - i] = Number(qx & 0xffn); qx >>= 8n; buf[63 - i] = Number(qy & 0xffn); qy >>= 8n; }
+  return '0x' + keccak256(buf).subarray(12).toString('hex');
+}
+function verifyPersonalSign(message, signature, address) { /* EIP-191 personal_sign */
+  if (!/^0x[0-9a-fA-F]{130}$/.test(signature) || !/^0x[0-9a-fA-F]{40}$/.test(address)) return false;
+  const prefix = Buffer.from('\x19Ethereum Signed Message:\n' + Buffer.byteLength(message));
+  const hash = keccak256(Buffer.concat([prefix, Buffer.from(message)]));
+  const sig = Buffer.from(signature.slice(2), 'hex');
+  const r = BigInt('0x' + sig.subarray(0, 32).toString('hex'));
+  const sv = BigInt('0x' + sig.subarray(32, 64).toString('hex'));
+  let v = sig[64]; if (v >= 27) v -= 27;
+  if (v > 1) return false;
+  const recovered = ecrecoverAddress(hash, r, sv, v);
+  return Boolean(recovered) && recovered.toLowerCase() === address.toLowerCase();
+}
+
+/* ---- static file cache + gzip (perf pass, Dec 1) ---- */
+const zlib = require('zlib');
+const STATIC_CACHE = new Map(); /* file -> { mtimeMs, buf, gz, etag } */
+const GZIP_EXTS = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.xml', '.map', '.webmanifest']);
 function serveStatic(req, res, pathname) {
   let rel = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   const relative = path.relative(PUBLIC_DIR, file); //298 a sibling named public-* is outside too, despite sharing the string prefix
   if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) { send(res, 403, { error: 'forbidden' }); return; }
-  fs.readFile(file, (err, buf) => {
-    if (err) { send(res, 404, { error: 'not found' }); return; }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': /\.(js|html|css)$|\/$/.test(file) ? 'no-cache' : 'public, max-age=3600' });
-    res.end(buf);
+  fs.stat(file, (statErr, st) => {
+    if (statErr || !st.isFile()) { send(res, 404, { error: 'not found' }); return; }
+    const ext = path.extname(file);
+    let entry = STATIC_CACHE.get(file);
+    if (!entry || entry.mtimeMs !== st.mtimeMs) {
+      try {
+        const buf = fs.readFileSync(file);
+        entry = { mtimeMs: st.mtimeMs, buf, gz: GZIP_EXTS.has(ext) && buf.length > 1024 ? zlib.gzipSync(buf, { level: 6 }) : null, etag: '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"' };
+        STATIC_CACHE.set(file, entry);
+      } catch { send(res, 404, { error: 'not found' }); return; }
+    }
+    const cacheControl = ext === '.html' ? 'no-cache' : GZIP_EXTS.has(ext) ? 'public, max-age=300' : 'public, max-age=3600';
+    if (req.headers['if-none-match'] === entry.etag) { res.writeHead(304, { 'ETag': entry.etag, 'Cache-Control': cacheControl }); res.end(); return; }
+    const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cacheControl, 'ETag': entry.etag, 'Vary': 'Accept-Encoding' };
+    if (entry.gz && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) { headers['Content-Encoding'] = 'gzip'; headers['Content-Length'] = entry.gz.length; res.writeHead(200, headers); res.end(entry.gz); return; }
+    headers['Content-Length'] = entry.buf.length;
+    res.writeHead(200, headers); res.end(entry.buf);
   });
 }
 
@@ -1135,6 +1205,22 @@ async function handleApi(req, res, url, parts) {
       const address = String((body || {}).address || '');
       if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return send(res, 400, { error: 'invalid wallet address' });
       player.wallet = address.toLowerCase();
+      player.lastSeen = Date.now();
+      await store.putPlayer(player);
+      return send(res, 200, { player: publicPlayer(player) });
+    }
+
+    if (req.method === 'POST' && action === 'wallet' && parts[4] === 'verify') { /* verified wallet sign-in: personal_sign proof, no gas, no on-chain write */
+      const body = await readBody(req);
+      const address = String((body || {}).address || '').toLowerCase();
+      const message = String((body || {}).message || '');
+      const signature = String((body || {}).signature || '');
+      if (!message.startsWith('Vagro wallet link\n')) return send(res, 400, { error: 'unexpected message' });
+      const tsMatch = message.match(/ts:(\d+)/);
+      if (!tsMatch || Math.abs(Date.now() - Number(tsMatch[1])) > 10 * 60 * 1000) return send(res, 400, { error: 'stale signature' });
+      if (!verifyPersonalSign(message, signature, address)) return send(res, 401, { error: 'signature does not match address' });
+      player.wallet = address;
+      player.walletVerified = true;
       player.lastSeen = Date.now();
       await store.putPlayer(player);
       return send(res, 200, { player: publicPlayer(player) });
