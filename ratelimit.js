@@ -22,4 +22,16 @@ function hit(map, key, now, windowMs, max) {
   }
   return r.n <= max;
 }
-module.exports = { hit, MAX_KEYS, EVICT_BATCH };
+// Client address for rate limits. X-Forwarded-For is honored only when TRUST_PROXY is
+// "1" or "true", and then only the last hop (the one a reverse proxy appends). A direct
+// caller cannot rotate the header to get a fresh join/ping budget.
+function clientIpFrom(remoteAddress, forwardedFor, trustProxy) {
+  const sock = String(remoteAddress || '');
+  const trust = trustProxy === '1' || trustProxy === 'true';
+  if (trust && forwardedFor) {
+    const last = String(forwardedFor).split(',').pop().trim();
+    if (last) return last;
+  }
+  return sock;
+}
+module.exports = { hit, MAX_KEYS, EVICT_BATCH, clientIpFrom };

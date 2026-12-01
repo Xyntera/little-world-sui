@@ -19,6 +19,8 @@ const Events = require('./events');
 const SOCIAL = process.env.SOCIAL === '1';
 const PAIR_VOICE = SOCIAL && process.env.SOCIAL_PAIR_VOICE === '1'; // 1:1 voice rooms are a separate switch: text DMs/blocks/reports (SOCIAL=1) never open them // blocks/reports/DMs: default OFF, endpoints 404 and no DDL when off
 const PORT = process.env.PORT || 8787;
+let rpcInflight = 0;
+const RPC_MAX_BODY = 1048576, RPC_MAX_INFLIGHT = 8;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
@@ -78,6 +80,7 @@ function scheduleEventReconcile() {
 }
 const emotes = new Map(); // playerId -> { e, t }
 const ITEMS = { flower: 5, mango: 10, jackfruit: 15, umbrella: 25, banana: 100 };
+const POINT_CAP = 2000000000; // players.points and districts.points are Postgres integers
 const JOIN_BONUS = 15;
 const PRESENCE_TTL_MS = 60 * 1000;
 const PV_CLAIM_TTL_MS = 14 * 1000;
@@ -172,13 +175,13 @@ async function initPostgres(databaseUrl) {
     },
     async setToken(id, hashed, expectedOld) { await pool.query('UPDATE players SET token=$2 WHERE id=$1 AND token=$3', [id, hashed, expectedOld]); },
     async addPoints(id, delta) {
-      const r = await pool.query('UPDATE players SET points = points + $2 WHERE id=$1 RETURNING points', [id, delta]);
+      const r = await pool.query('UPDATE players SET points = LEAST($3, points::bigint + $2)::int WHERE id=$1 RETURNING points', [id, delta, POINT_CAP]);
       return r.rows[0] ? Number(r.rows[0].points) : null;
     },
     async bumpDistrict(id, playersDelta, pointsDelta) {
-      await pool.query(`INSERT INTO districts (id, points, players) VALUES ($1,$3,$2)
-        ON CONFLICT (id) DO UPDATE SET points = districts.points + $3, players = districts.players + $2`,
-        [id, playersDelta, pointsDelta]);
+      await pool.query(`INSERT INTO districts (id, points, players) VALUES ($1, LEAST($4::int, $3), $2)
+        ON CONFLICT (id) DO UPDATE SET points = LEAST($4, districts.points::bigint + $3)::int, players = districts.players + $2`,
+        [id, playersDelta, pointsDelta, POINT_CAP]);
     },
     async allPlayers() {
       const r = await pool.query('SELECT id,name,district,city,points,look,auth,pos,joined_at AS "joinedAt",last_seen AS "lastSeen" FROM players ORDER BY points DESC LIMIT 50');
@@ -219,8 +222,8 @@ async function initPostgres(databaseUrl) {
         await c.query('INSERT INTO ludo_games (id, data, updated_at) VALUES ($1,$2,$3) ON CONFLICT (id) DO NOTHING', [g.id, JSON.stringify(Object.assign({}, g, { rewarded: false })), Date.now()]);
         const r = await c.query('SELECT data FROM ludo_games WHERE id=$1 FOR UPDATE', [g.id]);
         if (r.rows[0] && r.rows[0].data.rewarded) { await c.query('ROLLBACK'); return false; }
-        await c.query('UPDATE players SET points = points + $2 WHERE id=$1', [playerId, value]);
-        if (district !== 'none') await c.query(`INSERT INTO districts (id, points, players) VALUES ($1,$2,0) ON CONFLICT (id) DO UPDATE SET points = districts.points + $2`, [district, value]);
+        await c.query('UPDATE players SET points = LEAST($3, points::bigint + $2)::int WHERE id=$1', [playerId, value, POINT_CAP]);
+        if (district !== 'none') await c.query(`INSERT INTO districts (id, points, players) VALUES ($1, LEAST($3::int, $2), 0) ON CONFLICT (id) DO UPDATE SET points = LEAST($3, districts.points::bigint + $2)::int`, [district, value, POINT_CAP]);
         await c.query(`INSERT INTO city_stats (id, points) VALUES ($1,$2) ON CONFLICT (id) DO UPDATE SET points = city_stats.points + $2`, [city, value]);
         await c.query('UPDATE ludo_games SET data=$2, updated_at=$3 WHERE id=$1', [g.id, JSON.stringify(g), Date.now()]);
         await c.query('COMMIT');
@@ -264,11 +267,20 @@ async function initPostgres(databaseUrl) {
   };
 }
 
+function highestDmId(list) {
+  let m = 0;
+  if (!list) return m;
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i] && list[i].id;
+    if (typeof id === 'number' && id > m) m = id;
+  }
+  return m;
+}
 function initJson(file) {
   let data;
   try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { data = null; }
   if (!data || !data.players || !data.districts) data = { players: {}, districts: {} };
-  if (Array.isArray(data.dms) && data.dms.length) data.dmSeq = Math.max(data.dmSeq || 0, ...data.dms.map(m => m.id)); // id high-water is seeded at load, before any retention purge can remove the highest ids (legacy files have no dmSeq)
+  if (Array.isArray(data.dms) && data.dms.length) data.dmSeq = Math.max(data.dmSeq || 0, highestDmId(data.dms)); // id high-water is seeded at load, before any retention purge can remove the highest ids (legacy files have no dmSeq)
   const save = () => {
     const tmp = file + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
@@ -279,11 +291,11 @@ function initJson(file) {
     async getPlayer(id) { return data.players[id] || null; },
     async putPlayer(p) { const old = data.players[p.id]; data.players[p.id] = old ? Object.assign({}, p, { points: old.points }) : p; save(); },
     async setToken(id, hashed, expectedOld) { const p = data.players[id]; if (p && p.token === expectedOld) { p.token = hashed; save(); } },
-    async addPoints(id, delta) { const p = data.players[id]; if (!p) return null; p.points = Number(p.points) + delta; save(); return p.points; },
+    async addPoints(id, delta) { const p = data.players[id]; if (!p) return null; p.points = Math.min(POINT_CAP, Number(p.points) + delta); save(); return p.points; },
     async bumpDistrict(id, playersDelta, pointsDelta) {
       if (!data.districts[id]) data.districts[id] = { id, points: 0, players: 0 };
       data.districts[id].players += playersDelta;
-      data.districts[id].points += pointsDelta;
+      data.districts[id].points = Math.min(POINT_CAP, data.districts[id].points + pointsDelta);
       save();
     },
     async allPlayers() {
@@ -300,8 +312,8 @@ function initJson(file) {
     async bumpCity(id, delta) { data.cities = data.cities || {}; data.cities[id] = (data.cities[id] || 0) + delta; save(); },
     async payLudo(g, playerId, value, district, city) {
       const p = data.players[playerId]; if (!p) return false;
-      p.points = Number(p.points) + value;
-      if (district !== 'none') { if (!data.districts[district]) data.districts[district] = { id: district, points: 0, players: 0 }; data.districts[district].points += value; }
+      p.points = Math.min(POINT_CAP, Number(p.points) + value);
+      if (district !== 'none') { if (!data.districts[district]) data.districts[district] = { id: district, points: 0, players: 0 }; data.districts[district].points = Math.min(POINT_CAP, data.districts[district].points + value); }
       data.cities = data.cities || {}; data.cities[city] = (data.cities[city] || 0) + value;
       save(); return true;
     },
@@ -310,7 +322,7 @@ function initJson(file) {
     async blocksOf(a) { return Object.keys((data.blocks || {})[a] || {}); },
     async blockPairs() { const out = []; for (const [a, m] of Object.entries(data.blocks || {})) for (const b of Object.keys(m)) out.push({ blocker: a, blocked: b }); return out; },
     async isBlockedEither(a, b) { const m = data.blocks || {}; return !!((m[a] && m[a][b]) || (m[b] && m[b][a])); },
-    async addDm(sender, recipient, body) { data.dms = data.dms || []; const id = (data.dmSeq = Math.max(data.dmSeq || 0, ...data.dms.map(m => m.id)) + 1);  const at = new Date().toISOString(); data.dms.push({ id, sender, recipient, body, at, readAt: null }); save(); return { id, at }; },
+    async addDm(sender, recipient, body) { data.dms = data.dms || []; if (data.dmSeq == null) data.dmSeq = highestDmId(data.dms); const id = ++data.dmSeq; const at = new Date().toISOString(); data.dms.push({ id, sender, recipient, body, at, readAt: null }); save(); return { id, at }; },
     async dmsBetween(a, b, limit, before) { return (data.dms || []).filter(m => ((m.sender === a && m.recipient === b) || (m.sender === b && m.recipient === a)) && (before == null || m.id < before) && new Date(m.at).getTime() >= dmCutoff()).slice(-limit); }, // expired messages are never returned, even before the sweep physically deletes them
     async dmInbox(a,before){
       const peers=new Map();
@@ -423,8 +435,8 @@ const collectRate = new Map(), joinRate = new Map();
 // flood on one bucket family cannot evict another family's entries.
 const pingIpRate = new Map(), pingPlayerRate = new Map();
 const PING_RL_WIN = Number(process.env.PING_RL_WIN) || 10000, PING_RL_PLAYER = Math.max(5, Number(process.env.PING_RL_PLAYER) || 45), PING_RL_IP = Math.max(20, Number(process.env.PING_RL_IP) || 1000);
-const { hit } = require('./ratelimit');
-const clientIp = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
+const { hit, clientIpFrom } = require('./ratelimit');
+const clientIp = req => clientIpFrom(req.socket.remoteAddress, req.headers['x-forwarded-for'], process.env.TRUST_PROXY);
 
 // ---- server-owned pickup supply: the server decides what each slot is worth ----
 const ITEM_WEIGHTS = [['flower', .42], ['mango', .3], ['jackfruit', .16], ['umbrella', .09], ['banana', .03]];
@@ -617,7 +629,7 @@ async function handleApi(req, res, url, parts) {
   if (req.method === 'POST' && url.pathname === '/api/join') {
     if (!hit(joinRate, clientIp(req), Date.now(), 3600000, 60)) return send(res, 429, { error: 'too many new players from this network, try again later' });
     const body = await readBody(req);
-    const name = String(body.name || '').trim().slice(0, 24);
+    const name = String(body.name || '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 24);
     const district = body.district === 'none' ? 'none' : districtKey(String(body.district || ''));
     if (!name) return send(res, 400, { error: 'name is required' });
     if (!district) return send(res, 400, { error: 'unknown district' });
@@ -806,6 +818,7 @@ async function handleApi(req, res, url, parts) {
         return send(res, 200, { ok: true });
       }
       if (sub === 'report' && req.method === 'POST') {
+        if (!hit(reportHits, 'voice:' + player.id, now, 60000, 10)) return send(res, 429, { error: 'too many reports' });
         const body = await readBody(req);
         const target = mm.has(String(body.target || '')) ? String(body.target) : null;
         if (!target || target === player.id) return send(res, 404, { error: 'person not in room' });
@@ -845,8 +858,10 @@ async function handleApi(req, res, url, parts) {
       if (sub === 'leave') {
         if (g.status === 'playing') {
           const i = g.players.findIndex(p => p && p.pid === player.id);
-          g.status = 'finished'; g.winner = 1 - i; g.phase = 'done'; g.forfeit = true; g.rev++;
+          if (i < 0) { playerGame.delete(player.id); return send(res, 409, { error: 'not in this game' }); }
+          g.status = 'finished'; g.winner = 1 - i; g.phase = 'done'; g.forfeit = true; g.turnAt = now; g.rev++;
           g.log.push(player.name + ' left the game');
+          await ludoReward(g, player);
         } else if (g.status === 'waiting') ludoGames.delete(g.id);
         playerGame.delete(player.id);
         if (g.status === 'finished') await persistGame(g); else await store.deleteGame(g.id).catch(() => {});
@@ -1239,6 +1254,11 @@ async function main() {
   // a failed delete to one sweep interval and covers idle servers with no API traffic.
   const purgeEvery = +process.env.EVENT_PURGE_SWEEP_MS > 0 ? +process.env.EVENT_PURGE_SWEEP_MS : 60000;
   setInterval(() => {
+    const nowSweep = Date.now();
+    for (const [pid, t] of tracks) if (nowSweep - t.t > 3600000) tracks.delete(pid);
+    for (const [pid, e] of pickupSlots) if (!e || e.touched < nowSweep - 3600000) pickupSlots.delete(pid);
+    for (const [id, em] of emotes) if (nowSweep - em.t > (EMOTE_MS[em.e] || 4000) + 60000) emotes.delete(id);
+    sweepGames(nowSweep); sweepEcho(nowSweep); sweepFreeze(nowSweep); voiceSweep(nowSweep);
     eventWrite(async () => {
       if (eventsDirty || pendingEventDeletes.length) await reconcileEvents();
       const n = await store.purgeShows(Date.now() - Events.LIMITS.keepEndedMs);
@@ -1257,20 +1277,48 @@ async function main() {
       const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const parts = url.pathname.split('/').filter(Boolean);
       if (req.method === 'POST' && url.pathname === '/ely-rpc') { // same-origin proxy to the fixed Elysium RPC (browser CORS blocks direct calls); passport feature
+        if (rpcInflight >= RPC_MAX_INFLIGHT) return send(res, 429, { error: 'rpc busy' });
+        rpcInflight++;
         try {
-          const chunks = []; let len = 0;
-          for await (const chunk of req) { chunks.push(chunk); len += chunk.length; if (len > 1048576) break; }
-          const upstream = await fetch(process.env.ELY_RPC_UPSTREAM || 'https://rpc.elysium.kinetiq.xyz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: Buffer.concat(chunks) }); // fixed upstream only, server holds no keys
-          const buf = Buffer.from(await upstream.arrayBuffer());
+          const chunks = []; let len = 0, tooBig = false;
+          for await (const chunk of req) {
+            len += chunk.length;
+            if (len > RPC_MAX_BODY) { tooBig = true; break; }
+            chunks.push(chunk);
+          }
+          if (tooBig) return send(res, 413, { error: 'body too large' });
+          const upstream = await fetch(process.env.ELY_RPC_UPSTREAM || 'https://rpc.elysium.kinetiq.xyz', {
+            method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15000),
+            headers: { 'Content-Type': 'application/json' }, body: Buffer.concat(chunks),
+          }); // fixed upstream only, server holds no keys; redirects are not followed
+          if (upstream.status >= 300 && upstream.status < 400) return send(res, 502, { error: 'elysium proxy failed' });
+          const parts = []; let n = 0;
+          const reader = upstream.body && upstream.body.getReader ? upstream.body.getReader() : null;
+          if (!reader) {
+            const buf = Buffer.from(await upstream.arrayBuffer());
+            if (buf.length > RPC_MAX_BODY) return send(res, 502, { error: 'upstream response too large' });
+            res.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type') || 'application/json' });
+            return res.end(buf);
+          }
+          while (true) {
+            const step = await reader.read();
+            if (step.done) break;
+            n += step.value.byteLength;
+            if (n > RPC_MAX_BODY) { await reader.cancel().catch(() => {}); return send(res, 502, { error: 'upstream response too large' }); }
+            parts.push(Buffer.from(step.value));
+          }
           res.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type') || 'application/json' });
-          return res.end(buf);
+          return res.end(Buffer.concat(parts));
         } catch { return send(res, 502, { error: 'elysium proxy failed' }); }
+        finally { rpcInflight--; }
       }
       if (parts[0] === 'api') return await handleApi(req, res, url, parts);
       if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, url.pathname);
       return send(res, 405, { error: 'method not allowed' });
     } catch (err) {
-      return send(res, 400, { error: err.message || 'bad request' });
+      const tooBig = err && err.message === 'body too large';
+      try { if (!res.headersSent) send(res, tooBig ? 413 : 400, { error: err && err.message ? err.message : 'bad request' }); } catch {}
+      if (tooBig || (err && err.message === 'request timeout')) res.on('finish', () => req.destroy());
     }
   });
   server.listen(PORT, () => {

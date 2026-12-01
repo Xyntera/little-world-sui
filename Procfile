@@ -1,1 +1,1 @@
-web: node server.js
+web: TRUST_PROXY=1 node server.js

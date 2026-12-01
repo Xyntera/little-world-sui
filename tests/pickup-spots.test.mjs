@@ -26,6 +26,7 @@ let total = 0;
 for (const city of SPOT_CITIES) {
   const r = await j('/api/players/' + jr.b.player.id + '/pickups?city=' + city, { headers: ah });
   ok(r.s === 200 && r.b.slots.length > 0, city + ': slots served (' + (r.b.slots || []).length + ')');
+  if (!STAGES[city]) { ok(false, city + ': pickup spots exist but stages.json has no stage rect'); continue; }
   const bad = (r.b.slots || []).filter(sl => onStage(sl.x, sl.z, STAGES[city]));
   total += (r.b.slots || []).length;
   ok(bad.length === 0, city + ': no slot on the stage platform or ramp' + (bad.length ? ' - ' + JSON.stringify(bad[0]) : ''));

@@ -3596,7 +3596,7 @@ async function dmPoll() {
     const first = DM.seen.size === 0; dmAdd(r.messages); if (first) DM.more = r.hasMore; // `before` = what was on screen when this poll started: a message I send mid-poll is never pruned by it
     { // reconcile deletions/expiry: re-read every page that covers what is on screen (bounded), then drop on-screen ids the server no longer returns inside that covered range
       const fetched = new Set(r.messages.map(m => m.id)); let low = r.hasMore && r.messages.length ? r.messages[0].id : -1, lastMore = r.hasMore, pages = 0, maxPages = Math.min(100, Math.max(20, Math.ceil(before.size / 50) + 2));
-      const minSeen = Math.min(...[...before, Infinity]);
+      let minSeen = Infinity; for (const k of before) if (k < minSeen) minSeen = k;
       while (lastMore && low > minSeen && pages++ < maxPages) { const o = await dmApi('/dm?with=' + encodeURIComponent(id) + '&before=' + low); if (!dmLive(gen, id) || ep !== DM_EPOCH) return; for (const m of o.messages) fetched.add(m.id); lastMore = o.hasMore; low = o.messages.length ? o.messages[0].id : -1; if (!o.messages.length) lastMore = false; }
       if (lastMore && low > minSeen) { for (const k of before) if (k < low) DM.seen.delete(k); DM.more = true; } // hard bound (100 pages, ~5000 messages): rows older than the reconciled window leave the screen WITHOUT a tombstone (they are not deleted), so Load older re-fetches them current from the server
       for (const k of before) if (k >= (lastMore ? low : -1) && !fetched.has(k)) { DM.seen.delete(k); dmGone(k); }
@@ -3723,7 +3723,7 @@ async function callOptions(){
  const gen=CALL_UI.gen,c=CALL_UI.call,peer={...DM.peer},owner=state.account.playerId;CALL_UI.busy=true;callRender();
  try{const {mountPrivateCall}=await import('./private-call-composition.js');if(gen!==CALL_UI.gen)return;
   callComposition?.dispose();const root=$('call-options-panel');root.hidden=false;root.style.cssText='position:fixed;inset:0 0 0 31px;z-index:100;background:#103f35;color:#e4eadf;padding:24px;overflow:auto;box-sizing:border-box';
-  callComposition=mountPrivateCall(root,{api:dmApi,callId:c.id,peerId:peer.id,playerId:state.account.playerId,peerName:peer.name,onCleanupError:()=>{callPendingCleanup.set(c.id,async()=>{if(state.account.playerId!==owner)throw new Error('Rejoin the same account to finish cleanup');try{await dmApi('/private-call/end',{id:c.id});}catch(e){if(e.status!==404)throw e;}});callCleanupRender();},onDismiss:()=>{callComposition?.dispose();callComposition=null;root.hidden=true;}});
+  callComposition=mountPrivateCall(root,{api:dmApi,callId:c.id,peerId:peer.id,playerId:state.account.playerId,peerName:peer.name,iceServers:V.ice||ICE,acquireAudio:()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}),onCleanupError:()=>{callPendingCleanup.set(c.id,async()=>{if(state.account.playerId!==owner)throw new Error('Rejoin the same account to finish cleanup');try{await dmApi('/private-call/end',{id:c.id});}catch(e){if(e.status!==404)throw e;}});callCleanupRender();},onDismiss:()=>{callComposition?.dispose();callComposition=null;root.hidden=true;}});
  }catch(e){if(gen===CALL_UI.gen)$('call-error').textContent=e.message;}
  finally{if(gen===CALL_UI.gen){CALL_UI.busy=false;callRender();}}
 }

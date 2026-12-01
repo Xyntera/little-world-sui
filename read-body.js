@@ -4,7 +4,15 @@ const MAX_BODY_BYTES = 65536;
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let chunks = [], bytes = 0, settled = false;
-    const fail = message => { if (settled) return; settled = true; chunks = []; reject(new Error(message)); };
+    const timer = setTimeout(() => fail('request timeout'), 30000);
+    timer.unref();
+    const fail = message => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      chunks = [];
+      reject(new Error(message));
+    };
     req.on('data', chunk => {
       if (settled) return;
       const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
@@ -15,6 +23,7 @@ function readBody(req) {
     req.on('end', () => {
       if (settled) return;
       settled = true;
+      clearTimeout(timer);
       const body = Buffer.concat(chunks, bytes).toString('utf8'); chunks = [];
       if (!body) { resolve({}); return; }
       try { resolve(JSON.parse(body)); } catch { reject(new Error('invalid JSON')); }

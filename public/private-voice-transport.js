@@ -27,7 +27,7 @@ export function createPrivateTransport({stream=null,send,onStream=()=>{},onState
    }else throw new Error('Empty signal');
   });},
   close,
-  async stats(){if(closed)return{state:'closed',receivedBytes:0};const reports=await pc.getStats();let receivedBytes=0;reports.forEach(r=>{if(r.type==='inbound-rtp'&&(r.kind||r.mediaType)==='audio')receivedBytes+=r.bytesReceived||0;});return{state:closed?'closed':pc.connectionState,receivedBytes};},
+  async stats(){if(closed)return{state:'closed',receivedBytes:0,sentBytes:0};const reports=await pc.getStats();let receivedBytes=0,sentBytes=0;reports.forEach(r=>{const audio=(r.kind||r.mediaType)==='audio';if(!audio)return;if(r.type==='inbound-rtp')receivedBytes+=r.bytesReceived||0;else if(r.type==='outbound-rtp')sentBytes+=r.bytesSent||0;});return{state:closed?'closed':pc.connectionState,receivedBytes,sentBytes};},
   get closed(){return closed;}
  };
 }

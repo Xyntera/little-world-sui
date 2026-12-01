@@ -1,7 +1,7 @@
 import {createPrivateTransport} from './private-voice-transport.js';
 // Unwired controller. api must authenticate as the participant; caller owns cadence,
 // media permission, playback and stopping its supplied stream on releaseMedia.
-export function createPrivateCallSession({api,callId,peerId,playerId,stream=null,listenOnly,releaseMedia,onStream=()=>{},onState=()=>{},transportFactory=createPrivateTransport}){
+export function createPrivateCallSession({api,callId,peerId,playerId,stream=null,listenOnly,releaseMedia,onStream=()=>{},onState=()=>{},transportFactory=createPrivateTransport,iceServers=[]}){
  if(!callId||!peerId||!playerId||typeof api!=='function'||typeof listenOnly!=='boolean'||(!listenOnly&&!stream)||(listenOnly&&stream)||(stream&&typeof releaseMedia!=='function'))throw new Error('Accepted call and explicit media choice required');
  let closed=false,transport=null,started=false,busy=false,joined=false,startPromise=null,endPromise=null;
  const valid=c=>c&&c.id===callId&&c.peer===peerId&&c.state==='accepted';
@@ -10,7 +10,7 @@ export function createPrivateCallSession({api,callId,peerId,playerId,stream=null
  const check=async()=>{const r=await api('/private-call');if(!valid(r.call)){const e=new Error('Private invitation ended or changed');e.code='CALL_ENDED';throw e;}return r.call;};
  const begin=async()=>{if(started||closed)return;started=true;
    try{await check();if(closed)return;await api('/voice/join',{dm:peerId,callId,listenOnly});joined=true;if(closed){await endRemote().catch(()=>{});return;}
-    transport=transportFactory({stream,initiator:playerId<peerId,onStream:s=>{if(!closed)onStream(s);},onState:s=>{if(!closed)onState(s);},send:data=>closed?undefined:api('/voice/signal',{to:peerId,callId,data})});
+    transport=transportFactory({stream,initiator:playerId<peerId,iceServers,onStream:s=>{if(!closed)onStream(s);},onState:s=>{if(!closed)onState(s);},send:data=>closed?undefined:api('/voice/signal',{to:peerId,callId,data})});
     await transport.start();
    }catch(e){close();if(joined)await endRemote().catch(()=>{});throw e;}
  };
@@ -23,7 +23,7 @@ export function createPrivateCallSession({api,callId,peerId,playerId,stream=null
   },
   end(){close();if(!endPromise)endPromise=(async()=>{try{await startPromise;}catch{}await endRemote();})().finally(()=>{endPromise=null;});return endPromise;},
   close,
-  stats:()=>transport?transport.stats():Promise.resolve({state:closed?'closed':'new',receivedBytes:0}),
+  stats:()=>transport?transport.stats():Promise.resolve({state:closed?'closed':'new',receivedBytes:0,sentBytes:0}),
   get closed(){return closed;}
  };
 }

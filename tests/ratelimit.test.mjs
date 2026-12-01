@@ -1,6 +1,6 @@
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { hit, MAX_KEYS } = require('../ratelimit');
+const { hit, MAX_KEYS, clientIpFrom } = require('../ratelimit');
 let pass = 0, fail = 0; const T = (name, ok, extra) => { ok ? pass++ : fail++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra !== undefined ? ' | ' + extra : '')); };
 const now = 1_000_000;
 
@@ -36,5 +36,11 @@ const now = 1_000_000;
   hit(collectMap, 'victim:s', now, 60000, 3); hit(collectMap, 'victim:s', now, 60000, 3);
   for (let i = 0; i < MAX_KEYS + 500; i++) hit(pingMap, 'ip' + i, now, 60000, 3);
   T('flood on one map leaves another untouched', collectMap.has('victim:s') && collectMap.get('victim:s').n === 2, 'n=' + (collectMap.get('victim:s') || {}).n); }
+
+// 7. direct clients cannot rotate X-Forwarded-For; a trusted proxy uses the last hop only
+T('untrusted peer ignores forwarded header', clientIpFrom('203.0.113.8', '198.51.100.1, 198.51.100.2', undefined) === '203.0.113.8');
+T('trusted proxy keeps the appended hop', clientIpFrom('10.0.0.4', '198.51.100.1, 203.0.113.9', '1') === '203.0.113.9');
+T('trust flag off keeps the socket even on loopback', clientIpFrom('127.0.0.1', '198.51.100.7', '0') === '127.0.0.1');
+T('missing header uses the socket', clientIpFrom('203.0.113.8', '', '1') === '203.0.113.8');
 
 console.log(`\nratelimit: ${pass} pass, ${fail} fail`); process.exit(fail ? 1 : 0);

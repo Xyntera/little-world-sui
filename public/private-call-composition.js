@@ -2,7 +2,7 @@ import {mountPrivateCallView} from './private-call-view.js';
 import {createPrivateCallSession} from './private-call-session.js';
 // Private default-OFF composition. Game supplies no microphone acquisition. acquireAudio is an
 // explicit, caller-provided consent operation; this module has no capture API.
-export function mountPrivateCall(root,{api,callId,peerId,playerId,peerName,acquireAudio,onDismiss=()=>{},onCleanupError=()=>{},pollMs=1000}){
+export function mountPrivateCall(root,{api,callId,peerId,playerId,peerName,acquireAudio,iceServers=[],onDismiss=()=>{},onCleanupError=()=>{},pollMs=1000}){
  let session=null,owned=null,timer=null,generation=0,disposed=false,starting=null;
  const audio=document.createElement('audio');audio.autoplay=true;audio.setAttribute('playsinline','');
  const stop=()=>{++generation;clearInterval(timer);timer=null;session?.close();if(owned){owned.getTracks().forEach(t=>t.stop());owned=null;}audio.pause();audio.srcObject=null;};
@@ -17,7 +17,7 @@ export function mountPrivateCall(root,{api,callId,peerId,playerId,peerName,acqui
     if(disposed||g!==generation)return;
     let stream=null;
     if(!listenOnly){if(typeof acquireAudio!=='function')throw new Error('Microphone connection is unavailable in this preview. Choose listen only.');stream=await acquireAudio();if(disposed||g!==generation){stream?.getTracks().forEach(t=>t.stop());return;}owned=stream;}
-    session=createPrivateCallSession({api,callId,peerId,playerId,listenOnly,stream,
+    session=createPrivateCallSession({api,callId,peerId,playerId,listenOnly,stream,iceServers,
      releaseMedia(){if(owned){owned.getTracks().forEach(t=>t.stop());owned=null;}},
      onStream(s){if(!disposed&&g===generation){audio.srcObject=s;audio.play().catch(()=>{});}},
      onState(state){if(disposed||g!==generation)return;if(state==='connected')view.connected();else if(state==='failed'){stop();view.cleanupFailed();}}
