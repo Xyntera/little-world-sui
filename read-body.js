@@ -26,7 +26,7 @@ function readBody(req) {
       clearTimeout(timer);
       const body = Buffer.concat(chunks, bytes).toString('utf8'); chunks = [];
       if (!body) { resolve({}); return; }
-      try { resolve(JSON.parse(body)); } catch { reject(new Error('invalid JSON')); }
+      try { const v = JSON.parse(body); resolve(v && typeof v === 'object' ? v : {}); } catch { reject(new Error('invalid JSON')); }
     });
     req.on('aborted', () => fail('request aborted'));
     req.on('error', err => fail(err.message || 'request error'));
