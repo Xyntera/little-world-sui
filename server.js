@@ -783,7 +783,7 @@ function send(res, status, body, headers) {
 
 const { readBody } = require('./read-body');
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.webm': 'video/webm', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 /* ---- secp256k1 recovery + keccak-256 (vendored js-sha3, MIT) for verified wallet sign-in on Elysium (Dec 1) ---- */
 const { keccak_256 } = require('./vendor/sha3.js');
@@ -869,6 +869,13 @@ function serveStatic(req, res, pathname) {
     const cacheControl = ext === '.html' ? 'no-cache' : GZIP_EXTS.has(ext) ? 'public, max-age=300' : 'public, max-age=3600';
     if (req.headers['if-none-match'] === entry.etag) { res.writeHead(304, { 'ETag': entry.etag, 'Cache-Control': cacheControl }); res.end(); return; }
     const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cacheControl, 'ETag': entry.etag, 'Vary': 'Accept-Encoding' };
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+    if (range && (ext === '.mp4' || ext === '.webm')) { /* video needs byte ranges (iOS Safari) */
+      const total = entry.buf.length; let a = range[1] === '' ? Math.max(0, total - Number(range[2])) : Number(range[1]); let z = range[1] === '' || range[2] === '' ? total - 1 : Math.min(Number(range[2]), total - 1);
+      if (!(a <= z) || a >= total) { res.writeHead(416, { 'Content-Range': 'bytes */' + total }); res.end(); return; }
+      res.writeHead(206, Object.assign({}, headers, { 'Content-Range': 'bytes ' + a + '-' + z + '/' + total, 'Content-Length': z - a + 1, 'Accept-Ranges': 'bytes' })); res.end(entry.buf.subarray(a, z + 1)); return;
+    }
+    if (ext === '.mp4' || ext === '.webm') headers['Accept-Ranges'] = 'bytes';
     if (entry.gz && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) { headers['Content-Encoding'] = 'gzip'; headers['Content-Length'] = entry.gz.length; res.writeHead(200, headers); res.end(entry.gz); return; }
     headers['Content-Length'] = entry.buf.length;
     res.writeHead(200, headers); res.end(entry.buf);
