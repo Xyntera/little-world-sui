@@ -2528,6 +2528,15 @@ const PLAZA_NOTCH = {
       places.push({ name: label + ' (' + def.name + ')', x, z, r: 6 });
       put(world, cyl(.09, .09, 2.6, 6, '#3a2f28'), x, 1.3, z).castShadow = false;
       put(world, cyl(.55, .55, .12, 12, '#ff8a2a', { emissive: '#ff6a10' }), x, 2.7, z).castShadow = false;
+      { // footpath: a flat paved strip from this stop to the nearest asphalt edge on an axis, so no stop is an island. Visual only: no collider, no RNG, no change to roadAsphalt.
+        let best = null;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          let ok = true, hit = -1;
+          for (let t = 1; t <= 40; t += 1) { const px = x + dx * t, pz = z + dz * t; if (Math.abs(px) > S - 6 || Math.abs(pz) > S - 6 || water(px, pz) || !inLand(px, pz) || inRectC(px, pz) || inDiscC(px, pz)) { ok = false; break; } if (roadAsphalt(px, pz, 0)) { hit = t; break; } }
+          if (ok && hit > 3 && (!best || hit < best.hit)) best = { dx, dz, hit };
+        }
+        if (best) { const len = best.hit - 1.2, cx = x + best.dx * (len / 2 + .6), cz = z + best.dz * (len / 2 + .6); const m = put(world, box(best.dx ? len : 1.6, .03, best.dz ? len : 1.6, plaza), cx, .655, cz); m.castShadow = false; m.receiveShadow = true; }
+      }
       added++;
     }
   }
