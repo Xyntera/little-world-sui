@@ -900,3 +900,20 @@ a { color: #8fd6ef; }
 .lk-chat-tabs [aria-selected="true"]{outline:2px solid #6fcde8;outline-offset:1px}
 #acct-form input{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:16px}
 #acct-form input[hidden]{display:none}
+
+/* Dec 2 UI polish: join screen + HUD chips */
+.lk-onboard { background: linear-gradient(180deg, rgba(14,40,48,.96), rgba(6,22,28,.97)); border: 1px solid rgba(111,205,232,.22); border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,138,61,.08); padding: 22px 20px; }
+.lk-onboard .lk-eyebrow { color: #ffb066; letter-spacing: .16em; font-size: 11px; font-weight: 800; margin-bottom: 6px; }
+.lk-onboard .lk-h1 { font-size: 30px; letter-spacing: -.01em; margin-bottom: 6px; }
+.lk-onboard .lk-sub { margin-bottom: 12px; }
+.lk-onboard .lk-input { min-height: 48px; border-radius: 12px; }
+.lk-onboard #ob-join { min-height: 50px; border-radius: 14px; font-weight: 800; margin-top: 8px; background: linear-gradient(180deg, #ffb066, #ff8a3d); color: #1c0d02; box-shadow: 0 8px 24px rgba(255,138,61,.3); }
+.lk-onboard #ob-join:disabled { background: rgba(255,255,255,.08); color: #8aa4ab; box-shadow: none; }
+.lk-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: #8aa4ab; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; }
+.lk-or::before, .lk-or::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.1); }
+.lk-auth-row { display: flex; gap: 10px; }
+.lk-auth-row .lk-btn { flex: 1; justify-content: center; min-height: 46px; border-radius: 12px; }
+.lk-auth-row .lk-btn[hidden] { display: none; }
+#drop-chip { background: rgba(255,138,61,.16); border-color: rgba(255,138,61,.55); color: #ffd0a6; font-weight: 700; }
+#drop-chip:not([hidden]) { display: inline-flex; }
+.lk-brand { letter-spacing: .14em; }

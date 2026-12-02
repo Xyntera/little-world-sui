@@ -79,16 +79,20 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
 
     <div class="lk-overlay lk-overlay-blur" id="onboard" hidden>
       <div class="lk-panel lk-onboard">
+        <p class="lk-eyebrow">SEASON 1 &middot; FREE TO PLAY</p>
         <h1 class="lk-h1">Join the world.</h1>
-        <p class="lk-sub">Choose your name and start exploring the world.</p>
+        <p class="lk-sub">Pick a name and start walking. Early explorers get a numbered founder badge.</p>
         <details class="lk-regional-choice"><summary>Optional country leaderboard</summary><p class="lk-note">Pick your home country. Your points count for it on the leaderboard.</p><label class="lk-label" for="ob-district">Home country (optional)</label><select class="lk-select" id="ob-district"><option value="none">No country</option></select></details>
         <label class="lk-check"><input type="checkbox" id="ob-adult" /><span>I confirm I am 18 or older, and agree to the terms of this demo.</span></label>
         
         <input class="lk-input" id="ob-name" placeholder="Your name" maxlength="24" />
         <button class="lk-btn lk-btn-primary" id="ob-join" disabled>Play as guest</button>
-        <button class="lk-btn lk-btn-ghost" id="ob-wallet" type="button">Connect wallet</button>
+        <div class="lk-or"><span>or sign in with</span></div>
+        <div class="lk-auth-row">
+          <button class="lk-btn lk-btn-ghost" id="ob-wallet" type="button">Wallet</button>
+          <button class="lk-btn lk-btn-ghost" id="ob-email" type="button" hidden>Email</button>
+        </div>
         <p class="lk-note" id="ob-wallet-status" hidden></p>
-        <button class="lk-btn lk-btn-ghost" id="ob-email" type="button" hidden>Continue with email</button>
         <form id="ob-email-form" class="lk-dm-form" autocomplete="off" style="flex-direction:column;gap:8px" hidden>
           <p class="lk-note">Enter your email and the code we send. If you saved an explorer before, it comes back. If you are new, you will pick a name and join.</p>
           <input class="lk-input" id="ob-email-addr" type="email" inputmode="email" maxlength="120" placeholder="you@email.com" aria-label="Email" autocomplete="email">

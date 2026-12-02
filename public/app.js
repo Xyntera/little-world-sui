@@ -2956,7 +2956,7 @@ function boot() {
   }
   $('ob-wallet').onclick = async () => { /* dual entry: optional wallet before joining */
     const address = await walletConnect(); const status = $('ob-wallet-status');
-    if (address) { status.hidden = false; status.textContent = 'Wallet linked: ' + walletShort(address) + '. Your player will be tied to this wallet.'; $('ob-wallet').textContent = 'Wallet connected: ' + walletShort(address); }
+    if (address) { status.hidden = false; status.textContent = 'Wallet linked: ' + walletShort(address) + '. Your player will be tied to this wallet.'; $('ob-wallet').textContent = 'Wallet: ' + walletShort(address); }
   };
 
   try { const savedWallet = localStorage.getItem('lk.wallet'); if (savedWallet) state.wallet = savedWallet; } catch {}
