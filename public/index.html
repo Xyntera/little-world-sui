@@ -217,6 +217,11 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
     <p class="lk-eyebrow">PASSPORT</p>
     <h1 class="lk-h1">Landmark stamps.</h1>
     <p class="lk-sub" id="passport-count">Walk up to a landmark to stamp it, and look for the little traveler hiding nearby. Stamps and travelers both reset when you refresh or close the game.</p>
+    <section id="passport-trails" aria-labelledby="trails-title">
+      <h2 id="trails-title">Passport trails</h2>
+      <p class="lk-note">Stamp three landmarks to earn a badge. Trail visits save on this browser. Connected Elysium stamps count too.</p>
+      <div id="trail-list"></div>
+    </section>
     <div id="passport-founder" hidden>
       <canvas width="680" height="314" aria-label="Founder passport card"></canvas>
       <button type="button" class="lk-btn lk-btn-primary" id="share-founder">Share founder card</button>

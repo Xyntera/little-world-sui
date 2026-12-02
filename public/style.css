@@ -1017,3 +1017,9 @@ a { color: #8fd6ef; }
 #voice-live .lk-ludo-actions{position:sticky;bottom:0;padding-top:8px}
 #voice-mute{min-width:120px}
 #btn-menu{position:relative}
+#passport-trails { margin: 16px 0; }
+#passport-trails h2 { font-size: 20px; margin-bottom: 4px; }
+#trail-list article { padding: 12px 0; border-bottom: 1px solid #31474d; }
+#trail-list strong { color: #ffd37a; }
+#trail-list p { margin: 5px 0; font-size: 14px; }
+#trail-list button { min-height: 44px; margin-top: 5px; }

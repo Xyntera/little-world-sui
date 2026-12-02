@@ -25,8 +25,6 @@ const NFT_ABI = [
   'function totalMinted() external view returns (uint256)',
   'function tokenURI(uint256 tokenId) external view returns (string)',
 ];
-/* VAGRO coin contract address. Empty until the coin launches - the UI shows a placeholder and NEVER a fake address. */
-const CA_ADDRESS = window.LWVagroCoin || '';
 const ABI = [
   'function mint() external',
   'function stamp(uint8 cityId) external',
@@ -65,16 +63,15 @@ function readContract() {
 async function refreshPassport() {
   const c = readContract();
   if (!c) { state.hasPassport = false; state.stamps = new Set(); return; }
-  const [has, bitmap] = await Promise.all([c.hasPassport(state.account), c.stampsOf(state.account)]);
+  const account = state.account, nft = new Contract(NFT_ADDRESS, NFT_ABI, c.runner);
+  const [has, bitmap, nftId] = await Promise.all([
+    c.hasPassport(account), c.stampsOf(account), nft.passportIdOf(account).catch(() => 0)
+  ]);
+  if (account !== state.account) return;
   state.hasPassport = Boolean(has);
-  const bits = BigInt(bitmap);
-  state.stamps = new Set();
-  for (let i = 0; i < CITY_IDS.length; i++) if ((bits >> BigInt(i)) & 1n) state.stamps.add(i);
-  try {
-    const provider = new JsonRpcProvider(new URL(RPC_URL, location.origin).href, CHAIN_ID, { staticNetwork: true });
-    const nft = new Contract(NFT_ADDRESS, NFT_ABI, provider);
-    state.nftId = Number(await nft.passportIdOf(state.account));
-  } catch { state.nftId = 0; }
+  state.stamps = new Set(CITY_IDS.map(id => CITY_ID_MAP[id]).filter(i => (BigInt(bitmap) >> BigInt(i)) & 1n));
+  state.nftId = Number(nftId);
+  window.dispatchEvent(new Event('vagro-passport-wallet'));
 }
 
 async function ensureChain(ethereum) {
@@ -163,7 +160,7 @@ function render() {
   const h = document.createElement('h3');
   h.textContent = state.account && name ? name + '\u2019s Elysium passport' : 'Elysium passport (Hyperliquid L2)';
   const note = document.createElement('p'); note.className = 'ely-note';
-  note.textContent = 'Your travel stamp book on the Elysium blockchain. Create it once with your wallet, then every city landmark you stamp in the game is recorded on-chain. It is yours - nobody can fake it or take it. Creating and stamping cost a tiny bit of HYPE gas (about 0.00002 each). It records in-game exploring only, not real-world travel. No token, no sale, no value promise.';
+  note.textContent = 'Record selected city stamps on Elysium with your wallet. Creating a passport or minting costs HYPE gas. You can earn every trail badge for free in the game.';
   root.append(h, note);
   if (!PASSPORT_ADDRESS) {
     const p = document.createElement('p'); p.className = 'ely-note';
@@ -175,7 +172,7 @@ function render() {
     const g = document.createElement('p'); g.className = 'ely-addr';
     g.textContent = name ? name + ' · Guest explorer' : 'Guest explorer';
     const g2 = document.createElement('p'); g2.className = 'ely-note';
-    g2.textContent = 'Your game name is just a label for now - a passport only counts with a wallet. Connect one and the passport becomes yours, tied to your wallet, with your name on it.';
+    g2.textContent = 'Connect to see your wallet’s stamps and passport NFT.';
     const b = document.createElement('button'); b.className = 'lk-btn'; b.type = 'button'; b.textContent = 'Connect EVM wallet (Elysium)';
     b.onclick = () => connectWallet().catch(e => ui('Connect failed: ' + (e.message || e), 'ely-warn'));
     root.append(g, g2, b);
@@ -225,7 +222,7 @@ function appendExtras(root, canMint) {
   /* passport NFT: one unique soulbound NFT per explorer */
   const nh = document.createElement('h3'); nh.textContent = 'Passport NFT';
   const nn = document.createElement('p'); nn.className = 'ely-note';
-  nn.textContent = 'One unique NFT for your passport, soulbound to your wallet: it can never be transferred or faked. Minting costs a tiny bit of your own HYPE gas (about 0.00004).' + (canMint ? '' : ' Connect a wallet and create your passport to mint it.');
+  nn.textContent = 'One passport NFT per wallet. It stays with that wallet and can display its number beside completed trail badges. Your wallet shows the HYPE gas fee before minting.';
   root.append(nh, nn);
   if (state.nftId) {
     const np = document.createElement('p');
@@ -252,16 +249,21 @@ function appendExtras(root, canMint) {
   /* VAGRO coin CA slot: placeholder until launch, never a fake address */
   const ch = document.createElement('h3'); ch.textContent = 'VAGRO coin';
   const cp = document.createElement('p'); cp.className = 'ely-note';
-  if (CA_ADDRESS) {
-    cp.innerHTML = 'Contract: <a href="' + esc(EXPLORER + '/address/' + CA_ADDRESS) + '" target="_blank" rel="noreferrer noopener">' + esc(CA_ADDRESS) + '</a>';
-  } else {
-    cp.textContent = 'Launching soon on Elysium. The official contract address will appear here and only here - never trust an address from anywhere else.';
-  }
+  cp.textContent = 'There is no VAGRO coin. Any address claiming to be the coin is fake.';
   root.append(ch, cp);
 }
 
 window.LWElysium = {
+  collection() {
+    return { cities: CITY_IDS.filter(city => state.stamps.has(CITY_ID_MAP[city])), nftId: state.nftId };
+  },
   init() {
+    const reset = () => {
+      state.account = null; state.signer = null; state.stamps.clear(); state.hasPassport = false; state.nftId = 0;
+      render(); window.dispatchEvent(new Event('vagro-passport-wallet'));
+    };
+    window.ethereum?.on?.('accountsChanged', reset);
+    window.ethereum?.on?.('chainChanged', reset);
     render();
     window.addEventListener('lw-session-stamp', () => render());
   },

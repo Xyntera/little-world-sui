@@ -1,3 +1,4 @@
+import { trails, recordVisit, savedVisit, trailProgress } from '/passport-trails.js';
 import { seasonClock } from '/season-clock.js';
 import { founderCard, shareFounderCard } from '/founder-card.js';
 import { cameraFootprintFraction } from '/camera-footprint.js';
@@ -2091,6 +2092,7 @@ let arrivalTimer = 0;
 function showArrival(nm) {
   const el = $('landmark-arrival'); if (!el) return;
   (state._passport = state._passport || {})[state.city] = nm; // session-only landmark stamps; never persisted, no points
+  try { recordVisit(localStorage, state.account?.playerId, state.city); } catch { /* Session stamps work without storage. */ }
   window.LW_SESSION_PASSPORT = state._passport; window.LW_PLAYER_NAME = (state.account && state.account.name) || window.LW_PLAYER_NAME; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
   if (Object.keys(state._passport).length >= Object.keys(LANDMARK_NAMES).length && !state._passportDone) { state._passportDone = true; for (let i = 1; i <= 3; i++) setTimeout(() => { if (player) fireSparkles(player.x, 1.1 + i * .5, player.z); }, i * 450); } // full passport: one extra sparkle salute, session flag only
   $('la-name').textContent = nm;
@@ -2887,7 +2889,40 @@ async function renderTravel() {
   search.oninput = applySearch; applySearch();
   if(!liveStats){const retry=document.createElement('button');retry.id='travel-retry';retry.type='button';retry.className='lk-btn lk-btn-ghost';retry.textContent='Retry live stats';retry.onclick=()=>{if(seq===travelSeq&&state.panel==='travel')renderTravel();};status.after(retry);}
 }
+function renderTrails() {
+  const list = $('trail-list');
+  list.replaceChildren();
+  const wallet = window.LWElysium?.collection?.();
+  const visited = city => {
+    try { return savedVisit(localStorage, state.account?.playerId, city); } catch { return false; }
+  };
+  for (const trail of trails) {
+    const { stops, count, next } = trailProgress(trail, state._passport || {}, wallet?.cities || [], visited);
+    const row = document.createElement('article');
+    const title = document.createElement('strong'), detail = document.createElement('p');
+    title.textContent = next ? trail.name + ' · ' + count + '/' + stops.length : '★ ' + trail.name + ' badge';
+    detail.textContent = stops.map(s => (s.collected ? '✓ ' : '') + placeName(s.city)).join(' · ');
+    row.append(title, detail);
+    if (next) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'lk-btn lk-btn-ghost';
+      button.textContent = next === state.city ? 'Find ' + LANDMARK_NAMES[next] : 'Visit ' + placeName(next);
+      button.onclick = () => {
+        enterPlace(next, placeName(next));
+        pushToast('Walk to ' + LANDMARK_NAMES[next] + ' for your stamp.', 'trail', true);
+      };
+      row.append(button);
+    } else if (wallet?.nftId) {
+      const label = document.createElement('small');
+      label.textContent = 'Shown with passport NFT #' + wallet.nftId;
+      row.append(label);
+    }
+    list.append(row);
+  }
+}
+window.addEventListener('vagro-passport-wallet', () => { if (state.panel === 'passport') renderTrails(); });
 function renderPassport() {
+  renderTrails();
   const got = state._passport || {}, ids = Object.keys(LANDMARK_NAMES);
   window.LW_SESSION_PASSPORT = got; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
   const account = state.account, card = $('passport-founder'), button = $('share-founder');
