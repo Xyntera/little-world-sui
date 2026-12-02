@@ -1527,7 +1527,7 @@ async function handleApi(req, res, url, parts) {
     const districts = DISTRICTS.map(([id, en]) => {
       const row = rows.find(r => r.id === id) || { points: 0, players: 0 };
       return { id, name: en, points: Number(row.points), playing: Number(row.players) };
-    }).sort((a, b) => b.points - a.points);
+    }).sort((a, b) => b.points - a.points || String(a.name).localeCompare(String(b.name))); // ties break alphabetically, stable order
     const cityRows = await store.cityRows();
     const counts = await store.activeCityCounts(Date.now() - PRESENCE_TTL_MS);
     const cities = CITIES.map(([id, name, local, country, parent, note]) => ({
