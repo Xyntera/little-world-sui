@@ -2096,6 +2096,11 @@ function showArrival(nm) {
   const el = $('landmark-arrival'); if (!el) return;
   (state._passport = state._passport || {})[state.city] = nm; // session-only landmark stamps; never persisted, no points
   try { recordVisit(localStorage, state.account?.playerId, state.city); } catch { /* Session stamps work without storage. */ }
+  try { // trail progress toast: tell the player how far each trail has come when this city is a stop on it
+    const vis = c => { try { return savedVisit(localStorage, state.account?.playerId, c); } catch { return false; } };
+    const wc = window.LWElysium?.collection?.()?.cities || [];
+    for (const t of trails) if (t.cities.includes(state.city)) { const r = trailProgress(t, state._passport, wc, vis); pushToast(r.next ? t.name + ': ' + r.count + '/' + r.stops.length + ' stops. Next: ' + r.next.charAt(0).toUpperCase() + r.next.slice(1) : t.name + ' complete. Badge earned in your Passport.', 'trail-progress'); }
+  } catch { /* toast is cosmetic */ }
   window.LW_SESSION_PASSPORT = state._passport; window.LW_PLAYER_NAME = (state.account && state.account.name) || window.LW_PLAYER_NAME; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
   if (Object.keys(state._passport).length >= Object.keys(LANDMARK_NAMES).length && !state._passportDone) { state._passportDone = true; for (let i = 1; i <= 3; i++) setTimeout(() => { if (player) fireSparkles(player.x, 1.1 + i * .5, player.z); }, i * 450); } // full passport: one extra sparkle salute, session flag only
   $('la-name').textContent = nm;
