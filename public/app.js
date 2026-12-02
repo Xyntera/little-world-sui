@@ -198,6 +198,8 @@ function setPanel(p) {
   $('panel-travel').hidden = state.panel !== 'travel';
   $('panel-localmap').hidden = state.panel !== 'localmap';
   if (state.panel === 'localmap') localMap.refresh(state.city);
+  $('panel-settings').hidden = state.panel !== 'settings';
+  if (state.panel === 'settings') renderSettings();
   $('panel-launchpad').hidden = state.panel !== 'launchpad';
   if (state.panel === 'launchpad') loadLaunchpad();
   $('panel-passport').hidden = state.panel !== 'passport';
@@ -315,10 +317,19 @@ function initThree() {
   window.addEventListener('resize', sizeRenderer);
   sizeRenderer();
 }
+function prefGet(k, d) { try { return localStorage.getItem('vagro.pref.' + k) || d; } catch { return d; } }
+function prefSet(k, v) { try { localStorage.setItem('vagro.pref.' + k, v); } catch { /* private mode: setting lasts this session only */ } }
+function applyTextScale() { document.documentElement.style.setProperty('--ui-scale', prefGet('text', '1')); document.documentElement.style.fontSize = (Number(prefGet('text', '1')) * 100) + '%'; }
+function renderSettings() {
+  const q = prefGet('quality', 'auto'), t = prefGet('text', '1');
+  document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.classList.toggle('is-on', b.dataset.q === q));
+  document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.classList.toggle('is-on', b.dataset.t === t));
+  const s = $('st-sound'); s.textContent = state.muted ? 'Off' : 'On'; s.setAttribute('aria-pressed', String(!state.muted)); s.classList.toggle('is-on', !state.muted);
+}
 function sizeRenderer() {
   const w = $('stage').clientWidth || innerWidth, h = $('stage').clientHeight || innerHeight;
   const compact=w<=640||h<=500;
-  const ratio=Math.min(window.devicePixelRatio||1,compact?1.5:2);
+  const q=prefGet('quality','auto'),ratio=q==='saver'?1:q==='high'?Math.min(window.devicePixelRatio||1,2.5):Math.min(window.devicePixelRatio||1,compact?1.5:2);
   if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -3098,6 +3109,12 @@ function boot() {
   $('map-marker').onclick = () => setPanel('localmap');
   $('btn-passport').onclick = () => setPanel('passport');
   $('btn-launchpad').onclick = () => setPanel('launchpad');
+  $('btn-settings').onclick = () => setPanel('settings');
+  $('st-sound').onclick = () => { $('btn-mute').onclick(); prefSet('muted', state.muted ? '1' : '0'); renderSettings(); };
+  $('st-help').onclick = () => setPanel('help');
+  document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.onclick = () => { prefSet('quality', b.dataset.q); sizeRenderer(); renderSettings(); });
+  document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.onclick = () => { prefSet('text', b.dataset.t); applyTextScale(); renderSettings(); });
+  applyTextScale();
   $('btn-gate').onclick = () => { if (state.transit) { abortTransit(); return; } const k = nearGate(); if (k) openGate(k); }; // 150: during a crossing the button turns the player back
   $('gate-close').onclick = closeGate;
   $('btn-games').onclick = () => setPanel('games');
@@ -3130,7 +3147,7 @@ gamesWire();
   };
   function applyMenuMode() {
     const icons=document.querySelector('.lk-hud-icons'),emotes=document.querySelector('.lk-emotes');
-    const settings=new Set(['btn-monsoon','btn-mute','btn-full','btn-help','btn-view','btn-recenter','btn-scene-details']);
+    const settings=new Set(['btn-settings','btn-monsoon','btn-mute','btn-full','btn-help','btn-view','btn-recenter','btn-scene-details']);
     for(const button of [...icons.children])$(settings.has(button.id)?'mmenu-settings':['btn-look','btn-passport'].includes(button.id)?'mmenu-emotes':'mmenu-tools').append(button);
     for(const button of [...emotes.children])$('mmenu-emotes').append(button);
     $('mmenu-emotes').append($('btn-sit'));
@@ -3180,6 +3197,7 @@ gamesWire();
   $('btn-monsoon').onclick = () => setMonsoon(!state.monsoon);
   $('btn-ride').onclick = () => {if(document.body.classList.contains('lk-ride-open'))closeRideSheets();else openRideSheet('ride-menu');}; $('btn-calltaxi').onclick = openTaxiPanel; document.querySelectorAll('#ride-menu [data-veh]').forEach(b => { b.onclick = () => toggleRide(b.dataset.veh); });
   $('btn-mute').onclick = () => { state.muted = !state.muted; $('btn-mute').textContent = state.muted ? 'Muted' : 'Sound'; if (rainNode) rainNode.g.gain.value = state.muted ? 0 : .12; if (transitNode) transitNode.g.gain.value = state.muted ? 0 : .03; };
+  if (prefGet('muted', '0') === '1' && !state.muted) $('btn-mute').onclick();
   $('btn-full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => setPanel('none'));
   $('look-save').onclick = saveLook;

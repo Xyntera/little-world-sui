@@ -1052,3 +1052,9 @@ a { color: #8fd6ef; }
 /* accessibility: reduced motion calms all UI animation and transitions; visible keyboard focus on controls */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #f5a65b;outline-offset:2px}
+
+#panel-settings .st-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.09)}
+#panel-settings .st-row b{display:block;font-size:15px}#panel-settings .st-row span{display:block;font-size:12px;opacity:.7;margin-top:2px}
+#panel-settings .st-seg{display:flex;gap:4px;flex:none}
+#panel-settings .st-seg button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px}
+#panel-settings .st-seg button.is-on{background:#f5a65b;color:#1a1008;border-color:#f5a65b;font-weight:600}

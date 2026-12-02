@@ -56,6 +56,7 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
         <button class="lk-icon lk-explore-trigger" id="btn-explore" aria-label="Open illustrated explore banner">Explore</button>
         <button class="lk-icon" id="btn-localmap" title="Map of this place" aria-label="Map of this place">Map</button>
         <button class="lk-icon" id="btn-travel" title="Pick a place on the world map" aria-label="Pick a place on the world map">World</button>
+        <button class="lk-icon" id="btn-settings" title="Settings" aria-label="Settings">Settings</button>
         <button class="lk-icon" id="btn-launchpad" title="Token launchpad on Elysium" aria-label="Token launchpad">Launch</button>
         <button class="lk-icon" id="btn-passport" title="Your landmark stamps" aria-label="Your landmark stamps">Stamps</button>
         <button class="lk-icon" id="btn-monsoon" title="Change to monsoon rain" aria-label="Toggle rain">Rain</button>
@@ -216,6 +217,16 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
     <ul class="lk-city-list" id="travel-list"></ul>
   </aside>
 
+  <aside class="lk-panel lk-side" id="panel-settings" hidden>
+    <button class="lk-close" data-close aria-label="Close">×</button>
+    <p class="lk-eyebrow">SETTINGS</p>
+    <h1 class="lk-h1">Make it yours.</h1>
+    <p class="lk-sub">Saved on this device only.</p>
+    <div class="st-row"><div><b>Sound</b><span>Rain and transit ambience</span></div><div class="st-seg"><button id="st-sound" aria-pressed="true">On</button></div></div>
+    <div class="st-row"><div><b>Graphics</b><span>Battery saver draws fewer pixels. High is sharper.</span></div><div class="st-seg" role="group" aria-label="Graphics quality"><button data-q="saver">Saver</button><button data-q="auto">Auto</button><button data-q="high">High</button></div></div>
+    <div class="st-row"><div><b>Text size</b><span>Panels and menus</span></div><div class="st-seg" role="group" aria-label="Text size"><button data-t="1">Normal</button><button data-t="1.12">Large</button><button data-t="1.25">Larger</button></div></div>
+    <div class="st-row"><div><b>Hints</b><span>Show the how-to-play help again</span></div><div class="st-seg"><button id="st-help">Open help</button></div></div>
+  </aside>
   <aside class="lk-panel lk-side" id="panel-launchpad" hidden>
     <button class="lk-close" data-close aria-label="Close">×</button>
     <p class="lk-eyebrow">LAUNCHPAD</p>
