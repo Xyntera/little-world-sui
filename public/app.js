@@ -3497,7 +3497,8 @@ function voiceRender() {
   if(ul.dataset.content===listKey)return;ul.dataset.content=listKey;ul.innerHTML = '';
   for (const m of V.members) {
     const li = document.createElement('li'); const me = m.id === state.account.playerId; const p = V.peers.get(m.id);
-    li.innerHTML = '<span>' + esc(m.name) + (me ? ' (you)' : '') + (me && V.speaking ? ' · speaking' : '') + (m.listenOnly ? ' · listening' : '') + (!me && V.hearSet.has(m.id) ? ' · nearby' : '') + (!me && V.peers.has(m.id) ? ' · ' + voicePeerLabel(p) : (!me ? ' · in the room' : '')) + '</span>';
+    li.className = 'lk-vm' + (me && V.speaking ? ' is-speaking' : '') + (m.listenOnly ? ' is-listen' : '') + (me && V.muted ? ' is-muted' : '');
+    li.innerHTML = '<i class="lk-av" aria-hidden="true">' + esc((m.name || '?').trim().charAt(0).toUpperCase()) + '</i><span>' + esc(m.name) + (me ? ' (you)' : '') + (me && V.muted && !m.listenOnly ? ' · muted' : '') + (me && V.speaking ? ' · speaking' : '') + (m.listenOnly ? ' · listening' : '') + (!me && V.hearSet.has(m.id) ? ' · nearby' : '') + (!me && V.peers.has(m.id) ? ' · ' + voicePeerLabel(p) : (!me ? ' · in the room' : '')) + '</span>';
     if (!me) {
       const mb = document.createElement('button'); mb.className = 'lk-mini'; mb.textContent = V.blocked.has(m.id) ? 'Unmute' : 'Mute'; mb.setAttribute('aria-label', (V.blocked.has(m.id) ? 'Unmute ' : 'Mute ') + m.name);
       mb.onclick = () => { if (V.blocked.has(m.id)) V.blocked.delete(m.id); else V.blocked.add(m.id); try { localStorage.setItem('lk.voice.blocked', JSON.stringify([...V.blocked])); } catch {} if (p && p.audio) p.audio.muted = V.blocked.has(m.id); const la = V.lkAudio.get(m.id); if (la) la.el.muted = V.blocked.has(m.id); const n = V.pan.get(m.id); if (n) n.g.gain.value = V.blocked.has(m.id) ? 0 : 1; voiceRender(); };
@@ -3795,7 +3796,7 @@ const DM = { mode:'inbox',peer: null, timer: null, gen: 0, polling: false, loadi
 function dmApi(p, body) { return api('/players/' + state.account.playerId + p, body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) }); }
 const dmLive = (gen, id) => SOCIAL_ON && gen === DM.gen && DM.peer && DM.peer.id === id && state.panel === 'dm';
 /* ---------- world text chat (global + area rooms) ---------- */
-const CHAT = { tab: 'global', seen: 0, timer: null, gen: 0, busy: false, roomShown: '' };
+const CHAT = { bgSeen: 0, tab: 'global', seen: 0, timer: null, gen: 0, busy: false, roomShown: '' };
 const chatRoomKey = () => CHAT.tab === 'area' ? 'city:' + state.city : 'global';
 function chatStatus(t, err) { const el = $('chat-status'); el.textContent = t || ''; el.style.color = err ? '#e88' : ''; }
 function chatSyncTabs() {
@@ -3807,6 +3808,7 @@ function chatSyncTabs() {
 }
 function chatStop() { CHAT.gen++; if (CHAT.timer) { clearInterval(CHAT.timer); CHAT.timer = null; } }
 function chatOpen() {
+  CHATBG.n = 0; chatBadge(); CHATBG.base = null;
   if (CHAT.timer) { clearInterval(CHAT.timer); CHAT.timer = null; }
   const gen = ++CHAT.gen;
   CHAT.seen = 0; CHAT.roomShown = '';
@@ -3833,15 +3835,37 @@ function chatAppend(list) {
   for (const m of list) {
     if (!(m.id > CHAT.seen)) continue;
     CHAT.seen = m.id;
+    const mine = !!(state.account && m.sender === state.account.playerId);
     const li = document.createElement('li');
-    li.className = 'lk-chat-msg' + (state.account && m.sender === state.account.playerId ? ' is-mine' : '');
-    const who = document.createElement('b'); who.textContent = m.name || 'Player';
-    li.appendChild(who); li.appendChild(document.createTextNode(' ' + m.body));
+    li.className = 'lk-chat-msg' + (mine ? ' is-mine' : '');
+    const head = document.createElement('div'); head.className = 'lk-chat-head';
+    const who = document.createElement('b'); who.textContent = mine ? 'You' : (m.name || 'Player');
+    const tm = document.createElement('time'); const d = m.at ? new Date(m.at) : new Date();
+    tm.textContent = isNaN(d) ? '' : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    head.appendChild(who); head.appendChild(tm);
+    const body = document.createElement('div'); body.className = 'lk-chat-body'; body.textContent = m.body;
+    li.appendChild(head); li.appendChild(body);
+    if (/^\p{Extended_Pictographic}{1,3}$/u.test(String(m.body).trim())) body.classList.add('is-emoji');
     ul.appendChild(li);
+    CHAT.bgSeen = Math.max(CHAT.bgSeen || 0, m.id);
   }
   while (ul.children.length > 120) ul.removeChild(ul.firstChild);
   if (nearBottom) ul.scrollTop = ul.scrollHeight;
 }
+/* unread badge: while the chat panel is closed, poll the global room lightly and count messages from others */
+const CHATBG = { n: 0, base: null, busy: false };
+function chatBadge() { const mb = $('btn-menu'); if (mb) { let d = mb.querySelector('.lk-badge'); if (!CHATBG.n) { if (d) d.remove(); } else { if (!d) { d = document.createElement('span'); d.className = 'lk-badge'; mb.appendChild(d); } d.textContent = CHATBG.n > 9 ? '9+' : String(CHATBG.n); } } const b = $('btn-chat'); if (!b) return; let s = b.querySelector('.lk-badge'); if (!CHATBG.n) { if (s) s.remove(); return; } if (!s) { s = document.createElement('span'); s.className = 'lk-badge'; b.appendChild(s); } s.textContent = CHATBG.n > 9 ? '9+' : String(CHATBG.n); b.setAttribute('aria-label', 'Text chat, ' + CHATBG.n + ' unread'); }
+async function chatBgPoll() {
+  if (CHATBG.busy || document.hidden || state.panel === 'chat' || !state.account || !state.account.playerId) { if (state.panel === 'chat') { CHATBG.n = 0; CHATBG.base = Math.max(CHATBG.base || 0, CHAT.bgSeen || 0); chatBadge(); } return; }
+  CHATBG.busy = true;
+  try {
+    const r = await api('/players/' + state.account.playerId + '/chat?room=global&after=' + (CHATBG.base || 0));
+    const ms = (r && r.messages) || [];
+    if (CHATBG.base === null) { CHATBG.base = ms.length ? ms[ms.length - 1].id : 0; }
+    else if (ms.length) { CHATBG.base = ms[ms.length - 1].id; CHATBG.n += ms.filter(m => m.sender !== state.account.playerId).length; chatBadge(); }
+  } catch {} finally { CHATBG.busy = false; }
+}
+setInterval(chatBgPoll, 8000); setTimeout(chatBgPoll, 2500);
 function chatSetTab(tab) { if (CHAT.tab === tab) return; CHAT.tab = tab; CHAT.roomShown = ''; CHAT.seen = 0; $('chat-thread').innerHTML = ''; chatSyncTabs(); chatFetch(CHAT.gen); }
 
 /* ---- ACCOUNT: email sign-in via Privy (server-side; link or recover an explorer) ---- */
@@ -4001,6 +4025,7 @@ function dmStop() { callStop(); if (DM.timer || DM.peerShown) dmSaveDraft(); DM.
 function dmWire() {
  $('call-invite').onclick=()=>callAction('invite');$('call-accept').onclick=()=>callAction('accept');$('call-end').onclick=()=>callAction('end');$('call-options').onclick=callOptions;
   $('chat-tab-global').onclick=()=>chatSetTab('global');$('chat-tab-area').onclick=()=>chatSetTab('area');
+  $('chat-quick').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const i = $('chat-input'); i.value = (i.value ? i.value + ' ' : '') + b.textContent; i.focus(); if (b.textContent.length <= 3 || /\?$/.test(b.textContent)) $('chat-form').requestSubmit(); };
   $('chat-form').onsubmit = async ev => {
     ev.preventDefault(); const text = $('chat-input').value.trim(); if (!text || !state.account || !state.account.playerId) return;
     $('chat-send').disabled = true;

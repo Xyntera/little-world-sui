@@ -993,3 +993,27 @@ a { color: #8fd6ef; }
 .ludo-movable{filter:drop-shadow(0 0 4px #ffa65c)}
 .lk-emotes button.lk-on,.lk-moverow button.lk-on,.lk-mmenu button.lk-on{outline-color:#ffa65c}
 .lk-panel button.lk-on,.lk-panel .lk-chip:focus{border-color:#ffa65c}
+
+/* Chat + Voice v2 */
+.lk-chat-thread{max-height:44vh;gap:8px;padding:2px}
+.lk-chat-thread li.lk-chat-msg{max-width:84%;justify-self:start;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.08);border-radius:16px 16px 16px 4px;padding:7px 11px}
+.lk-chat-thread li.lk-chat-msg.is-mine{justify-self:end;display:block;background:rgba(255,122,26,.22);border-color:rgba(255,122,26,.35);border-radius:16px 16px 4px 16px}
+.lk-chat-head{display:flex;gap:8px;align-items:baseline;font-size:11px;margin-bottom:2px}
+.lk-chat-head b{color:#ffb070;font-weight:700}.lk-chat-msg.is-mine .lk-chat-head b{color:#ffd2ad}
+.lk-chat-head time{opacity:.55;font-size:10px;margin-left:auto}
+.lk-chat-body{font-size:14px;line-height:1.35}.lk-chat-body.is-emoji{font-size:28px;line-height:1.1}
+.lk-quick{display:flex;gap:6px;overflow-x:auto;padding:6px 0 8px;scrollbar-width:none}.lk-quick::-webkit-scrollbar{display:none}
+.lk-quick .lk-mini{flex:0 0 auto;min-height:36px;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.lk-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff5a1f;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(10,10,14,.9);pointer-events:none}
+#btn-chat{position:relative}
+.lk-voice-lead{margin:2px 0 10px}
+.lk-voice-how{margin:12px 0 4px;border-top:1px solid rgba(255,255,255,.12);padding-top:8px}
+.lk-voice-how summary{cursor:pointer;font-weight:600;font-size:13px;color:#ffb070;min-height:32px;display:flex;align-items:center}
+.lk-voice-how p{font-size:12px;opacity:.85;margin-top:6px}
+.lk-voice-list li.lk-vm{background:rgba(255,255,255,.06);border-radius:12px;padding:6px 8px;gap:8px}
+.lk-av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);font-style:normal;font-weight:700;font-size:13px;flex:0 0 auto;transition:box-shadow .15s}
+.lk-vm.is-speaking .lk-av{background:#ff7a1a;box-shadow:0 0 0 3px rgba(255,122,26,.45),0 0 14px rgba(255,122,26,.7)}
+.lk-vm.is-muted .lk-av{opacity:.5}.lk-vm.is-listen .lk-av{border:1px dashed rgba(255,255,255,.4);background:none}
+#voice-live .lk-ludo-actions{position:sticky;bottom:0;padding-top:8px}
+#voice-mute{min-width:120px}
+#btn-menu{position:relative}
