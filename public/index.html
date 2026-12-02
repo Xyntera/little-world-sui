@@ -219,7 +219,16 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
     <h1 class="lk-h1">Launch a token.</h1>
     <p class="lk-sub">Powered by Montra Markets on Elysium. One transaction makes a token with its own trading pool. You sign with your own wallet.</p>
     <p class="lk-note lp-warn" role="note"><strong>Warning.</strong> Tokens here are created by anyone and are not made, checked or endorsed by Vagro. They can lose all value. Never spend what you cannot lose.</p>
-    <a class="lk-btn lk-btn-primary" id="lp-launch" href="https://montramarkets.xyz/" target="_blank" rel="noopener noreferrer">Open the Montra launch form</a>
+    <form id="lp-form" class="lp-form" autocomplete="off">
+      <label>Launch a token for<select id="lp-kind"><option value="player">My explorer (my player)</option><option value="house">My house</option><option value="landmark">This city's landmark</option><option value="trail">My passport trail</option></select></label>
+      <label>Name<input id="lp-name" maxlength="32" required></label>
+      <label>Symbol<input id="lp-symbol" maxlength="8" required></label>
+      <label>What it is<input id="lp-desc" maxlength="140"></label>
+      <label class="lp-check"><input type="checkbox" id="lp-ack"> I understand this token is user-created, not endorsed by Vagro, and can lose all value.</label>
+      <button type="submit" class="lk-btn lk-btn-primary" id="lp-go" disabled>Launch with my wallet</button>
+      <p class="lk-sub" id="lp-msg" role="status" aria-live="polite"></p>
+      <a class="lp-alt" id="lp-launch" href="https://montramarkets.xyz/" target="_blank" rel="noopener noreferrer">Or use the Montra site</a>
+    </form>
     <h2 class="lp-h2">Newest launches</h2>
     <p class="lk-sub" id="lp-status" role="status" aria-live="polite">Loading...</p>
     <ul class="lk-city-list" id="lp-list"></ul>

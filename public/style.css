@@ -1038,3 +1038,9 @@ a { color: #8fd6ef; }
 #lp-list a strong{color:#fff}
 #lp-list a span{color:#aab3ba;font-size:13px}
 #lp-list a em{color:#ffb15c;font-size:12px;font-style:normal}
+.lp-form{display:grid;gap:10px;margin:12px 0}
+.lp-form label{display:grid;gap:4px;font-size:13px;color:#aab3ba}
+.lp-form input[type=text],.lp-form input:not([type]),.lp-form select{background:#12171c;border:1px solid #2a323a;border-radius:8px;color:#fff;padding:9px 10px;font-size:15px}
+.lp-form .lp-check{display:flex;gap:8px;align-items:flex-start;color:#f3d9a4}
+.lp-form button:disabled{opacity:.45}
+.lp-alt{font-size:13px;color:#ffb15c}
