@@ -1048,3 +1048,7 @@ a { color: #8fd6ef; }
 #badge-list li{display:grid;gap:4px;padding:10px 12px;margin:0 0 8px}
 #badge-list li span{color:#aab3ba;font-size:13px}
 #badge-list li .lk-btn{justify-self:start;font-size:13px;padding:6px 12px}
+
+/* accessibility: reduced motion calms all UI animation and transitions; visible keyboard focus on controls */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #f5a65b;outline-offset:2px}
