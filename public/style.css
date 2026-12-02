@@ -1058,3 +1058,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 #panel-settings .st-seg{display:flex;gap:4px;flex:none}
 #panel-settings .st-seg button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px}
 #panel-settings .st-seg button.is-on{background:#f5a65b;color:#1a1008;border-color:#f5a65b;font-weight:600}
+
+#panel-goals .gl-list{list-style:none;margin:18px 0 0;padding:0}
+#panel-goals .gl-item{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0 20px;border-bottom:1px solid rgba(255,255,255,.09);font-size:15px}
+#panel-goals .gl-item b{font-size:13px;opacity:.8}
+#panel-goals .gl-item i{position:absolute;left:0;bottom:8px;height:4px;width:100%;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+#panel-goals .gl-item i::after{content:"";display:block;height:100%;width:var(--p,0);background:#f5a65b}
+#panel-goals .gl-item.is-done span{opacity:.6;text-decoration:line-through}#panel-goals .gl-item.is-done b{color:#f5a65b;opacity:1}

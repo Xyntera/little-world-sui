@@ -198,6 +198,8 @@ function setPanel(p) {
   $('panel-travel').hidden = state.panel !== 'travel';
   $('panel-localmap').hidden = state.panel !== 'localmap';
   if (state.panel === 'localmap') localMap.refresh(state.city);
+  $('panel-goals').hidden = state.panel !== 'goals';
+  if (state.panel === 'goals') renderGoals();
   $('panel-settings').hidden = state.panel !== 'settings';
   if (state.panel === 'settings') renderSettings();
   $('panel-launchpad').hidden = state.panel !== 'launchpad';
@@ -325,6 +327,27 @@ function renderSettings() {
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.classList.toggle('is-on', b.dataset.q === q));
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.classList.toggle('is-on', b.dataset.t === t));
   const s = $('st-sound'); s.textContent = state.muted ? 'Off' : 'On'; s.setAttribute('aria-pressed', String(!state.muted)); s.classList.toggle('is-on', !state.muted);
+}
+const GOALS = [['collect', 'Collect 5 items', 5], ['stamp', 'Stamp a landmark', 1], ['chat', 'Say hello in chat', 1], ['city', 'Visit 2 cities', 2]];
+function goalDay() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function goalState() { try { const s = JSON.parse(localStorage.getItem('vagro.goals') || '{}'); if (s.day === goalDay()) return s; } catch { /* fresh day */ } return { day: goalDay(), n: {}, cities: [] }; }
+function bumpGoal(key, city) {
+  try {
+    const s = goalState(), g = GOALS.find(x => x[0] === key); if (!g) return;
+    const before = s.n[key] || 0; if (before >= g[2]) return;
+    if (key === 'city') { if (!city || s.cities.includes(city)) return; s.cities.push(city); s.n.city = s.cities.length; } else s.n[key] = before + 1;
+    localStorage.setItem('vagro.goals', JSON.stringify(s));
+    if (s.n[key] >= g[2]) { pushToast('Goal done: ' + g[1], 'goal'); if (GOALS.every(x => (s.n[x[0]] || 0) >= x[2])) setTimeout(() => pushToast('All of today\'s goals done. See you tomorrow.', 'goal'), 1200); }
+  } catch { /* goals are cosmetic */ }
+}
+function renderGoals() {
+  const s = goalState(), ul = $('goal-list'); ul.replaceChildren();
+  for (const [k, label, need] of GOALS) {
+    const n = Math.min(s.n[k] || 0, need), li = document.createElement('li'); li.className = 'gl-item' + (n >= need ? ' is-done' : '');
+    const t = document.createElement('span'); t.textContent = label; const c = document.createElement('b'); c.textContent = n >= need ? 'Done' : n + ' / ' + need;
+    const bar = document.createElement('i'); bar.style.setProperty('--p', Math.round(n / need * 100) + '%');
+    li.append(t, c, bar); ul.append(li);
+  }
 }
 function sizeRenderer() {
   const w = $('stage').clientWidth || innerWidth, h = $('stage').clientHeight || innerHeight;
@@ -1294,7 +1317,7 @@ async function onCollect(p) {
   const collectSeq=state._collectSeq=(state._collectSeq||0)+1;
   const cty = state.city, gen = state._cityGen, sync = pickupSetId; // pinned: response handlers must not touch a city the player has since left
   p.alive = false; p.popT = 0; p.label.el.style.display = 'none'; // pop-out below replaces the old instant vanish; label still hides at once
-  fireSparkles(p.x, worldData.groundY() + 1.25, p.z);
+  fireSparkles(p.x, worldData.groundY() + 1.25, p.z); bumpGoal('collect');
   if (p.slot === null) setTimeout(() => { if (account===state.account && sync===pickupSetId && pickups.includes(p) && state.city === cty && gen === state._cityGen) respawnPickup(p); }, rand(16000, 35000));
   const pending = p.slot === null && !!state.account; // slot-less (fallback) collects: the server alone decides the award, so no number until it answers
   if (pending) { popup('···', p.x, p.z); pushToast(itemLabel(p.type) + ' ···', 'collect', true); }
@@ -2105,6 +2128,7 @@ function loop(t) {
 let arrivalTimer = 0;
 function showArrival(nm) {
   const el = $('landmark-arrival'); if (!el) return;
+  bumpGoal('stamp');
   (state._passport = state._passport || {})[state.city] = nm; // session-only landmark stamps; never persisted, no points
   try { recordVisit(localStorage, state.account?.playerId, state.city); } catch { /* Session stamps work without storage. */ }
   try { // trail progress toast: tell the player how far each trail has come when this city is a stop on it
@@ -2658,6 +2682,7 @@ function startCrossing(kind, dest, apIdx, label) {
 
 /* ---------- travel (Little World) ---------- */
 function loadCity(id) {
+ bumpGoal('city', id);
  clothingAction.hidden=true;
  document.body.classList.remove('lk-crossing-scene');
  closeGate();
@@ -3110,6 +3135,7 @@ function boot() {
   $('btn-passport').onclick = () => setPanel('passport');
   $('btn-launchpad').onclick = () => setPanel('launchpad');
   $('btn-settings').onclick = () => setPanel('settings');
+  $('btn-goals').onclick = () => setPanel('goals');
   $('st-sound').onclick = () => { $('btn-mute').onclick(); prefSet('muted', state.muted ? '1' : '0'); renderSettings(); };
   $('st-help').onclick = () => setPanel('help');
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.onclick = () => { prefSet('quality', b.dataset.q); sizeRenderer(); renderSettings(); });
@@ -3147,7 +3173,7 @@ gamesWire();
   };
   function applyMenuMode() {
     const icons=document.querySelector('.lk-hud-icons'),emotes=document.querySelector('.lk-emotes');
-    const settings=new Set(['btn-settings','btn-monsoon','btn-mute','btn-full','btn-help','btn-view','btn-recenter','btn-scene-details']);
+    const settings=new Set(['btn-goals','btn-settings','btn-monsoon','btn-mute','btn-full','btn-help','btn-view','btn-recenter','btn-scene-details']);
     for(const button of [...icons.children])$(settings.has(button.id)?'mmenu-settings':['btn-look','btn-passport'].includes(button.id)?'mmenu-emotes':'mmenu-tools').append(button);
     for(const button of [...emotes.children])$('mmenu-emotes').append(button);
     $('mmenu-emotes').append($('btn-sit'));
@@ -4095,7 +4121,7 @@ function dmWire() {
     $('chat-send').disabled = true;
     try {
       const r = await api('/players/' + state.account.playerId + '/chat', { method: 'POST', body: JSON.stringify({ room: chatRoomKey(), body: text }) });
-      $('chat-input').value = ''; if (r.message) chatAppend([r.message]); chatStatus('');
+      $('chat-input').value = ''; if (r.message) chatAppend([r.message]); chatStatus(''); bumpGoal('chat');
     } catch (e) { chatStatus(e.status === 429 ? 'Slow down a little.' : e.message, true); }
     finally { $('chat-send').disabled = false; }
   };

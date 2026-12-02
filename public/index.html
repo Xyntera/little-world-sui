@@ -56,6 +56,7 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
         <button class="lk-icon lk-explore-trigger" id="btn-explore" aria-label="Open illustrated explore banner">Explore</button>
         <button class="lk-icon" id="btn-localmap" title="Map of this place" aria-label="Map of this place">Map</button>
         <button class="lk-icon" id="btn-travel" title="Pick a place on the world map" aria-label="Pick a place on the world map">World</button>
+        <button class="lk-icon" id="btn-goals" title="Today's goals" aria-label="Today's goals">Goals</button>
         <button class="lk-icon" id="btn-settings" title="Settings" aria-label="Settings">Settings</button>
         <button class="lk-icon" id="btn-launchpad" title="Token launchpad on Elysium" aria-label="Token launchpad">Launch</button>
         <button class="lk-icon" id="btn-passport" title="Your landmark stamps" aria-label="Your landmark stamps">Stamps</button>
@@ -217,6 +218,13 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
     <ul class="lk-city-list" id="travel-list"></ul>
   </aside>
 
+  <aside class="lk-panel lk-side" id="panel-goals" hidden>
+    <button class="lk-close" data-close aria-label="Close">×</button>
+    <p class="lk-eyebrow">TODAY</p>
+    <h1 class="lk-h1">Daily goals.</h1>
+    <p class="lk-sub">Four small things to do today. Progress is kept on this device and resets at midnight. No points are paid for these, they are for fun.</p>
+    <ul id="goal-list" class="gl-list"></ul>
+  </aside>
   <aside class="lk-panel lk-side" id="panel-settings" hidden>
     <button class="lk-close" data-close aria-label="Close">×</button>
     <p class="lk-eyebrow">SETTINGS</p>
