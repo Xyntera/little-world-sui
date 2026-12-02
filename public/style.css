@@ -1030,3 +1030,11 @@ a { color: #8fd6ef; }
 .trail-art.is-earned{filter:drop-shadow(0 0 12px rgba(255,122,26,.65))}
 .trail-txt strong{display:block;font-size:15px;color:#ffd2ad}.trail-txt p{margin:4px 0 6px;font-size:13px;opacity:.8}
 .trail-txt button{min-height:40px;padding:6px 14px}
+#panel-launchpad #lp-launch{display:block;box-sizing:border-box;width:100%;text-align:center;text-decoration:none;margin:12px 0 4px}
+#panel-launchpad .lp-warn{border:1px solid rgba(255,140,40,.45);background:rgba(255,120,20,.08);border-radius:10px;padding:10px 12px}
+#panel-launchpad .lp-h2{font:600 18px/1.2 Georgia,serif;margin:18px 0 6px}
+#lp-list{list-style:none;padding:0;margin:0}
+#lp-list a{display:grid;gap:2px;text-decoration:none;color:inherit}
+#lp-list a strong{color:#fff}
+#lp-list a span{color:#aab3ba;font-size:13px}
+#lp-list a em{color:#ffb15c;font-size:12px;font-style:normal}

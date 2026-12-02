@@ -35,5 +35,5 @@ Explorer: https://elyscan.live
 - Deployer/owner: 0x44c5048F2e0F548894Ae2c2360F00faA08f20867 (test deployment wallet)
 - VagroBadges 0x5dCEAee1aaA2Dd1C72aEC2681B0C0352462de994, tx 0x51a9424581914933b09ea2622d1aca5e67e89c42f7a9e105a79909fc0d9e639e (gas 1,422,479). Attestor (server signing key, held only as a Heroku config var): 0x6e2dAa6d13DAd56aFD541967dA60a3079a0a3DED. Badge ids 1 to 4 enabled: 1 Season 1 Founder, 2 Wayfarer (100 pts), 3 Voyager (500 pts), 4 Legend (1000 pts).
 - VagroTokenFactory 0x4Ee9CC0aF537BABF59A98b6D7b406E5Cd870924a, tx 0x46cd5710e3da77491b27c4b7ed36cb430fd90195bebdf184cc125fe14c007cd7 (gas 1,723,464). Fee 0, fee recipient = deployer.
-- Compiled solc 0.8.24, optimizer 200, evm paris. Tests: contracts/test (25 + 16 cases, local ganache). Build: node contracts/test/build.js
+- Compiled solc 0.8.24, optimizer 200, evm paris. Checks: contracts/verify (check-badges.js 25 cases, check-factory.js 16 cases, local ganache; not run by node --test). Compile: compile-badges.js, compile-factory.js.js
 - Both contracts hold no funds, have no payable paths, and the owner cannot mint, move, or burn badges or tokens.

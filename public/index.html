@@ -53,6 +53,7 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
         <button class="lk-icon lk-explore-trigger" id="btn-explore" aria-label="Open illustrated explore banner">Explore</button>
         <button class="lk-icon" id="btn-localmap" title="Map of this place" aria-label="Map of this place">Map</button>
         <button class="lk-icon" id="btn-travel" title="Pick a place on the world map" aria-label="Pick a place on the world map">World</button>
+        <button class="lk-icon" id="btn-launchpad" title="Token launchpad on Elysium" aria-label="Token launchpad">Launch</button>
         <button class="lk-icon" id="btn-passport" title="Your landmark stamps" aria-label="Your landmark stamps">Stamps</button>
         <button class="lk-icon" id="btn-monsoon" title="Change to monsoon rain" aria-label="Toggle rain">Rain</button>
         <button class="lk-icon" id="btn-mute" title="Mute sounds" aria-label="Mute or unmute sounds">Sound</button>
@@ -210,6 +211,18 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
     <input class="lk-input" id="travel-search" type="search" autocomplete="off" placeholder="City, country or landmark" aria-controls="travel-list world-map">
     <p class="lk-sub" id="travel-results" role="status" aria-live="polite"></p>
     <ul class="lk-city-list" id="travel-list"></ul>
+  </aside>
+
+  <aside class="lk-panel lk-side" id="panel-launchpad" hidden>
+    <button class="lk-close" data-close aria-label="Close">×</button>
+    <p class="lk-eyebrow">LAUNCHPAD</p>
+    <h1 class="lk-h1">Launch a token.</h1>
+    <p class="lk-sub">Powered by Montra Markets on Elysium. One transaction makes a token with its own trading pool. You sign with your own wallet.</p>
+    <p class="lk-note lp-warn" role="note"><strong>Warning.</strong> Tokens here are created by anyone and are not made, checked or endorsed by Vagro. They can lose all value. Never spend what you cannot lose.</p>
+    <a class="lk-btn lk-btn-primary" id="lp-launch" href="https://montramarkets.xyz/" target="_blank" rel="noopener noreferrer">Open the Montra launch form</a>
+    <h2 class="lp-h2">Newest launches</h2>
+    <p class="lk-sub" id="lp-status" role="status" aria-live="polite">Loading...</p>
+    <ul class="lk-city-list" id="lp-list"></ul>
   </aside>
 
   <aside class="lk-panel lk-side" id="panel-passport" hidden>

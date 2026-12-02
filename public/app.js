@@ -198,6 +198,8 @@ function setPanel(p) {
   $('panel-travel').hidden = state.panel !== 'travel';
   $('panel-localmap').hidden = state.panel !== 'localmap';
   if (state.panel === 'localmap') localMap.refresh(state.city);
+  $('panel-launchpad').hidden = state.panel !== 'launchpad';
+  if (state.panel === 'launchpad') loadLaunchpad();
   $('panel-passport').hidden = state.panel !== 'passport';
   if (state.panel === 'passport') renderPassport();
   $('panel-games').hidden = state.panel !== 'games';
@@ -3089,6 +3091,7 @@ function boot() {
   $('explore-close').onclick = () => setPanel('none');
   $('map-marker').onclick = () => setPanel('localmap');
   $('btn-passport').onclick = () => setPanel('passport');
+  $('btn-launchpad').onclick = () => setPanel('launchpad');
   $('btn-gate').onclick = () => { if (state.transit) { abortTransit(); return; } const k = nearGate(); if (k) openGate(k); }; // 150: during a crossing the button turns the player back
   $('gate-close').onclick = closeGate;
   $('btn-games').onclick = () => setPanel('games');
@@ -4157,3 +4160,21 @@ function callInboxOpen(){if(!PAIR_UI_ON||!callInboxFound||DM.mode!=='inbox'||sta
 
 /* HUD v2: keep goal and landmark chips below the HUD even when its pills wrap */
 try { const hud = document.querySelector('.lk-hud'); if (hud) { const setH = () => document.documentElement.style.setProperty('--hud-h', Math.ceil(hud.getBoundingClientRect().bottom) + 'px'); setH(); if (window.ResizeObserver) new ResizeObserver(setH).observe(hud); addEventListener('resize', setH); } } catch (e) {}
+
+async function loadLaunchpad() {
+  const st = $('lp-status'), ul = $('lp-list'); st.textContent = 'Loading...';
+  try {
+    const d = await (await fetch('/api/montra/tokens')).json();
+    if (!d.tokens) throw new Error('no data');
+    ul.replaceChildren();
+    for (const t of d.tokens) {
+      const li = document.createElement('li'), a = document.createElement('a');
+      a.href = 'https://montramarkets.xyz/token/' + encodeURIComponent(t.address); a.target = '_blank'; a.rel = 'noopener noreferrer';
+      const n = document.createElement('strong'); n.textContent = t.name + ' (' + t.symbol + ')';
+      const m = document.createElement('span'); m.textContent = 'Paired with ' + (t.quote || 'HYPE') + ' · ' + t.holders + ' holders · cap $' + Math.round(t.marketCapUsd).toLocaleString();
+      const w = document.createElement('em'); w.textContent = 'User-created, not endorsed';
+      a.append(n, m, w); li.append(a); ul.append(li);
+    }
+    st.textContent = d.tokens.length ? 'Live from Montra Markets. Names are chosen by creators.' : 'No launches yet.';
+  } catch { ul.replaceChildren(); st.textContent = 'Montra is not reachable right now. Try again soon.'; }
+}

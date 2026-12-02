@@ -714,6 +714,18 @@ function publicPlayer(p) {
 
 /* ---- Season 1: founder numbers, daily drop, public season board (Dec 2). Points only: no payouts, no on-chain spend. ---- */
 const state_transit_guard = b => Boolean(b && b.y > 3); // airborne/flight pings never claim
+const { makeAttestor } = require('./badge-attest.js');
+const BADGES_ADDRESS = /^0x[0-9a-fA-F]{40}$/.test(process.env.BADGES_ADDRESS || '') ? process.env.BADGES_ADDRESS : '';
+const TOKEN_FACTORY_ADDRESS = /^0x[0-9a-fA-F]{40}$/.test(process.env.TOKEN_FACTORY_ADDRESS || '') ? process.env.TOKEN_FACTORY_ADDRESS : '';
+let badgeAttestor = null; try { badgeAttestor = makeAttestor(process.env.BADGE_ATTESTOR_KEY, BADGES_ADDRESS); } catch { badgeAttestor = null; }
+const BADGE_DEFS = [
+  { id: 1, name: 'Season 1 Founder', rule: 'Awarded to the first 1000 explorers of Season 1.', ok: (p, f) => Boolean(f) },
+  { id: 2, name: 'Wayfarer', rule: 'Earn 100 points in Season 1.', ok: p => Number(p.points) >= 100 },
+  { id: 3, name: 'Voyager', rule: 'Earn 500 points in Season 1.', ok: p => Number(p.points) >= 500 },
+  { id: 4, name: 'Legend', rule: 'Earn 1000 points in Season 1.', ok: p => Number(p.points) >= 1000 }
+];
+const attestHits = new Map();
+const montraCache = { at: 0, body: null, cfg: null };
 const FOUNDER_CAP = 1000, DROP_REWARD = 100, DROP_RADIUS = 7;
 let founderCache = { at: 0, map: new Map() };
 async function founderMap() {
@@ -921,6 +933,30 @@ async function handleApi(req, res, url, parts) {
       external_url: 'https://www.vagro.xyz/',
       attributes: [{ trait_type: 'Type', value: 'Explorer Passport' }, { trait_type: 'Chain', value: 'Elysium' }, { trait_type: 'Soulbound', value: 'Yes' }],
     }));
+  }
+  /* ---- Montra Markets (Elysium launchpad) read-only feed, cached so the game never hammers their API ---- */
+  if (req.method === 'GET' && url.pathname === '/api/montra/tokens') {
+    const now = Date.now();
+    if (!montraCache.body || now - montraCache.at > 30000) {
+      try {
+        const [t, c] = await Promise.all([fetch('https://api.montramarkets.xyz/api/tokens?sort=new&limit=12', { signal: AbortSignal.timeout(6000) }).then(r => r.json()), montraCache.cfg ? Promise.resolve(montraCache.cfg) : fetch('https://api.montramarkets.xyz/api/config', { signal: AbortSignal.timeout(6000) }).then(r => r.json())]);
+        const clean = v => String(v == null ? '' : v).slice(0, 40);
+        montraCache.cfg = c;
+        montraCache.body = { source: 'montramarkets.xyz', factory: /^0x[0-9a-f]{40}$/i.test(c.contracts && c.contracts.factory) ? c.contracts.factory : null, launchFee: clean(c.launchFee), tokens: (t.tokens || []).slice(0, 12).map(k => ({ address: clean(k.address), name: clean(k.name), symbol: clean(k.symbol), creator: clean(k.creator), quote: clean(k.quote && k.quote.symbol), marketCapUsd: Number(k.marketCapUsd) || 0, holders: Number(k.holders) || 0, launchedAt: Number(k.launchedAt) || 0 })) };
+        montraCache.at = now;
+      } catch { if (!montraCache.body) return send(res, 502, { error: 'Montra is not reachable right now' }); }
+    }
+    return send(res, 200, montraCache.body);
+  }
+  /* ---- Season badges on Elysium (VagroBadges, soulbound). The server only signs for facts it can verify. ---- */
+  if (req.method === 'GET' && url.pathname === '/api/badges/info') {
+    return send(res, 200, { chainId: 99901, contract: BADGES_ADDRESS || null, factory: TOKEN_FACTORY_ADDRESS || null, enabled: Boolean(badgeAttestor), badges: BADGE_DEFS.map(b => ({ id: b.id, name: b.name, rule: b.rule })) });
+  }
+  if (req.method === 'GET' && url.pathname.startsWith('/api/badge/')) {
+    const m = url.pathname.match(/^\/api\/badge\/(\d+)\.json$/); const def = m && BADGE_DEFS.find(b => b.id === Number(m[1]));
+    if (!def) return send(res, 404, { error: 'not found' });
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300' });
+    return res.end(JSON.stringify({ name: 'Vagro ' + def.name, description: def.rule + ' Soulbound in-game badge on Elysium. Not for sale, no value promise.', image: 'https://www.vagro.xyz/art/badge-' + def.id + '.svg', external_url: 'https://www.vagro.xyz/', attributes: [{ trait_type: 'Season', value: '1' }, { trait_type: 'Soulbound', value: 'Yes' }] }));
   }
   if (req.method === 'GET' && url.pathname === '/api/districts') {
     return send(res, 200, { districts: DISTRICTS.map(([id, en]) => ({ id, name: en })) });
@@ -1425,6 +1461,18 @@ async function handleApi(req, res, url, parts) {
       if (player.district !== 'none') await store.bumpDistrict(player.district, 0, value);
       await store.bumpCity(cityId, value);
       return send(res, 200, Object.assign({ player: publicPlayer(player), gained: value }, slotInfo || {}));
+    }
+    if (req.method === 'POST' && action === 'badges' && parts[4] === 'attest') { /* short-lived signed permission to claim a badge with the verified wallet; no gas, no funds */
+      if (!badgeAttestor) return send(res, 503, { error: 'badges are not configured' });
+      if (!hit(attestHits, player.id, Date.now(), 60000, 6)) return send(res, 429, { error: 'too many requests' });
+      const body = await readBody(req);
+      const def = BADGE_DEFS.find(b => b.id === Number((body || {}).badgeId));
+      if (!def) return send(res, 400, { error: 'unknown badge' });
+      if (!player.walletVerified || !/^0x[0-9a-fA-F]{40}$/.test(player.wallet || '')) return send(res, 400, { error: 'verify your wallet first' });
+      const fm = await founderMap();
+      if (!def.ok(player, fm.get(player.id))) return send(res, 403, { error: 'not eligible yet: ' + def.rule });
+      const deadline = Math.floor(Date.now() / 1000) + 600;
+      return send(res, 200, { badgeId: def.id, name: def.name, wallet: player.wallet, deadline, signature: badgeAttestor.signClaim(player.wallet, def.id, deadline), contract: BADGES_ADDRESS, chainId: 99901 });
     }
     if (req.method === 'PUT' && action === 'wallet') { /* EVM wallet link (Dec 1): address only, no signature verify yet - chain-specific verified auth lands with the chain integration pass */
       const body = await readBody(req);
