@@ -2514,6 +2514,23 @@ const PLAZA_NOTCH = {
   if (id === 'london') extrasLondon(world, colliders, places, roadAsphalt); // after every generator: named places must not shift the seeded layout or the static pickup slots
   if (ESH) for (let i = places.length - 1; i >= 0; i--) if (places[i].x > shoreX(places[i].z) && places[i].name !== 'Harbour pier') places.splice(i, 1);
   if (SHORE_ON) for (let i = places.length - 1; i >= 0; i--) if (places[i].z > shoreAt(places[i].x) && places[i].name !== 'Harbour pier') places.splice(i, 1); // quarter centres and plazas that fall in the water are omitted, not relocated
+  /* Update 170: neighbourhood spots. Every city gets a ring of named nearby stops (markers plus a thin glowing sign post, no collider, no RNG draw) so the first 60 m always has somewhere to go. Placed after every generator: layout and pickup slots are untouched. */
+  { const LABELS = ['Corner Cafe', 'Market Square', 'Park Gate', 'Bus Stop', 'Viewpoint', 'Fountain Plaza', 'Bakery Row', 'Night Market', 'Riverside Walk', 'Music Corner'];
+    const inRectC = (x, z) => colliders.some(c => c.hw !== undefined && Math.abs(x - c.x) < c.hw + 2.5 && Math.abs(z - c.z) < c.hd + 2.5);
+    const inDiscC = (x, z) => colliders.some(c => c.r !== undefined && c.hw === undefined && Math.hypot(x - c.x, z - c.z) < c.r + 2.5);
+    const water = (x, z) => (def.water === 'south' || SHORE_ON) && z > shoreAt(x) - 4 || (ESH && x > shoreX(z) - 4) || inRiver(x, z, 3);
+    let added = 0; const want = Math.max(0, 22 - places.length) + 4;
+    for (let k = 0; k < 220 && added < want; k++) {
+      const a = k * 2.399963 + 0.7, rr = 16 + (k % 9) * 5 + (k >> 3) * 2, x = Math.round(Math.cos(a) * rr * 2) / 2, z = Math.round((Math.sin(a) * rr + 6) * 2) / 2;
+      if (Math.abs(x) > S - 16 || Math.abs(z) > S - 16 || water(x, z) || !inLand(x, z) || roadAsphalt(x, z, 2.5) || inRectC(x, z) || inDiscC(x, z)) continue;
+      if (places.some(p => Math.hypot(p.x - x, p.z - z) < (p.r || 6) + 8)) continue;
+      const label = LABELS[added % LABELS.length];
+      places.push({ name: label + ' (' + def.name + ')', x, z, r: 6 });
+      put(world, cyl(.09, .09, 2.6, 6, '#3a2f28'), x, 1.3, z).castShadow = false;
+      put(world, cyl(.55, .55, .12, 12, '#ff8a2a', { emissive: '#ff6a10' }), x, 2.7, z).castShadow = false;
+      added++;
+    }
+  }
   const clothingVenue=buildClothingVenue(world,colliders,places,id);
   return {
     clothingVenue,
