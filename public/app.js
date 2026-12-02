@@ -1,3 +1,5 @@
+import { seasonClock } from '/season-clock.js';
+import { founderCard, shareFounderCard } from '/founder-card.js';
 import { cameraFootprintFraction } from '/camera-footprint.js';
 import { clearVehicleExit } from '/vehicle-exit.js';
 import { createDrivePractice } from '/drive-practice.js';
@@ -208,14 +210,14 @@ function setPanel(p) {
   if (state.panel === 'echo') echoOpen(); else echoStop();
   if (state.panel === 'freeze') freezeOpen(); else freezeStop();
   if (state.panel === 'travel') renderTravel();
-  if (state.panel === 'board') renderBoard();
+  if (state.panel === 'board') renderBoard(); else boardClock.stop();
   if (state.panel === 'look') renderLook();
 }
 function setPoints(n) {
   state.points = n;
   $('points-num').textContent = n;
   $('board-points').textContent = n;
-  if (state.account) $('board-you-note').textContent = n > 15 ? state.account.name + ' · on the board' : 'Collect something to enter the board';
+  if (state.account) $('board-you-note').textContent = state.account.name + ' · lifetime points';
 }
 
 /* ================= 3D ================= */
@@ -2155,18 +2157,38 @@ function setMonsoon(on) {
 
 /* ---------- leaderboard ---------- */
 let boardTab = 'players', boardSeq=0;
+const boardClock = seasonClock($('board-clock'), renderBoard);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.panel === 'board' && boardTab === 'players') renderBoard();
+});
 async function renderBoard() {
   const seq=++boardSeq,tab=boardTab;
   document.querySelectorAll('[data-board]').forEach(b=>b.classList.toggle('is-on',b.dataset.board===tab));
   $('board-list').innerHTML='<li class="lk-sub">Loading scores...</li>';
-  let data = null;
-  try { data = await boundedRead('/leaderboards'); $('presence-num').textContent = state.city ? ($('presence-num').textContent || 1) : 1; } catch { data = null; }
-  if(seq!==boardSeq||tab!==boardTab||state.panel!=='board')return;
+  boardClock.stop();
+  $('board-season').hidden = true;
+  const account = state.account;
+  let data, personal;
+  try {
+    if (tab === 'players') {
+      [data, personal] = await Promise.all([
+        boundedRead('/season'),
+        account?.token ? boundedRead('/season/me?id=' + encodeURIComponent(account.playerId)).catch(() => null) : null
+      ]);
+    } else data = await boundedRead('/leaderboards');
+  } catch { data = null; }
+  if(seq!==boardSeq||tab!==boardTab||state.panel!=='board'||account!==state.account)return;
   if(!data){$('board-list').innerHTML='<li class="lk-sub">Scores are unavailable right now. This does not reset your points.</li>';const retry=document.createElement('button');retry.id='board-retry';retry.type='button';retry.className='lk-btn';retry.textContent='Retry scores';retry.onclick=renderBoard;const li=document.createElement('li');li.append(retry);$('board-list').append(li);return;}
   let rows = [];
   if (boardTab === 'players') {
-    const myId = state.account ? state.account.playerId : null;
-    rows = (data.players || []).slice(0, 25).map(p => ({ name: p.name, sub: (p.founder ? 'Founder #' + p.founder : 'Explorer') + (p.city ? ' \u00b7 ' + p.city : ''), points: p.points, you: p.id === myId }));
+    $('board-season').hidden = false;
+    boardClock.sync(data);
+    const standing = personal?.standing;
+    const label = data.status === 'ended' ? 'Your final rank' : 'Your rank';
+    $('board-rank').textContent = standing ? label + ': #' + standing.rank + ' · ' + standing.points + ' points'
+      : personal?.joinedAfterSeason ? 'You joined after Season 1.' : account?.token ? 'Your rank is unavailable.' : '';
+    rows = data.top.map(p => ({ name: p.name, sub: p.founder ? 'Founder #' + p.founder : 'Explorer',
+      points: p.points, you: p.rank === standing?.rank }));
   } else if (boardTab === 'districts') {
     const ds = data.districts;
     const myId = state.account ? state.account.district : null; // Dec 1: country id directly
@@ -2181,7 +2203,7 @@ async function renderBoard() {
   $('board-list').innerHTML = rows.length ? rows.map((d, i) =>
     '<li class="lk-board-row' + (d.you ? ' is-you' : '') + '"><span class="lk-rank">' + (i + 1) + '</span>' +
     '<span class="lk-board-name"><strong>' + esc(d.name) + '</strong><span class="lk-ml">' + esc(d.sub || '') + '</span></span>' +
-    '<span class="lk-score">' + d.points + '</span></li>').join('') : '<li class="lk-sub">Board unavailable right now.</li>';
+    '<span class="lk-score">' + d.points + '</span></li>').join('') : '<li class="lk-sub">No scores yet.</li>';
 }
 
 /* ---------- look panel ---------- */
@@ -2861,7 +2883,25 @@ async function renderTravel() {
 function renderPassport() {
   const got = state._passport || {}, ids = Object.keys(LANDMARK_NAMES);
   window.LW_SESSION_PASSPORT = got; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
-  if (state.account && state.account.playerId && state._founderFor !== state.account.playerId) { state._founderFor = state.account.playerId; fetch('/api/founder?id=' + encodeURIComponent(state.account.playerId)).then(r => r.json()).then(f => { state._founderNo = f && f.founder; if (state._founderNo && state.panel === 'passport') renderPassport(); }).catch(() => {}); }
+  const account = state.account, card = $('passport-founder'), button = $('share-founder');
+  if (state._founderFor !== account?.playerId) {
+    state._founderFor = account?.playerId;
+    state._founderNo = null;
+    card.hidden = true;
+    button.onclick = null;
+    if (account?.playerId) boundedRead('/founder?id=' + encodeURIComponent(account.playerId)).then(async result => {
+      if (state.account !== account) return;
+      state._founderNo = result.founder;
+      if (!result.founder) return;
+      const canvas = card.querySelector('canvas');
+      const file = await founderCard(canvas, account.name, result.founder);
+      if (state.account !== account) return;
+      canvas.setAttribute('aria-label', account.name + ', Founder #' + result.founder);
+      button.onclick = () => shareFounderCard(file);
+      card.hidden = false;
+      if (state.panel === 'passport') renderPassport();
+    }).catch(() => { if (state.account === account) state._founderFor = null; });
+  }
   const tn = Object.keys(state._travFound || {}).length;
   $('passport-count').textContent = (state._founderNo ? 'Founder #' + state._founderNo + ' (first 1000 explorers). ' : '') + Object.keys(got).length + ' of ' + ids.length + ' landmark stamps' + (tn ? ' · ' + tn + ' of ' + ids.length + ' little travelers met' : '') + '. These session stamps reset when you refresh or close the game; any stamps you mint on-chain below stay on Elysium.' + (Object.keys(got).length >= ids.length ? ' Passport complete!' : '');
   const list = $('passport-list'); list.innerHTML = '';

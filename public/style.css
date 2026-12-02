@@ -917,3 +917,11 @@ a { color: #8fd6ef; }
 #drop-chip { background: rgba(255,138,61,.16); border-color: rgba(255,138,61,.55); color: #ffd0a6; font-weight: 700; }
 #drop-chip:not([hidden]) { display: inline-flex; }
 .lk-brand { letter-spacing: .14em; }
+
+#board-season { margin: 12px 0; }
+#board-rank { color: #6fcde8; }
+#passport-founder canvas { display: block; width: 100%; height: auto; }
+#share-founder { min-height: 44px; margin: 8px 0 14px; }
+#panel-board [data-board] { min-height: 44px; }
+#board-clock { font-size: 14px; color: #bed8df; }
+#share-founder { background: linear-gradient(110deg, #ff8a3d, #ffb066); color: #050b0e; }

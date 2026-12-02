@@ -113,8 +113,9 @@
   </section>
 
   <section class="sec" id="season">
-    <h2>Season 1 is live</h2>
-    <p class="lead">Top explorers by points, updated live. Founders are the first 1000 explorers and keep a numbered badge. Rewards are in-game points and badges only. Free to play.</p>
+    <h2>Season 1</h2>
+    <p class="lead" id="season-clock"></p>
+    <p class="lead">Top explorers by Season 1 points. Founders are the first 1000 explorers and keep a numbered badge. Rewards are in-game points and badges only. Free to play.</p>
     <div class="season">
       <div class="box"><h3>Leaderboard</h3><div id="season-top"><div class="small">Loading...</div></div></div>
       <div>
@@ -164,11 +165,15 @@
 <footer>
     Vagro runs on Elysium. In-game collectibles only - nothing here is a sale or a promise of value.
   </footer>
-<script>
+<script type="module">
+import { seasonClock } from '/season-clock.js';
 (function () {
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  const clock = seasonClock(document.getElementById('season-clock'), load);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   function load() {
     fetch('/api/season').then(function (r) { return r.json(); }).then(function (d) {
+      clock.sync(d);
       document.getElementById('season-top').innerHTML = (d.top || []).map(function (p) {
         return '<div class="row r' + p.rank + '"><span class="rk">' + p.rank + '</span><span class="nm">' + esc(p.name) + (p.founder ? '<span class="fd">#' + p.founder + '</span>' : '') + '</span><span class="pt">' + p.points + '</span></div>';
       }).join('') || '<div class="small">No scores yet. Be the first.</div>';

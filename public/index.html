@@ -138,13 +138,12 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
 
   <aside class="lk-panel lk-side" id="panel-board" hidden>
     <button class="lk-close" data-close aria-label="Close">×</button>
-    <p class="lk-eyebrow">LEADERBOARDS</p>
-    <h1 class="lk-h1">Who is winning the world?</h1>
-    <p class="lk-sub">Every collected thing counts for you and for the city you are in.</p>
+    <h1 class="lk-h1">Leaderboards</h1>
+    <p class="lk-sub">Explore the standings by player or place.</p>
     <div class="lk-you"><span>🏆 <strong id="board-points">0</strong> points</span><span class="lk-pill-dim" id="board-you-note"></span></div>
     <div class="lk-tabs"><button data-board="players">Explorers</button><button data-board="cities">Cities</button><button data-board="countries">Countries</button><button data-board="districts">Picked countries</button></div>
+    <div id="board-season" hidden><p class="lk-note" id="board-clock"></p><strong id="board-rank"></strong></div>
     <ol class="lk-board" id="board-list"></ol>
-    <p class="lk-note">Live board from this site's own backend.</p>
   </aside>
 
   <aside class="lk-panel lk-side" id="panel-events" hidden>
@@ -218,6 +217,10 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
     <p class="lk-eyebrow">PASSPORT</p>
     <h1 class="lk-h1">Landmark stamps.</h1>
     <p class="lk-sub" id="passport-count">Walk up to a landmark to stamp it, and look for the little traveler hiding nearby. Stamps and travelers both reset when you refresh or close the game.</p>
+    <div id="passport-founder" hidden>
+      <canvas width="680" height="314" aria-label="Founder passport card"></canvas>
+      <button type="button" class="lk-btn lk-btn-primary" id="share-founder">Share founder card</button>
+    </div>
     <ul class="lk-city-list" id="passport-list"></ul>
   
     <div id="elysium-passport" class="ely-box"></div>

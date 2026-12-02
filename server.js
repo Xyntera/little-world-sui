@@ -77,6 +77,13 @@ function scheduleEventReconcile() {
 const emotes = new Map(); // playerId -> { e, t }
 const ITEMS = { flower: 5, mango: 10, jackfruit: 15, umbrella: 25, banana: 100 };
 const POINT_CAP = 2000000000; // players.points and districts.points are Postgres integers
+const SEASON_END_ISO = '2027-01-01T00:00:00Z';
+const SEASON_END = Date.parse(SEASON_END_ISO);
+const SEASON_ORDER = 'season_one_points DESC, joined_at, id COLLATE "C"';
+function seasonTime() {
+  const now = Date.now();
+  return { now, endsAt: SEASON_END, status: now < SEASON_END ? 'active' : 'ended' };
+}
 const JOIN_BONUS = 15;
 const PRESENCE_TTL_MS = 60 * 1000;
 const PV_CLAIM_TTL_MS = 14 * 1000;
@@ -117,6 +124,23 @@ async function initPostgres(databaseUrl) {
       joined_at timestamptz not null default now(), last_seen bigint not null default 0, pos jsonb not null default '{}')`)
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS pos jsonb not null default '{}'`);;
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS city text not null default 'kerala'`);
+  // One transaction installs the score mirror and seeds it before any concurrent writer resumes.
+  await pool.query(`
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS season_one_points integer;
+    CREATE OR REPLACE FUNCTION vagro_season_one_score() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF clock_timestamp() < TIMESTAMPTZ '${SEASON_END_ISO}' AND NEW.joined_at < TIMESTAMPTZ '${SEASON_END_ISO}' THEN
+        NEW.season_one_points := NEW.points;
+      END IF;
+      RETURN NEW;
+    END $$;
+    DROP TRIGGER IF EXISTS season_one_score ON players;
+    CREATE TRIGGER season_one_score BEFORE INSERT OR UPDATE OF points ON players
+      FOR EACH ROW EXECUTE FUNCTION vagro_season_one_score();
+    UPDATE players SET season_one_points = points WHERE season_one_points IS NULL
+      AND joined_at < TIMESTAMPTZ '${SEASON_END_ISO}' AND clock_timestamp() < TIMESTAMPTZ '${SEASON_END_ISO}';
+    CREATE INDEX IF NOT EXISTS players_season_one_rank ON players (${SEASON_ORDER}) WHERE season_one_points IS NOT NULL;
+  `);
   await pool.query(`CREATE TABLE IF NOT EXISTS privy_links (privy_id text primary key, player_id text not null, email text not null default '', at timestamptz not null default now())`);
   await pool.query(`CREATE TABLE IF NOT EXISTS drop_claims (day text not null, player_id text not null, at timestamptz not null default now(), primary key (day, player_id))`);
   await pool.query(`CREATE TABLE IF NOT EXISTS city_stats (id text primary key, points bigint not null default 0)`);
@@ -189,7 +213,17 @@ async function initPostgres(databaseUrl) {
     async playerCount() { const r = await pool.query('SELECT count(*)::int AS n FROM players'); return r.rows[0].n; },
     async claimDrop(day, pid) { const r = await pool.query('INSERT INTO drop_claims (day, player_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [day, pid]); return r.rowCount === 1; },
     async dropClaimCount(day) { const r = await pool.query('SELECT count(*)::int AS n FROM drop_claims WHERE day=$1', [day]); return r.rows[0].n; },
-    async topPlayers(n) { const r = await pool.query('SELECT id,name,district,city,points,look,auth,pos,joined_at AS "joinedAt",last_seen AS "lastSeen" FROM players ORDER BY points DESC, joined_at LIMIT $1', [n]); return r.rows; },
+    async seasonTop(limit) {
+      return (await pool.query(`SELECT id, name, season_one_points AS points FROM players
+        WHERE season_one_points IS NOT NULL ORDER BY ${SEASON_ORDER} LIMIT $1`, [limit])).rows;
+    },
+    async seasonRank(id) {
+      const result = await pool.query(`SELECT rank, points FROM (
+        SELECT id, season_one_points AS points, (row_number() OVER (ORDER BY ${SEASON_ORDER}))::int AS rank
+        FROM players WHERE season_one_points IS NOT NULL
+      ) standings WHERE id = $1`, [id]);
+      return result.rows[0] || null;
+    },
     async getPrivyLink(privyId) { const r = await pool.query('SELECT privy_id, player_id, email FROM privy_links WHERE privy_id=$1', [privyId]); return r.rows[0] || null; },
     async putPrivyLink(privyId, playerId, email) { await pool.query('INSERT INTO privy_links (privy_id, player_id, email) VALUES ($1,$2,$3) ON CONFLICT (privy_id) DO UPDATE SET player_id=$2, email=$3', [privyId, playerId, email]); },
     async privyLinkOfPlayer(playerId) { const r = await pool.query('SELECT privy_id, email FROM privy_links WHERE player_id=$1 LIMIT 1', [playerId]); return r.rows[0] || null; },
@@ -305,20 +339,44 @@ function initJson(file) {
     fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
     fs.renameSync(tmp, file);
   };
+  function recordSeasonScore(p) {
+    if (Date.now() < SEASON_END && Date.parse(p.joinedAt) < SEASON_END) p.seasonOnePoints = p.points;
+  }
+  if (Date.now() < SEASON_END) {
+    const missing = Object.values(data.players).filter(p => p.seasonOnePoints == null && Date.parse(p.joinedAt) < SEASON_END);
+    for (const p of missing) recordSeasonScore(p);
+    if (missing.length) save();
+  }
+  function seasonRows() {
+    return Object.values(data.players).filter(p => p.seasonOnePoints != null).sort((a, b) =>
+      b.seasonOnePoints - a.seasonOnePoints || Date.parse(a.joinedAt) - Date.parse(b.joinedAt) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
   return {
     kind: 'json-file (development only - not durable on Heroku)',
     async getPlayer(id) { return data.players[id] || null; },
-    async putPlayer(p) { const old = data.players[p.id]; data.players[p.id] = old ? Object.assign({}, p, { points: old.points }) : p; save(); },
+    async putPlayer(p) {
+      const old = data.players[p.id];
+      if (!old) recordSeasonScore(p);
+      data.players[p.id] = old ? { ...p, points: old.points, seasonOnePoints: old.seasonOnePoints } : p;
+      save();
+    },
     async setToken(id, hashed, expectedOld) { const p = data.players[id]; if (p && p.token === expectedOld) { p.token = hashed; save(); } },
     async founderOrder() { return Object.values(data.players).sort((x, y) => String(x.joinedAt).localeCompare(String(y.joinedAt)) || String(x.id).localeCompare(String(y.id))).slice(0, 1000).map(p => p.id); },
     async playerCount() { return Object.keys(data.players).length; },
     async claimDrop(day, pid) { data.drops = data.drops || {}; const d = (data.drops[day] = data.drops[day] || {}); if (d[pid]) return false; d[pid] = 1; save(); return true; },
     async dropClaimCount(day) { return Object.keys(((data.drops || {})[day]) || {}).length; },
-    async topPlayers(n) { return Object.values(data.players).sort((x, y) => Number(y.points) - Number(x.points)).slice(0, n); },
+    async seasonTop(limit) {
+      return seasonRows().slice(0, limit).map(p => ({ id: p.id, name: p.name, points: p.seasonOnePoints }));
+    },
+    async seasonRank(id) {
+      const rows = seasonRows(), index = rows.findIndex(p => p.id === id);
+      return index < 0 ? null : { rank: index + 1, points: rows[index].seasonOnePoints };
+    },
     async getPrivyLink(privyId) { const l = (data.privy || {})[privyId]; return l ? { privy_id: privyId, player_id: l.player_id, email: l.email } : null; },
     async putPrivyLink(privyId, playerId, email) { data.privy = data.privy || {}; data.privy[privyId] = { player_id: playerId, email }; save(); },
     async privyLinkOfPlayer(playerId) { for (const [k, l] of Object.entries(data.privy || {})) if (l.player_id === playerId) return { privy_id: k, email: l.email }; return null; },
-    async addPoints(id, delta) { const p = data.players[id]; if (!p) return null; p.points = Math.min(POINT_CAP, Number(p.points) + delta); save(); return p.points; },
+    async addPoints(id, delta) { const p = data.players[id]; if (!p) return null; p.points = Math.min(POINT_CAP, Number(p.points) + delta); recordSeasonScore(p); save(); return p.points; },
     async bumpDistrict(id, playersDelta, pointsDelta) {
       if (!data.districts[id]) data.districts[id] = { id, points: 0, players: 0 };
       data.districts[id].players += playersDelta;
@@ -340,6 +398,7 @@ function initJson(file) {
     async payLudo(g, playerId, value, district, city) {
       const p = data.players[playerId]; if (!p) return false;
       p.points = Math.min(POINT_CAP, Number(p.points) + value);
+      recordSeasonScore(p);
       if (district !== 'none') { if (!data.districts[district]) data.districts[district] = { id: district, points: 0, players: 0 }; data.districts[district].points = Math.min(POINT_CAP, data.districts[district].points + value); }
       data.cities = data.cities || {}; data.cities[city] = (data.cities[city] || 0) + value;
       save(); return true;
@@ -814,6 +873,7 @@ async function handleApi(req, res, url, parts) {
       auth: 'guest', joinedAt: new Date().toISOString(), lastSeen: Date.now(),
     };
     await store.putPlayer(player);
+    if (founderCache.map.size < FOUNDER_CAP) founderCache.at = 0;
     if (district !== 'none') await store.bumpDistrict(district, 1, JOIN_BONUS);
     return send(res, 201, { player: publicPlayer(player), token: rawToken, joinBonus: JOIN_BONUS });
   }
@@ -1431,11 +1491,18 @@ async function handleApi(req, res, url, parts) {
     const now = Date.now();
     return send(res, 200, { city, stage: Events.STAGE_CITIES.includes(city), now: new Date(now).toISOString(), kinds: Events.KINDS, durable: store.showStore === true && !eventsDirty, events: Events.list(eventsDb, now, city, null, await eventPresence(now)) });
   }
+  if (req.method === 'GET' && url.pathname === '/api/season/me') {
+    const player = await store.getPlayer(url.searchParams.get('id') || '');
+    if (!player || !checkToken(player.token, req.headers.authorization)) return send(res, 401, { error: 'Sign in to view your rank.' });
+    const standing = await store.seasonRank(player.id);
+    return send(res, 200, { ...seasonTime(), standing, joinedAfterSeason: Date.parse(player.joinedAt) >= SEASON_END },
+      { 'Cache-Control': 'private, no-store' });
+  }
   if (req.method === 'GET' && url.pathname === '/api/season') { // public: names + points only
-    const fm = await founderMap(); const top = await store.topPlayers(10);
+    const fm = await founderMap(); const top = await store.seasonTop(10);
     const d = dropOfDay();
     return send(res, 200, {
-      season: 'Season 1', top: top.map((p, i) => ({ rank: i + 1, name: p.name, points: Number(p.points), founder: fm.get(p.id) || null })),
+      season: 'Season 1', ...seasonTime(), top: top.map((p, i) => ({ rank: i + 1, name: p.name, points: Number(p.points), founder: fm.get(p.id) || null })),
       founders: { claimed: Math.min(FOUNDER_CAP, await store.playerCount()), cap: FOUNDER_CAP },
       drop: { cityName: d.cityName, reward: d.reward, endsAt: d.endsAt, claimed: await store.dropClaimCount(d.day) },
     });
