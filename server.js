@@ -1534,7 +1534,7 @@ async function handleApi(req, res, url, parts) {
       id, name, local, country, parent: parent || null, note: note || null,
       points: Number((cityRows.find(r => r.id === id) || { points: 0 }).points),
       online: counts[id] || 0,
-    })).sort((a, b) => b.points - a.points);
+    })).sort((a, b) => b.points - a.points || b.online - a.online || String(a.name).localeCompare(String(b.name)));
     return send(res, 200, { players, districts, cities, exploringTogether: await presenceCount() });
   }
   if (req.method === 'GET' && url.pathname === '/api/cities') {
