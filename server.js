@@ -940,7 +940,7 @@ async function handleApi(req, res, url, parts) {
     if (!montraCache.body || now - montraCache.at > 30000) {
       try {
         const [t, c] = await Promise.all([fetch('https://api.montramarkets.xyz/api/tokens?sort=new&limit=12', { signal: AbortSignal.timeout(6000) }).then(r => r.json()), montraCache.cfg ? Promise.resolve(montraCache.cfg) : fetch('https://api.montramarkets.xyz/api/config', { signal: AbortSignal.timeout(6000) }).then(r => r.json())]);
-        const clean = v => String(v == null ? '' : v).slice(0, 40);
+        const clean = v => String(v == null ? '' : v).slice(0, 66);
         montraCache.cfg = c;
         montraCache.body = { source: 'montramarkets.xyz', factory: /^0x[0-9a-f]{40}$/i.test(c.contracts && c.contracts.factory) ? c.contracts.factory : null, launchFee: clean(c.launchFee), tokens: (t.tokens || []).slice(0, 12).map(k => ({ address: clean(k.address), name: clean(k.name), symbol: clean(k.symbol), creator: clean(k.creator), quote: clean(k.quote && k.quote.symbol), marketCapUsd: Number(k.marketCapUsd) || 0, holders: Number(k.holders) || 0, launchedAt: Number(k.launchedAt) || 0 })) };
         montraCache.at = now;
