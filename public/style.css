@@ -1044,3 +1044,7 @@ a { color: #8fd6ef; }
 .lp-form .lp-check{display:flex;gap:8px;align-items:flex-start;color:#f3d9a4}
 .lp-form button:disabled{opacity:.45}
 .lp-alt{font-size:13px;color:#ffb15c}
+#badge-list{list-style:none;padding:0;margin:8px 0}
+#badge-list li{display:grid;gap:4px;padding:10px 12px;margin:0 0 8px}
+#badge-list li span{color:#aab3ba;font-size:13px}
+#badge-list li .lk-btn{justify-self:start;font-size:13px;padding:6px 12px}

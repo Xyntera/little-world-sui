@@ -2926,6 +2926,7 @@ function renderTrails() {
 }
 window.addEventListener('vagro-passport-wallet', () => { if (state.panel === 'passport') renderTrails(); });
 function renderPassport() {
+  renderBadges();
   renderTrails();
   const got = state._passport || {}, ids = Object.keys(LANDMARK_NAMES);
   window.LW_SESSION_PASSPORT = got; if (window.LWElysium && window.LWElysium.sessionStamp) window.LWElysium.sessionStamp(state.city);
@@ -4209,3 +4210,23 @@ async function loadLaunchpad() {
     go.disabled = !ack.checked;
   };
 })();
+
+async function renderBadges() {
+  const ul = $('badge-list'), msg = $('badge-msg'); if (!ul) return;
+  let info; try { info = await (await fetch('/api/badges/info')).json(); } catch { return; }
+  if (!info.enabled) { ul.replaceChildren(); msg.textContent = 'Badges are not open yet.'; return; }
+  ul.replaceChildren();
+  for (const b of info.badges) {
+    const li = document.createElement('li'), s = document.createElement('strong'), r = document.createElement('span'), btn = document.createElement('button');
+    s.textContent = b.name; r.textContent = b.rule; btn.type = 'button'; btn.className = 'lk-btn'; btn.textContent = state.walletVerified ? 'Claim' : 'Verify wallet first'; btn.disabled = !state.walletVerified;
+    btn.onclick = async () => { btn.disabled = true; msg.textContent = 'Checking eligibility...';
+      try {
+        const att = await api('/players/' + state.account.playerId + '/badges/attest', { method: 'POST', body: JSON.stringify({ badgeId: b.id }) });
+        if (att && att.error) throw new Error(att.error);
+        const m = await import('/badges.js'); const hash = await m.claimBadge(att, t => { msg.textContent = t; });
+        msg.textContent = 'Claimed ' + b.name + '. Transaction ' + hash.slice(0, 12) + '...';
+      } catch (e) { msg.textContent = String((e && (e.shortMessage || e.message)) || e).slice(0, 160); }
+      btn.disabled = !state.walletVerified; };
+    li.append(s, r, btn); ul.append(li);
+  }
+}
