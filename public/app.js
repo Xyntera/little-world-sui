@@ -3034,6 +3034,13 @@ let presenceStarted = false;
 function startPresence() {
   if (presenceStarted) return; presenceStarted = true;
   pollWorld();
+  try { // first-run tips, shown once per device, never blocking: movement, collecting, menu
+    if (!localStorage.getItem('vagro.tips1')) {
+      localStorage.setItem('vagro.tips1', '1');
+      const tips = ['Drag the left side of the screen to walk', 'Walk into glowing items to collect points', 'Open Menu for chat, map, goals and settings'];
+      tips.forEach((t, i) => setTimeout(() => pushToast(t, 'tip', true), 2500 + i * 4200));
+    }
+  } catch { /* storage blocked: skip tips */ }
   { // connection state: tell the player when they are offline, and refresh at once on return so frozen or ghost players clear
     const bar = document.createElement('div'); bar.id = 'net-banner'; bar.setAttribute('role', 'status'); bar.hidden = true; bar.textContent = 'You are offline. Reconnecting...'; document.body.appendChild(bar);
     const set = off => { bar.hidden = !off; };
