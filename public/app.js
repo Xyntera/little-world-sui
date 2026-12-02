@@ -4092,3 +4092,6 @@ async function callInboxCheck(){
  finally{$('call-check').disabled=false;}
 }
 function callInboxOpen(){if(!PAIR_UI_ON||!callInboxFound||DM.mode!=='inbox'||state.panel!=='dm')return;DM.mode='thread';DM.peer={id:callInboxFound.peer,name:callInboxFound.peerName||'Unknown player'};dmOpen();}
+
+/* HUD v2: keep goal and landmark chips below the HUD even when its pills wrap */
+try { const hud = document.querySelector('.lk-hud'); if (hud) { const setH = () => document.documentElement.style.setProperty('--hud-h', Math.ceil(hud.getBoundingClientRect().bottom) + 'px'); setH(); if (window.ResizeObserver) new ResizeObserver(setH).observe(hud); addEventListener('resize', setH); } } catch (e) {}
