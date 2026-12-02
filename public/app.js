@@ -3034,6 +3034,14 @@ let presenceStarted = false;
 function startPresence() {
   if (presenceStarted) return; presenceStarted = true;
   pollWorld();
+  { // connection state: tell the player when they are offline, and refresh at once on return so frozen or ghost players clear
+    const bar = document.createElement('div'); bar.id = 'net-banner'; bar.setAttribute('role', 'status'); bar.hidden = true; bar.textContent = 'You are offline. Reconnecting...'; document.body.appendChild(bar);
+    const set = off => { bar.hidden = !off; };
+    window.addEventListener('offline', () => set(true));
+    window.addEventListener('online', () => { set(false); state.apiDown = false; pollWorld(); ping(); pushToast('Back online', 'net'); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { set(navigator.onLine === false); pollWorld(); } });
+    set(navigator.onLine === false);
+  }
   const loop = (fn, slow, fast) => { const t = () => { const riding = (player && player.vkind) || [...remotes.values()].some(R => R.vkind); setTimeout(async () => { try{await fn();}finally{t();} }, riding ? fast : slow); }; t(); };
   loop(pollWorld, 3500, 1200);
   loop(ping, 4000, 1000);

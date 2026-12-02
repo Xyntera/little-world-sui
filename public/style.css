@@ -1065,3 +1065,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 #panel-goals .gl-item i{position:absolute;left:0;bottom:8px;height:4px;width:100%;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
 #panel-goals .gl-item i::after{content:"";display:block;height:100%;width:var(--p,0);background:#f5a65b}
 #panel-goals .gl-item.is-done span{opacity:.6;text-decoration:line-through}#panel-goals .gl-item.is-done b{color:#f5a65b;opacity:1}
+
+#net-banner{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);white-space:nowrap;transform:translateX(-50%);z-index:90;padding:8px 16px;border-radius:999px;background:#f5a65b;color:#1a1008;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#net-banner[hidden]{display:none}
