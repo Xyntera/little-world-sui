@@ -37,3 +37,8 @@ Explorer: https://elyscan.live
 - VagroTokenFactory 0x4Ee9CC0aF537BABF59A98b6D7b406E5Cd870924a, tx 0x46cd5710e3da77491b27c4b7ed36cb430fd90195bebdf184cc125fe14c007cd7 (gas 1,723,464). Fee 0, fee recipient = deployer.
 - Compiled solc 0.8.24, optimizer 200, evm paris. Checks: contracts/verify (check-badges.js 25 cases, check-factory.js 16 cases, local ganache; not run by node --test). Compile: compile-badges.js, compile-factory.js.js
 - Both contracts hold no funds, have no payable paths, and the owner cannot mint, move, or burn badges or tokens.
+
+## VagroSeason (Elysium mainnet, 2026-12-03)
+- Address 0x569e75cb9238dA74Ecc87A1152237C4730b132EF, deploy tx 0x75dc5ca900ee9ab085a6931c81bbbb3a709fa4c4a15bb631a52ce2238dc864e2 (block 15692800, gas 824531).
+- Owner (deployer) 0x44c5048F2e0F548894Ae2c2360F00faA08f20867, attestor 0x6e2dAa6d13DAd56aFD541967dA60a3079a0a3DED (same server key as badges, own EIP-712 domain "Vagro Season").
+- Season points and achievement bits, forward only, stats only, not payable. Checks: contracts/verify/check-season.js (18 cases). Heroku config var SEASON_ADDRESS.

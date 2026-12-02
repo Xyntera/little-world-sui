@@ -717,6 +717,8 @@ const state_transit_guard = b => Boolean(b && b.y > 3); // airborne/flight pings
 const { makeAttestor } = require('./badge-attest.js');
 const BADGES_ADDRESS = /^0x[0-9a-fA-F]{40}$/.test(process.env.BADGES_ADDRESS || '') ? process.env.BADGES_ADDRESS : '';
 const TOKEN_FACTORY_ADDRESS = /^0x[0-9a-fA-F]{40}$/.test(process.env.TOKEN_FACTORY_ADDRESS || '') ? process.env.TOKEN_FACTORY_ADDRESS : '';
+const SEASON_ADDRESS = /^0x[0-9a-fA-F]{40}$/.test(process.env.SEASON_ADDRESS || '') ? process.env.SEASON_ADDRESS : '';
+let seasonSigner = null; try { seasonSigner = makeAttestor(process.env.BADGE_ATTESTOR_KEY, SEASON_ADDRESS, 'Vagro Season'); } catch { seasonSigner = null; }
 let badgeAttestor = null; try { badgeAttestor = makeAttestor(process.env.BADGE_ATTESTOR_KEY, BADGES_ADDRESS); } catch { badgeAttestor = null; }
 const BADGE_DEFS = [
   { id: 1, name: 'Season 1 Founder', rule: 'Awarded to the first 1000 explorers of Season 1.', ok: (p, f) => Boolean(f) },
@@ -950,7 +952,7 @@ async function handleApi(req, res, url, parts) {
   }
   /* ---- Season badges on Elysium (VagroBadges, soulbound). The server only signs for facts it can verify. ---- */
   if (req.method === 'GET' && url.pathname === '/api/badges/info') {
-    return send(res, 200, { chainId: 99901, contract: BADGES_ADDRESS || null, factory: TOKEN_FACTORY_ADDRESS || null, enabled: Boolean(badgeAttestor), badges: BADGE_DEFS.map(b => ({ id: b.id, name: b.name, rule: b.rule })) });
+    return send(res, 200, { chainId: 99901, contract: BADGES_ADDRESS || null, factory: TOKEN_FACTORY_ADDRESS || null, enabled: Boolean(badgeAttestor), season: SEASON_ADDRESS || null, badges: BADGE_DEFS.map(b => ({ id: b.id, name: b.name, rule: b.rule })) });
   }
   if (req.method === 'GET' && url.pathname.startsWith('/api/badge/')) {
     const m = url.pathname.match(/^\/api\/badge\/(\d+)\.json$/); const def = m && BADGE_DEFS.find(b => b.id === Number(m[1]));
@@ -1473,6 +1475,15 @@ async function handleApi(req, res, url, parts) {
       if (!def.ok(player, fm.get(player.id))) return send(res, 403, { error: 'not eligible yet: ' + def.rule });
       const deadline = Math.floor(Date.now() / 1000) + 600;
       return send(res, 200, { badgeId: def.id, name: def.name, wallet: player.wallet, deadline, signature: badgeAttestor.signClaim(player.wallet, def.id, deadline), contract: BADGES_ADDRESS, chainId: 99901 });
+    }
+    if (req.method === 'POST' && action === 'season' && parts[4] === 'checkpoint') { /* signed permission to publish this player's season points and achievement bits on Elysium; stats only, no value */
+      if (!seasonSigner) return send(res, 503, { error: 'season record is not configured' });
+      if (!hit(attestHits, 's' + player.id, Date.now(), 60000, 6)) return send(res, 429, { error: 'too many requests' });
+      if (!player.walletVerified || !/^0x[0-9a-fA-F]{40}$/.test(player.wallet || '')) return send(res, 400, { error: 'verify your wallet first' });
+      const fm = await founderMap(), pts = Math.max(0, Math.min(1e9, Math.floor(Number(player.points) || 0)));
+      let mask = 0; if (fm.get(player.id)) mask |= 1; if (pts >= 100) mask |= 2; if (pts >= 500) mask |= 4; if (pts >= 1000) mask |= 8;
+      const deadline = Math.floor(Date.now() / 1000) + 600;
+      return send(res, 200, { season: 1, points: pts, achievements: mask, wallet: player.wallet, deadline, signature: seasonSigner.signCheckpoint(player.wallet, 1, pts, mask, deadline), contract: SEASON_ADDRESS, chainId: 99901 });
     }
     if (req.method === 'PUT' && action === 'wallet') { /* EVM wallet link (Dec 1): address only, no signature verify yet - chain-specific verified auth lands with the chain integration pass */
       const body = await readBody(req);

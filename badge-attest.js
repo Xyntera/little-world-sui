@@ -44,14 +44,15 @@ function ecrecoverAddress(hashBuf, r, sv, recId) {
 const pad32 = v => { const b = Buffer.alloc(32); let x = BigInt(v); for (let i = 31; i >= 0 && x > 0n; i--) { b[i] = Number(x & 0xffn); x >>= 8n; } return b; };
 const addr32 = a => Buffer.concat([Buffer.alloc(12), Buffer.from(String(a).replace(/^0x/, ''), 'hex')]);
 const CHAIN_ID = 99901;
-function makeAttestor(keyHex, contract) {
+function makeAttestor(keyHex, contract, domainName) {
+  domainName = domainName || 'Vagro Badges';
   if (!/^(0x)?[0-9a-fA-F]{64}$/.test(keyHex || '') || !/^0x[0-9a-fA-F]{40}$/.test(contract || '')) return null;
   const d = Buffer.from(keyHex.replace(/^0x/, ''), 'hex');
   const ecdh = crypto.createECDH('secp256k1'); ecdh.setPrivateKey(d);
   const pub = ecdh.getPublicKey(null, 'uncompressed'); // 04 || x || y
   const address = '0x' + keccak256(pub.subarray(1)).subarray(12).toString('hex');
   const domainTypeHash = keccak256(Buffer.from('EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'));
-  const domainSep = keccak256(Buffer.concat([domainTypeHash, keccak256(Buffer.from('Vagro Badges')), keccak256(Buffer.from('1')), pad32(CHAIN_ID), addr32(contract)]));
+  const domainSep = keccak256(Buffer.concat([domainTypeHash, keccak256(Buffer.from(domainName)), keccak256(Buffer.from('1')), pad32(CHAIN_ID), addr32(contract)]));
   const claimTypeHash = keccak256(Buffer.from('Claim(address player,uint256 badgeId,uint256 deadline)'));
   /* ECDSA over secp256k1 with RFC 6979 deterministic nonce (HMAC-SHA256), low-s. */
   const dBig = BigInt('0x' + d.toString('hex'));
@@ -77,6 +78,11 @@ function makeAttestor(keyHex, contract) {
     const digest = keccak256(Buffer.concat([Buffer.from([0x19, 0x01]), domainSep, keccak256(Buffer.concat([claimTypeHash, addr32(player), pad32(badgeId), pad32(deadline)]))]));
     return '0x' + signDigest(digest).toString('hex');
   }
-  return { address, signClaim };
+  const cpTypeHash = keccak256(Buffer.from('Checkpoint(address player,uint256 season,uint256 points,uint256 achievements,uint256 deadline)'));
+  function signCheckpoint(player, season, points, achievements, deadline) { // VagroSeason: same key, own domain
+    const digest = keccak256(Buffer.concat([Buffer.from([0x19, 0x01]), domainSep, keccak256(Buffer.concat([cpTypeHash, addr32(player), pad32(season), pad32(points), pad32(achievements), pad32(deadline)]))]));
+    return '0x' + signDigest(digest).toString('hex');
+  }
+  return { address, signClaim, signCheckpoint };
 }
 module.exports = { makeAttestor, keccak256, CHAIN_ID };

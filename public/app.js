@@ -4229,4 +4229,17 @@ async function renderBadges() {
       btn.disabled = !state.walletVerified; };
     li.append(s, r, btn); ul.append(li);
   }
+  if (info.season) {
+    const li = document.createElement('li'), s = document.createElement('strong'), r = document.createElement('span'), btn = document.createElement('button');
+    s.textContent = 'Season 1 record'; r.textContent = 'Publish your points and achievements on Elysium. Stats only, it only ever moves forward.';
+    btn.type = 'button'; btn.className = 'lk-btn'; btn.textContent = state.walletVerified ? 'Publish record' : 'Verify wallet first'; btn.disabled = !state.walletVerified;
+    btn.onclick = async () => { btn.disabled = true; msg.textContent = 'Preparing your record...';
+      try {
+        const att = await api('/players/' + state.account.playerId + '/season/checkpoint', { method: 'POST', body: '{}' });
+        const m = await import('/badges.js'); const hash = await m.publishSeason(att, t => { msg.textContent = t; });
+        msg.textContent = 'Published ' + att.points + ' points. Transaction ' + hash.slice(0, 12) + '...';
+      } catch (e) { msg.textContent = String((e && (e.shortMessage || e.message)) || e).slice(0, 160); }
+      btn.disabled = !state.walletVerified; };
+    li.append(s, r, btn); ul.append(li);
+  }
 }
