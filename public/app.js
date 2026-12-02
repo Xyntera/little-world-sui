@@ -2213,7 +2213,7 @@ async function renderBoard() {
   } else if (boardTab === 'countries') {
     const by = {};
     for (const c of (data ? data.cities : [])) { by[c.country] = by[c.country] || { name: c.country, sub: '', points: 0, online: 0 }; by[c.country].points += c.points; by[c.country].online += c.online; }
-    rows = Object.values(by).sort((a, b) => b.points - a.points).map(c => ({ name: c.name, sub: c.online + ' online', points: c.points }));
+    rows = Object.values(by).sort((a, b) => b.points - a.points || String(a.name).localeCompare(String(b.name))).map(c => ({ name: c.name, sub: c.online + ' online', points: c.points }));
   } else {
     rows = (data ? data.cities : []).map(c => ({ name: c.name, sub: c.country + ' · ' + c.online + ' online', points: c.points, you: c.id === state.city }));
   }
