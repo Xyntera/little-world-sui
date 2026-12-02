@@ -51,13 +51,15 @@ const state = {
 
 /* ---------- API ---------- */
 async function api(path, opts) {
+  const account = state.account;
   const res = await fetch('/api' + path, Object.assign({
     headers: Object.assign({ 'Content-Type': 'application/json' },
       state.account && state.account.token ? { Authorization: 'Bearer ' + state.account.token } : {}),
   }, opts || {}));
   if (!res.ok) {
     let m = 'api ' + res.status; try { const j = await res.clone().json(); if (j && j.error) m = j.error; } catch {}
-    if (res.status === 404 && m === 'player not found' && path !== '/join' && state.account && state.account.playerId) {
+    if (res.status === 404 && m === 'player not found' && account?.playerId && account === state.account &&
+        path.split(/[/?]/)[2] === account.playerId && path.startsWith('/players/')) {
       // The free host's disk resets when it sleeps, so a saved session outlives its server-side
       // player. Rejoin silently with the same name/look instead of showing the raw 404 text.
       recoverStaleSession();
@@ -73,17 +75,20 @@ async function recoverStaleSession() {
   const acc = state.account;
   sessionRecovery = (async () => {
     try {
-      const r = await api('/join', { method: 'POST', body: JSON.stringify({ name: (acc && acc.name) || 'Guest', district: 'none', adult: true, look: (acc && acc.look) || {} }) });
+      const district = COUNTRIES.some(c => c.id === acc.district) ? acc.district : 'none';
+      const r = await api('/join', { method: 'POST', body: JSON.stringify({ name: acc.name || 'Guest', district, adult: true, look: acc.look || {} }) });
       if (acc !== state.account) return false; // account changed while rejoining; leave the newer one alone
-      state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: acc ? acc.district : -1, look: r.player.look };
+      state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: r.player.district, look: r.player.look };
       saveAccount();
       setPoints(r.player.points);
+      if (state.panel === 'board') renderBoard();
+      if (state.panel === 'passport') renderPassport();
       state._pingAckGen = -1; // collects gate until a ping under the new session acks this city
       if (V.on) voiceCleanup(); // voice was joined under the forgotten id; user taps once to rejoin
       pushToast('The game server slept and forgot this session - you are back as ' + r.player.name + '. Points restart on this free demo host.', 'session-recover');
       return true;
     } catch {
-      if (acc === state.account) { state.account = null; try { localStorage.removeItem(LS_KEY); } catch {} }
+      if (acc !== state.account) return false;
       pushToast('The game server is unreachable right now - you can keep exploring, progress will not save.', 'session-recover');
       return false;
     } finally { setTimeout(() => { sessionRecovery = null; }, 5000); }
@@ -1218,6 +1223,7 @@ let parkPingSeq556=0,parkPingApplied556=0;
 async function ping() {
   if (!state.account || !state.account.token || !player) return;
   const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),10000);
+  const account = state.account;
   const parkSeq556=++parkPingSeq556;
   const g = state._cityGen, c = state.city, pk = player.pk, entry = player._parkEntry; // a ping sent before travel must never ack the new city
   try {
@@ -1227,6 +1233,7 @@ async function ping() {
         ? { x: +(state.transit ? state.transit.snap : state._protoSnap).x.toFixed(1), z: +(state.transit ? state.transit.snap : state._protoSnap).z.toFixed(1), dir: +(state.transit ? state.transit.snap : state._protoSnap).dir.toFixed(2), moving: false, city: state.city, veh: null, pv: null, tab: TAB_ID, y: 0 }
         : { x: +player.x.toFixed(1), z: +player.z.toFixed(1), dir: +player.dir.toFixed(2), moving: player.moving, city: state.city, veh: player.vkind || null, pv: player.pk&&!player.pk.localDrop ? player.pk.id : null, tab: TAB_ID, y: +(player.alt || 0).toFixed(1), bb: !worldSnapshotStale&&balls.length ? balls.filter(b => b.owner === 'me').map(b => [b.id, +b.x.toFixed(1), +b.z.toFixed(1), +b.vx.toFixed(1), +b.vz.toFixed(1)]) : undefined }), // 118v
     });
+    if (state.account !== account || pr?.positionAccepted === false) return;
     if (g === state._cityGen && c === state.city) state._positionSuppressed = !!pr?.positionSuppressed;
     if (pr && pr.dropClaimed) { pushToast('Daily drop found! +' + pr.dropClaimed + ' points', 'drop', true); resyncPoints(); dropRefresh(); }
     if (pr?.positionSuppressed && g === state._cityGen && c === state.city && V.on) {
@@ -1274,7 +1281,7 @@ async function onCollect(p) {
   p.alive = false; p.popT = 0; p.label.el.style.display = 'none'; // pop-out below replaces the old instant vanish; label still hides at once
   fireSparkles(p.x, worldData.groundY() + 1.25, p.z);
   if (p.slot === null) setTimeout(() => { if (account===state.account && sync===pickupSetId && pickups.includes(p) && state.city === cty && gen === state._cityGen) respawnPickup(p); }, rand(16000, 35000));
-  const pending = p.slot === null && !!state.account, ptsBefore = state.points; // slot-less (fallback) collects: the server alone decides the award, so no number until it answers
+  const pending = p.slot === null && !!state.account; // slot-less (fallback) collects: the server alone decides the award, so no number until it answers
   if (pending) { popup('···', p.x, p.z); pushToast(itemLabel(p.type) + ' ···', 'collect', true); }
   else {
     setPoints(state.points + p.type.points);
@@ -1293,7 +1300,7 @@ async function onCollect(p) {
     state._ptsSeq = (state._ptsSeq || 0) + 1; // this success is newer than any in-flight resync: a late resync must not apply over it
     if(collectSeq<(state._collectApplied||0)){resyncPoints();}
     else{state._collectApplied=collectSeq;setPoints(r.player.points);}
-    if (pending) { const d = r.player.points - ptsBefore; if (d > 0) { popup('+' + d, p.x, p.z); pushToast('+' + d + ' points · ' + itemLabel(p.type), 'collect', true); } } // show the value the server actually awarded
+    if (pending) { const d = r.gained; if (d > 0) { popup('+' + d, p.x, p.z); pushToast('+' + d + ' points · ' + itemLabel(p.type), 'collect', true); } } // show the value the server actually awarded
     if (p.slot !== null && r.next) { const nx = r.next, city = cty; setTimeout(() => { if (account!==state.account || city !== state.city || gen !== state._cityGen || sync !== pickupSetId) return; removePickup(p); const t = ITEM_TYPES.find(x => x.name === nx.item); if (t) spawnPickup(slotSpot(nx), t, nx.id); }, r.readyIn); }
   } catch (e) {
     if(account!==state.account)return;
@@ -2965,10 +2972,17 @@ function boot() {
   };
   boundedRead('/districts').then(r => fillCountries(r && r.districts && r.districts.length ? r.districts : COUNTRIES_FALLBACK)).catch(() => fillCountries(COUNTRIES_FALLBACK));
 
-  const refreshJoinBtn = () => { $('ob-join').disabled = !($('ob-adult').checked && $('ob-name').value.trim()); };
+  let joining = false;
+  const refreshJoinBtn = () => { $('ob-join').disabled = joining || !($('ob-adult').checked && $('ob-name').value.trim()); };
   sel.onchange = refreshJoinBtn; $('ob-adult').onchange = refreshJoinBtn;
   $('ob-name').oninput = refreshJoinBtn;
-  $('ob-join').onclick = () => join($('ob-name').value.trim().slice(0, 24) || 'Guest', sel.value);
+  $('ob-join').onclick = async () => {
+    if (joining || !$('ob-adult').checked || !$('ob-name').value.trim()) return;
+    joining = true;
+    refreshJoinBtn();
+    try { await join($('ob-name').value.trim().slice(0, 24), sel.value); }
+    finally { joining = false; refreshJoinBtn(); }
+  };
   { /* Dec 2: email sign-in sits next to wallet on the join screen (recover an explorer saved with Privy email) */
     const be = $('ob-email'), fm = $('ob-email-form'), st = $('ob-email-status'); let step = 'email', em = '', busy = false;
     fetch('/api/privy/status').then(r => r.ok ? r.json() : null).then(j => { if (j && j.enabled) be.hidden = false; }).catch(() => {});
@@ -2987,7 +3001,7 @@ function boot() {
           if (code.length !== 6) { st.textContent = 'Enter the 6-digit code.'; return; }
           const r = await api('/privy/verify', { method: 'POST', body: JSON.stringify({ mode: 'auto', email: em, code }) });
           if (r.needsJoin) { state.emailTicket = r.ticket; st.textContent = 'Email verified. Now enter your name, tick the 18+ box and tap Join with email.'; $('ob-email-code').hidden = true; $('ob-email-go').hidden = true; $('ob-join').textContent = 'Join with email'; $('ob-name').focus(); return; }
-          state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: 'none', look: r.player.look };
+          state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: r.player.district, look: r.player.look };
           saveAccount(); st.textContent = 'Welcome back, ' + r.player.name + '. Loading...'; setTimeout(() => location.reload(), 700);
         }
       } catch (e) { st.textContent = (e.message && /no explorer/.test(e.message)) ? 'No explorer is saved with this email yet. Play as guest, then tap Email in the menu to save it.' : (e.message || 'Something went wrong. Try again.'); }
@@ -3007,8 +3021,8 @@ function boot() {
     audio(); // unlock audio on gesture
     const acc = loadAccount();
     if (acc && acc.playerId) {
-      if (typeof acc.district === 'number') { acc.district = 'none'; saveAccount(); } // Dec 1: legacy district index -> no country
       state.account = acc;
+      if (typeof acc.district === 'number') { acc.district = 'none'; saveAccount(); }
       window.LW_PLAYER_NAME = acc.name || window.LW_PLAYER_NAME;
       setPoints(acc.points || 15);
       if (acc.playerId) resyncPoints();
@@ -3862,7 +3876,7 @@ async function acctSubmit(ev) {
       const r = await api('/privy/verify', { method: 'POST', body: JSON.stringify({ mode: ACCT.mode, email: ACCT.email, code, playerId: state.account && state.account.playerId }) });
       if (ACCT.mode === 'link') { st.textContent = 'Saved. This explorer is now linked to ' + r.email + '.'; pushToast('Explorer saved to ' + r.email, 'invite', true); ACCT.step = 'done'; $('acct-code').hidden = true; $('acct-go').hidden = true; }
       else {
-        state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: 'none', look: r.player.look };
+        state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district: r.player.district, look: r.player.look };
         saveAccount(); st.textContent = 'Welcome back, ' + r.player.name + '. Reloading...'; setTimeout(() => location.reload(), 900);
       }
     }

@@ -211,7 +211,14 @@ async function initPostgres(databaseUrl) {
     async setToken(id, hashed, expectedOld) { await pool.query('UPDATE players SET token=$2 WHERE id=$1 AND token=$3', [id, hashed, expectedOld]); },
     async founderOrder() { const r = await pool.query('SELECT id FROM players ORDER BY joined_at, id LIMIT 1000'); return r.rows.map(x => x.id); },
     async playerCount() { const r = await pool.query('SELECT count(*)::int AS n FROM players'); return r.rows[0].n; },
-    async claimDrop(day, pid) { const r = await pool.query('INSERT INTO drop_claims (day, player_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [day, pid]); return r.rowCount === 1; },
+    async awardDrop(day, pid, reward) {
+      const result = await pool.query(`WITH claim AS (
+        INSERT INTO drop_claims (day, player_id) SELECT $1, id FROM players WHERE id=$2
+        ON CONFLICT DO NOTHING RETURNING player_id
+      ) UPDATE players SET points = LEAST($4, points::bigint + $3)::int
+        FROM claim WHERE players.id = claim.player_id`, [day, pid, reward, POINT_CAP]);
+      return result.rowCount === 1;
+    },
     async dropClaimCount(day) { const r = await pool.query('SELECT count(*)::int AS n FROM drop_claims WHERE day=$1', [day]); return r.rows[0].n; },
     async seasonTop(limit) {
       return (await pool.query(`SELECT id, name, season_one_points AS points FROM players
@@ -364,7 +371,24 @@ function initJson(file) {
     async setToken(id, hashed, expectedOld) { const p = data.players[id]; if (p && p.token === expectedOld) { p.token = hashed; save(); } },
     async founderOrder() { return Object.values(data.players).sort((x, y) => String(x.joinedAt).localeCompare(String(y.joinedAt)) || String(x.id).localeCompare(String(y.id))).slice(0, 1000).map(p => p.id); },
     async playerCount() { return Object.keys(data.players).length; },
-    async claimDrop(day, pid) { data.drops = data.drops || {}; const d = (data.drops[day] = data.drops[day] || {}); if (d[pid]) return false; d[pid] = 1; save(); return true; },
+    async awardDrop(day, pid, reward) {
+      const player = data.players[pid];
+      const claims = data.drops?.[day] || {};
+      if (!player || claims[pid]) return false;
+      const updated = { ...player, points: Math.min(POINT_CAP, Number(player.points) + reward) };
+      recordSeasonScore(updated);
+      data.drops ??= {};
+      data.drops[day] = claims;
+      claims[pid] = 1;
+      data.players[pid] = updated;
+      try { save(); }
+      catch (error) {
+        delete claims[pid];
+        data.players[pid] = player;
+        throw error;
+      }
+      return true;
+    },
     async dropClaimCount(day) { return Object.keys(((data.drops || {})[day]) || {}).length; },
     async seasonTop(limit) {
       return seasonRows().slice(0, limit).map(p => ({ id: p.id, name: p.name, points: p.seasonOnePoints }));
@@ -1258,9 +1282,9 @@ async function handleApi(req, res, url, parts) {
       let dropGot = 0;
       if (body && typeof body === 'object' && isFinite(+body.x) && isFinite(+body.z)) {
         const pcity = CITIES.some(c => c[0] === body.city) ? body.city : (player.city || 'kerala');
-        if (trackPos(player.id, pcity, +body.x, +body.z, Date.now()) === 'too-fast') { rejects.ping++; return send(res, 200, { exploringTogether: await presenceCount() }); }
+        if (trackPos(player.id, pcity, +body.x, +body.z, Date.now()) === 'too-fast') { rejects.ping++; return send(res, 200, { exploringTogether: await presenceCount(), positionAccepted: false }); }
         { const d = dropOfDay(); if (pcity === d.city && Math.hypot(+body.x - d.x, +body.z - d.z) <= d.radius && body.moving !== undefined && !state_transit_guard(body)) {
-            if (await store.claimDrop(d.day, player.id)) { await store.addPoints(player.id, d.reward); dropGot = d.reward; }
+            if (await store.awardDrop(d.day, player.id, d.reward)) dropGot = d.reward;
         } }
         // parked-vehicle claim: one holder per vehicle per city, in memory (single dyno); stale claims expire
         let pv = typeof body.pv === 'string' && /^[a-z]{2,12}:[0-8]$/.test(body.pv) ? body.pv : null, pvDenied = false;
@@ -1704,7 +1728,7 @@ async function main() {
     }
   });
   server.listen(PORT, () => {
-    console.log(`Vagro (independent recreation) on http://localhost:${PORT} - storage: ${store.kind}`);
+    console.log(`Vagro (independent recreation) on http://localhost:${server.address().port} - storage: ${store.kind}`);
   });
 }
 
