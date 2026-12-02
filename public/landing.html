@@ -183,6 +183,27 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:40px 20px calc
 .stickybar.show{transform:none}
 .stickybar .btn{width:100%}
 @media(max-width:900px){.stickybar{display:block}}
+
+/* Dusk Atlas art */
+.contours{position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(/art/contours.svg) center/cover no-repeat;opacity:.3;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 75%);animation:cdrift 40s ease-in-out infinite alternate}
+@keyframes cdrift{to{transform:scale(1.06) translate3d(-1.5%,1%,0)}}
+.horizon{height:1px;margin:0 auto;max-width:1180px;background:linear-gradient(90deg,transparent,var(--org),transparent);box-shadow:0 0 28px 2px rgba(255,122,31,.45);opacity:.7}
+.atlas{position:relative;overflow:hidden;isolation:isolate}
+.atlas .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:30px;align-items:center}
+.atlas h2{max-width:11ch}
+.globe{position:relative;aspect-ratio:1;width:100%;max-width:640px;margin:0 auto}
+.globe canvas{width:100%;height:100%;display:block}
+.atlas .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;font-size:13px;color:var(--mute)}
+.atlas .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--org2);box-shadow:0 0 10px var(--org)}
+.atlas .legend i.hub{background:#fff;box-shadow:0 0 12px #fff}
+@media(max-width:900px){.atlas .wrap{grid-template-columns:1fr}.atlas h2{max-width:none}.globe{max-width:420px}}
+.trails{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:46px}
+.tcard{padding:26px 22px;border-radius:var(--r);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);text-align:center;transition:transform .3s,border-color .3s}
+.tcard:hover{transform:translateY(-6px);border-color:rgba(255,166,92,.4)}
+.tcard .trail-art{width:128px;height:128px;margin:0 auto 14px;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55))}
+.tcard .trail-art.is-earned{filter:drop-shadow(0 0 20px rgba(255,122,31,.7))}
+.tcard h3{font-size:20px;letter-spacing:-.02em;margin-bottom:6px}.tcard p{color:var(--dim);font-size:14.5px}
+@media(max-width:900px){.trails{grid-template-columns:1fr}.tcard{display:grid;grid-template-columns:96px 1fr;gap:16px;text-align:left;align-items:center}.tcard .trail-art{width:96px;height:96px;margin:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}h1 .l span{transform:none}.phone{transform:none}.steps .st{opacity:1}}
 </style>
 </head>
@@ -193,7 +214,7 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:40px 20px calc
 </div></header>
 
 <section class="hero">
-  <div class="aur"><i></i><i></i><i></i></div><div class="grid-fade"></div><div class="grain"></div>
+  <div class="aur"><i></i><i></i><i></i></div><div class="contours"></div><div class="grid-fade"></div><div class="grain"></div>
   <div class="wrap">
     <div>
       <span class="live"><span class="dot"></span><span id="online-now">Explorers online now</span></span>
@@ -226,6 +247,18 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:40px 20px calc
   <div class="row"><span>Amsterdam</span><span>Athens</span><span>Auckland</span><span>Bangkok</span><span>Beijing</span><span>Berlin</span><span>Bogotá</span><span>Buenos&nbsp;Aires</span><span>Cairo</span><span>Cape&nbsp;Town</span><span>Delhi</span><span>Dubai</span><span>Hong&nbsp;Kong</span><span>Istanbul</span><span>Jakarta</span><span>Kuala&nbsp;Lumpur</span><span>Lagos</span><span>Lima</span><span>Lisbon</span><span>London</span><span>Los&nbsp;Angeles</span><span>Madrid</span><span>Marrakesh</span><span>Mexico&nbsp;City</span><span>Moscow</span><span>Mumbai</span><span>Nairobi</span><span>New&nbsp;York</span><span>Paris</span><span>Rio&nbsp;de&nbsp;Janeiro</span><span>Rome</span><span>Seoul</span><span>Singapore</span><span>Stockholm</span><span>Sydney</span><span>Tokyo</span><span>Toronto</span><span>Amsterdam</span><span>Athens</span><span>Auckland</span><span>Bangkok</span><span>Beijing</span><span>Berlin</span><span>Bogotá</span><span>Buenos&nbsp;Aires</span><span>Cairo</span><span>Cape&nbsp;Town</span><span>Delhi</span><span>Dubai</span><span>Hong&nbsp;Kong</span><span>Istanbul</span><span>Jakarta</span><span>Kuala&nbsp;Lumpur</span><span>Lagos</span><span>Lima</span><span>Lisbon</span><span>London</span><span>Los&nbsp;Angeles</span><span>Madrid</span><span>Marrakesh</span><span>Mexico&nbsp;City</span><span>Moscow</span><span>Mumbai</span><span>Nairobi</span><span>New&nbsp;York</span><span>Paris</span><span>Rio&nbsp;de&nbsp;Janeiro</span><span>Rome</span><span>Seoul</span><span>Singapore</span><span>Stockholm</span><span>Sydney</span><span>Tokyo</span><span>Toronto</span></div>
   <div class="row r"><span>Toronto</span><span>Tokyo</span><span>Sydney</span><span>Stockholm</span><span>Singapore</span><span>Seoul</span><span>Rome</span><span>Rio&nbsp;de&nbsp;Janeiro</span><span>Paris</span><span>New&nbsp;York</span><span>Nairobi</span><span>Mumbai</span><span>Moscow</span><span>Mexico&nbsp;City</span><span>Marrakesh</span><span>Madrid</span><span>Los&nbsp;Angeles</span><span>London</span><span>Lisbon</span><span>Lima</span><span>Lagos</span><span>Kuala&nbsp;Lumpur</span><span>Jakarta</span><span>Istanbul</span><span>Hong&nbsp;Kong</span><span>Dubai</span><span>Delhi</span><span>Cape&nbsp;Town</span><span>Cairo</span><span>Buenos&nbsp;Aires</span><span>Bogotá</span><span>Berlin</span><span>Beijing</span><span>Bangkok</span><span>Auckland</span><span>Athens</span><span>Amsterdam</span><span>Toronto</span><span>Tokyo</span><span>Sydney</span><span>Stockholm</span><span>Singapore</span><span>Seoul</span><span>Rome</span><span>Rio&nbsp;de&nbsp;Janeiro</span><span>Paris</span><span>New&nbsp;York</span><span>Nairobi</span><span>Mumbai</span><span>Moscow</span><span>Mexico&nbsp;City</span><span>Marrakesh</span><span>Madrid</span><span>Los&nbsp;Angeles</span><span>London</span><span>Lisbon</span><span>Lima</span><span>Lagos</span><span>Kuala&nbsp;Lumpur</span><span>Jakarta</span><span>Istanbul</span><span>Hong&nbsp;Kong</span><span>Dubai</span><span>Delhi</span><span>Cape&nbsp;Town</span><span>Cairo</span><span>Buenos&nbsp;Aires</span><span>Bogotá</span><span>Berlin</span><span>Beijing</span><span>Bangkok</span><span>Auckland</span><span>Athens</span><span>Amsterdam</span></div>
 </div>
+
+
+<section class="sec atlas" id="atlas"><div class="contours"></div><div class="wrap">
+  <div>
+    <div class="eyebrow rv">The atlas</div>
+    <h2 class="rv d1">One world. <em>Every</em> horizon.</h2>
+    <p class="lead rv d2">Thirty-seven cities hang off a single hub in Kerala. Tap a place on the map in game and walk there, or hop a taxi, a ferry, a plane.</p>
+    <div class="legend rv d3"><span><i class="hub"></i>Elysium Hub</span><span><i></i>A few of the 37 cities</span></div>
+  </div>
+  <div class="globe rv d2"><canvas id="globe" aria-label="Rotating globe showing a few of the cities you can visit" role="img"></canvas></div>
+</div></section>
+<div class="horizon" aria-hidden="true"></div>
 
 <section class="sec" id="world"><div class="wrap">
   <div class="eyebrow rv">How it plays</div>
@@ -274,6 +307,14 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:40px 20px calc
   <div class="ctas rv" style="margin-top:28px"><a class="btn main" href="/play">Claim your founder number</a></div>
 </div></section>
 
+
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <div class="eyebrow rv">Passport trails</div>
+  <h2 class="rv d1">Earn a <em>badge.</em></h2>
+  <p class="lead rv d2">Stamp three landmarks on a trail and the shield lights up. Free, in game, no wallet needed.</p>
+  <div class="trails" id="trails-art"></div>
+</div></section>
+
 <section class="sec" style="padding-top:0"><div class="wrap">
   <div class="eyebrow rv">Landmarks</div>
   <h2 class="rv d1">Stand-ins, not <em>replicas.</em></h2>
@@ -293,7 +334,7 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:40px 20px calc
 </div></section>
 
 <section class="final">
-  <div class="aur"><i></i><i></i></div><div class="grain"></div>
+  <div class="aur"><i></i><i></i></div><div class="contours"></div><div class="grain"></div>
   <div class="wrap">
     <h2 class="rv">Your move,<br><em>explorer.</em></h2>
     <div class="ctas rv d1"><a class="btn main" href="/play">Enter the world <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn" href="/docs">Read the docs</a></div>
@@ -332,6 +373,47 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:40px 20px calc
 <footer>Vagro runs on Elysium. In-game collectibles only. Nothing here is a sale or a promise of value.</footer>
 <script type="module">
 import { seasonClock } from '/season-clock.js';
+import { trailBadge } from '/trail-art.js';
+(function () {
+  var host = document.getElementById('trails-art');
+  if (host) [['Capital Explorer','London, Paris, Berlin',true],['Pacific Explorer','Tokyo, Sydney, Auckland',false],['Atlantic Explorer','New York, Rio, Cape Town',false]].forEach(function (t, i) {
+    var d = document.createElement('div'); d.className = 'tcard rv d' + (i + 1);
+    d.innerHTML = trailBadge(t[0], t[2], t[2] ? 3 : (i === 1 ? 2 : 1), 3) + '<div><h3>' + t[0] + '</h3><p>' + t[1] + '</p></div>';
+    host.appendChild(d);
+  });
+  var cv = document.getElementById('globe'); if (!cv) return;
+  var ctx = cv.getContext('2d'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var C = [[-0.1,51.5],[2.35,48.9],[13.4,52.5],[139.7,35.7],[151.2,-33.9],[174.8,-36.8],[-74,40.7],[-43.2,-22.9],[18.4,-33.9],[55.3,25.2],[31.2,30],[77.2,28.6],[72.9,19.1],[103.8,1.35],[127,37.6],[12.5,41.9],[-79.4,43.7],[36.8,-1.3],[100.5,13.8],[116.4,39.9],[-58.4,-34.6],[-74.1,4.7],[23.7,38],[4.9,52.4]];
+  var HUB = [76.3, 9.9], rot = 70, W = 0, vis = true, t0 = performance.now();
+  function size() { var r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = r.width; cv.width = Math.round(r.width * d); cv.height = Math.round(r.width * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
+  function P(lon, lat, R, lift) { var l = (lon + rot) * Math.PI / 180, p = lat * Math.PI / 180, k = lift || 1; var x = Math.cos(p) * Math.sin(l), y = Math.sin(p), z = Math.cos(p) * Math.cos(l); return { x: W / 2 + x * R * k, y: W / 2 - (y * Math.cos(.35) + z * Math.sin(.35)) * R * k, z: z * Math.cos(.35) - y * Math.sin(.35) }; }
+  function arc(a, b, R) { var pts = [], A = a.map(function (v) { return v * Math.PI / 180; }), B = b.map(function (v) { return v * Math.PI / 180; });
+    function v(lo, la) { return [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)]; }
+    var va = v(A[0], A[1]), vb = v(B[0], B[1]), dot = Math.max(-1, Math.min(1, va[0]*vb[0]+va[1]*vb[1]+va[2]*vb[2])), om = Math.acos(dot);
+    for (var i = 0; i <= 40; i++) { var t = i / 40, s = Math.sin(om) || 1, f1 = Math.sin((1 - t) * om) / s, f2 = Math.sin(t * om) / s;
+      var x = f1*va[0]+f2*vb[0], y = f1*va[1]+f2*vb[1], z = f1*va[2]+f2*vb[2], lift = 1 + Math.sin(t * Math.PI) * .16 * (om / 3);
+      var lo = Math.atan2(x, z) * 180 / Math.PI, la = Math.asin(y / Math.hypot(x, y, z)) * 180 / Math.PI; pts.push(P(lo, la, R, lift)); }
+    return pts; }
+  function draw(now) {
+    if (!W) return; var R = W * .40, t = (now - t0) / 1000; ctx.clearRect(0, 0, W, W);
+    var g = ctx.createRadialGradient(W/2, W/2, R * .6, W/2, W/2, R * 1.35); g.addColorStop(0, 'rgba(255,122,31,.20)'); g.addColorStop(1, 'rgba(255,122,31,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
+    var s = ctx.createRadialGradient(W*.42, W*.36, R * .1, W/2, W/2, R); s.addColorStop(0, '#1d242b'); s.addColorStop(1, '#07090b'); ctx.beginPath(); ctx.arc(W/2, W/2, R, 0, 7); ctx.fillStyle = s; ctx.fill(); ctx.strokeStyle = 'rgba(255,166,92,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.lineWidth = 1;
+    for (var la = -60; la <= 60; la += 20) { ctx.beginPath(); var on = false; for (var lo = -180; lo <= 180; lo += 4) { var p = P(lo, la, R); if (p.z > 0) { on ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); on = true; } else on = false; } ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.stroke(); }
+    for (var lo2 = -180; lo2 < 180; lo2 += 20) { ctx.beginPath(); var on2 = false; for (var la2 = -88; la2 <= 88; la2 += 4) { var q = P(lo2, la2, R); if (q.z > 0) { on2 ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); on2 = true; } else on2 = false; } ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.stroke(); }
+    C.forEach(function (c, i) { var pts = arc(HUB, c, R); var prog = reduce ? 1 : ((t * .18 + i * .137) % 1); ctx.beginPath(); var on3 = false; pts.forEach(function (p) { if (p.z > -.05) { on3 ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); on3 = true; } else on3 = false; }); ctx.strokeStyle = 'rgba(255,138,42,.22)'; ctx.lineWidth = 1; ctx.stroke();
+      var k = Math.floor(prog * 40), pp = pts[k]; if (pp && pp.z > 0) { ctx.beginPath(); ctx.arc(pp.x, pp.y, 2, 0, 7); ctx.fillStyle = '#ffd27a'; ctx.fill(); } });
+    C.forEach(function (c, i) { var p = P(c[0], c[1], R); if (p.z <= 0) return; var pu = reduce ? .5 : (Math.sin(t * 2 + i) + 1) / 2; ctx.beginPath(); ctx.arc(p.x, p.y, 7 + pu * 5, 0, 7); ctx.fillStyle = 'rgba(255,122,31,' + (.10 + .12 * pu) + ')'; ctx.fill(); ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, 7); ctx.fillStyle = '#ffa65c'; ctx.fill(); });
+    var h = P(HUB[0], HUB[1], R); if (h.z > 0) { ctx.beginPath(); ctx.arc(h.x, h.y, 14, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill(); ctx.beginPath(); ctx.arc(h.x, h.y, 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); }
+    var e = ctx.createRadialGradient(W/2, W/2, R * .86, W/2, W/2, R); e.addColorStop(0, 'rgba(7,9,11,0)'); e.addColorStop(1, 'rgba(7,9,11,.55)'); ctx.beginPath(); ctx.arc(W/2, W/2, R, 0, 7); ctx.fillStyle = e; ctx.fill();
+  }
+  var last = 0;
+  function loop(now) { if (vis && !reduce) { rot = (rot + (now - last) * .0045) % 360; } last = now; if (vis) draw(now); requestAnimationFrame(loop); }
+  size(); addEventListener('resize', function () { size(); draw(performance.now()); });
+  new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(cv);
+  requestAnimationFrame(function (n) { last = n; loop(n); });
+})();
+
 (function () {
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var clockEl = document.getElementById('season-clock');
