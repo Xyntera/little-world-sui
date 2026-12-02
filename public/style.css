@@ -1023,3 +1023,10 @@ a { color: #8fd6ef; }
 #trail-list strong { color: #ffd37a; }
 #trail-list p { margin: 5px 0; font-size: 14px; }
 #trail-list button { min-height: 44px; margin-top: 5px; }
+
+/* Trail badge art */
+#trail-list article{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center;padding:12px;margin:10px 0;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:linear-gradient(135deg,rgba(255,122,26,.08),rgba(255,255,255,.03))}
+.trail-art{width:84px;height:84px;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.trail-art.is-earned{filter:drop-shadow(0 0 12px rgba(255,122,26,.65))}
+.trail-txt strong{display:block;font-size:15px;color:#ffd2ad}.trail-txt p{margin:4px 0 6px;font-size:13px;opacity:.8}
+.trail-txt button{min-height:40px;padding:6px 14px}

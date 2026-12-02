@@ -1,4 +1,5 @@
 import { trails, recordVisit, savedVisit, trailProgress } from '/passport-trails.js';
+import { trailBadge } from '/trail-art.js';
 import { seasonClock } from '/season-clock.js';
 import { founderCard, shareFounderCard } from '/founder-card.js';
 import { cameraFootprintFraction } from '/camera-footprint.js';
@@ -2902,7 +2903,8 @@ function renderTrails() {
     const title = document.createElement('strong'), detail = document.createElement('p');
     title.textContent = next ? trail.name + ' · ' + count + '/' + stops.length : '★ ' + trail.name + ' badge';
     detail.textContent = stops.map(s => (s.collected ? '✓ ' : '') + placeName(s.city)).join(' · ');
-    row.append(title, detail);
+    const art = document.createElement('div'); art.className = 'trail-art-wrap'; art.innerHTML = trailBadge(trail.name, !next, count, stops.length);
+    const txt = document.createElement('div'); txt.className = 'trail-txt'; txt.append(title, detail); row.append(art, txt);
     if (next) {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'lk-btn lk-btn-ghost';
@@ -2911,11 +2913,11 @@ function renderTrails() {
         enterPlace(next, placeName(next));
         pushToast('Walk to ' + LANDMARK_NAMES[next] + ' for your stamp.', 'trail', true);
       };
-      row.append(button);
+      txt.append(button);
     } else if (wallet?.nftId) {
       const label = document.createElement('small');
       label.textContent = 'Shown with passport NFT #' + wallet.nftId;
-      row.append(label);
+      txt.append(label);
     }
     list.append(row);
   }
