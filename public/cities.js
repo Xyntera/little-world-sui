@@ -588,7 +588,7 @@ Object.assign(CITY_DEFS, {
   lagos: { name: 'Lagos', sun: ['#ffe8c0', 2.0], ground: '#a89a7a', sky: '#a8d0e8', fog: '#d8e0d8', bld: ['#e8d8b0', '#d4a878', '#c88a5a', '#e0c890'], water: 'east', landmark: 'lagoslight', tree: '#3a8a3a' },
   stockholm: { name: 'Stockholm', sun: ['#f0e8d0', 1.85], ground: '#9a9a8a', sky: '#a8c8e0', fog: '#d0dce4', bld: ['#e8d0a8', '#c8784a', '#d8a86a', '#b86a4a'], water: 'east', landmark: 'cityhall', tree: '#4a8a4a' },
   kualalumpur: { name: 'Kuala Lumpur', sun: ['#fff0c8', 2.05], ground: '#8fa878', sky: '#a4d8f0', fog: '#d0e4e4', bld: ['#c8d8dc', '#a4bcc4', '#e4dcc8', '#8fa8b4'], water: null, landmark: 'petronas', tree: '#3a8a46', river: [[34, -110, -26, -56], [-28, -110, -26, -56], [-26, -56, -46, 26], [-46, 26, -30, 48], [-30, 48, -30, 110]] }, /* Update 90: Klang NE arm + Gombak N arm meet at the sourced confluence (Masjid Jamek NW of KLCC), merged Klang exits toward the SW - bearings sourced, schematic straight bands, dev/HK-SOURCES.md */
-  elysiumhub: { name: 'Elysium Hub', sun: ['#ffd9b0', 2.3], ground: '#6a6e7c', sky: '#4a5a98', fog: '#6a6490', bld: ['#2d3240', '#3c4254', '#4a3a36', '#252a36'], landmark: 'elysiumspire', tree: '#c8702a' },
+  elysiumhub: { name: 'Elysium Hub', sun: ['#ffd9b0', 2.3], ground: '#6a6e7c', sky: '#5a4a88', fog: '#8a6a86', bld: ['#2d3240', '#3c4254', '#4a3a36', '#252a36'], landmark: 'elysiumspire', tree: '#c8702a' },
 });
 Object.assign(LANDMARK_NAMES, {
   elysiumhub: 'Elysium Spire (Elysium Hub)',
@@ -616,7 +616,7 @@ Object.assign(STYLE, {
   lagos: { roof: 'flat', hmax: 12, prop: 'cafe', pc: '#d9802a' },
   stockholm: { roof: 'slant', hmax: 9, prop: 'cafe', pc: '#b86a4a' },
   kualalumpur: { roof: 'flat', hmax: 14, prop: 'cafe', pc: '#2a7a6a' },
-  elysiumhub: { roof: 'flat', hmax: 16, prop: 'cafe', pc: '#f08a2a' },
+  elysiumhub: { roof: 'flat', hmin: 12, hmax: 40, prop: 'cafe', pc: '#f08a2a' },
 });
 { const mk = (a, b, c, d, e) => ({ flower: a, mango: b, jackfruit: c, umbrella: d, banana: e }), coin = ['Gold coin', 'coin', '#ffd23f'];
   Object.assign(CITY_ITEMS, {
@@ -1158,7 +1158,7 @@ const FACADE = {
   glass: ['dubai', 'singapore', 'hongkong', 'toronto', 'kualalumpur', 'auckland'], /* Update 159: kualalumpur + auckland modern curtain-wall fabric (tokyo PROBED and reverted - roof 'neon' skips facades by design, pixel-diff 0%) was on the plain band fallback (row-15 'cities share similar box-shaped buildings' gap); own per-building Rf stream, placement/colliders/slots untouched (126 class) */
   punched: ['paris', 'london', 'rome', 'athens', 'istanbul', 'moscow', 'berlin', 'buenosaires', 'delhi', 'beijing', 'cairo', 'amsterdam'], /* Update 159: amsterdam European masonry fabric (canal-district gables already in roofs) off the band fallback - same 126 class */
   balcony: ['mumbai', 'rio', 'bangkok', 'mexicocity', 'capetown', 'sydney', 'losangeles', 'lagos', 'lagosisland', 'jakarta'], /* Update 159: jakarta tropical commercial mid-rise - exact 126 Lagos class */ /* Update 126 (Main 10:13/10:37 blank-facade note): Lagos + Lagos Island tropical commercial mid-rise get the balcony skin (bands + coloured balcony slabs + street awning) - same class as mumbai/rio/bangkok; own per-building Rf stream, placement stream/colliders/slots untouched */
-  grid: ['newyork'],
+  grid: ['newyork', 'elysiumhub'],
   medina: ['marrakesh'],
   pombaline: ['lisbon'], /* Update 164: city-specific Pombaline Baixa fabric (row-15; source https://en.wikipedia.org/wiki/Pombaline_style - up to 4 floors, ground-floor shop arcades, balconies on first and top floors, restrained neoclassical fronts); lisbon style entry already flat-roof hmax 10 pastel palette; own per-building Rf stream, placement/colliders/slots untouched */ /* Update 160: city-specific medina fabric (row-15 genuine city-specific direction, main 5:15) - deep-set small windows, crenellated parapet, tall door; NO glass storefront (wrong for medina fabric) */
 };
