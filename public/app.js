@@ -2414,7 +2414,8 @@ function walletShort(a) { return a ? a.slice(0, 6) + '\u2026' + a.slice(-4) : ''
 
 async function join(name, districtId) { // Dec 1: districtId is a country id string ('none' when unpicked)
   const district = districtId && districtId !== 'none' ? districtId : 'none';
-  const look = { preset: 0, skin: 3, hair: 0, hairColor: 0 };
+  const rnd = n => Math.floor(Math.random() * n); // new explorers get a random look from the existing options; they can change it any time in Look
+  const look = { preset: rnd(8), skin: rnd(8), hair: rnd(8), hairColor: rnd(4) };
   try {
     const r = await api('/join', { method: 'POST', body: JSON.stringify({ name, district, adult: true, look }) });
     state.account = { playerId: r.player.id, token: r.token, name: r.player.name, district, look: r.player.look };
