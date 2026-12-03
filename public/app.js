@@ -585,8 +585,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 /* ---------- vehicles ---------- */
 const FLY = { minStart: .12, minThrust: .35, taperBelow: .4, climbDrain: .045, hoverDrain: .012, fall: 3.5, refill: .06, reserve: .02 };
-const VEH = { car: { speed: 15, label: 'Car', hide: true }, scooter: { speed: 10.5, label: 'Scooter', hide: false }, roadster: { speed: 20, label: 'Roadster-style car', hide: true }, supercar: { speed: 21, label: 'Wedge supercar', hide: true }, suv: { speed: 14, label: 'SUV', hide: true }, pickup: { speed: 13, label: 'Pickup truck', hide: true }, van: { speed: 12, label: 'Van', hide: true }, taxi: { speed: 13, label: 'Taxi (in-game, no fares)', hide: true, color: '#f2c21b' }, bike: { speed: 17, label: 'Sport bike', hide: false }, bicycle: { speed: 8, label: 'Bicycle', hide: false }, boat: { speed: 9, label: 'Boat', hide: false }, flyster: { speed: 20, label: 'Sky Roadster-style (fictional)', hide: true, fly: true, color: '#22d3c5' }, plane: { speed: 24, label: 'Prop plane', hide: true, fly: true, color: '#e84a3a' } };
-const FLYK = new Set(['flyster', 'plane']); // kinds that use the thrust-gas flight model (Dec 3: generalized from flyster-only for the prop plane)
+const VEH = { car: { speed: 15, label: 'Car', hide: true }, scooter: { speed: 10.5, label: 'Scooter', hide: false }, roadster: { speed: 20, label: 'Roadster-style car', hide: true }, supercar: { speed: 21, label: 'Wedge supercar', hide: true }, suv: { speed: 14, label: 'SUV', hide: true }, pickup: { speed: 13, label: 'Pickup truck', hide: true }, van: { speed: 12, label: 'Van', hide: true }, taxi: { speed: 13, label: 'Taxi (in-game, no fares)', hide: true, color: '#f2c21b' }, bike: { speed: 17, label: 'Sport bike', hide: false }, bicycle: { speed: 8, label: 'Bicycle', hide: false }, boat: { speed: 9, label: 'Boat', hide: false }, flyster: { speed: 20, label: 'Sky Roadster-style (fictional)', hide: true, fly: true, color: '#22d3c5' }, plane: { speed: 24, label: 'Prop plane', hide: true, fly: true, color: '#e84a3a' }, heli: { speed: 18, label: 'Helicopter', hide: true, fly: true, color: '#f2a13a' } };
+const FLYK = new Set(['flyster', 'plane', 'heli']); // kinds that use the thrust-gas flight model (Dec 3: generalized from flyster-only for the prop plane + helicopter)
 function buildVehicle(kind, color) {
   const g = new THREE.Group();
   const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: .6 }, o || {}));
@@ -637,6 +637,23 @@ function buildVehicle(kind, color) {
     const prop2 = add(new THREE.BoxGeometry(.16, 2.2, .05), '#3a3f4a', m => { m.position.set(0, .95, 3.02); m.rotation.z = Math.PI / 2; });
     prop.attach(prop2); prop2.position.set(0, 0, 0); // cross blades spin as one
     tail(-.4, 1.5, -2.6); tail(.4, 1.5, -2.6);
+    return g;
+  }
+  if (kind === 'heli') { // Dec 3: light helicopter, original stylized build (user order 12:52: "helicopter"); forward is +z
+    add(new THREE.BoxGeometry(1.5, 1.1, 2.7), color, m => m.position.set(0, 1.0, .2)); // body
+    add(new THREE.BoxGeometry(1.3, .75, 1.0), '#9fd3f0', m => m.position.set(0, 1.15, 1.35), GL); // nose glass
+    add(new THREE.CylinderGeometry(.1, .2, 2.9, 8), color, m => { m.rotation.x = Math.PI / 2; m.position.set(0, 1.2, -2.3); }); // tail boom
+    add(new THREE.BoxGeometry(.12, .9, .55), color, m => m.position.set(0, 1.5, -3.6)); // tail fin
+    add(new THREE.BoxGeometry(1.7, .1, .4), color, m => m.position.set(0, 1.25, -3.3)); // tail stabilizer
+    const tr = add(new THREE.BoxGeometry(.06, 1.1, .12), '#3a3f4a', m => m.position.set(.14, 1.5, -3.75)); tr.name = 'trotor'; // tail rotor
+    add(new THREE.CylinderGeometry(.09, .11, .45, 8), '#2a2d34', m => m.position.set(0, 1.75, .2)); // mast
+    const mr = new THREE.Group(); mr.name = 'rotor'; mr.position.set(0, 2.0, .2); g.add(mr); // main rotor hub
+    const mk2 = (geo, c, f) => { const m = new THREE.Mesh(geo, std(c)); f(m); m.castShadow = true; mr.add(m); return m; };
+    mk2(new THREE.BoxGeometry(5.8, .06, .3), '#2f333c', m => m.position.set(0, 0, 0));
+    mk2(new THREE.BoxGeometry(.3, .06, 5.8), '#2f333c', m => m.position.set(0, 0, 0));
+    mk2(new THREE.CylinderGeometry(.16, .16, .18, 8), '#4a4f58', m => m.position.set(0, 0, 0));
+    for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(.12, .12, 3.0), '#8a8f98', m => m.position.set(sx * .68, .12, .1)); for (const sz of [-.8, .9]) add(new THREE.BoxGeometry(.1, .45, .1), '#8a8f98', m => { m.position.set(sx * .68, .35, sz); m.rotation.z = sx * .25; }); } // skids + struts
+    tail(-.4, 1.0, -1.25); tail(.4, 1.0, -1.25);
     return g;
   }
   if (kind === 'car') { // compact hatchback: short, upright, sloped rear glass
@@ -766,7 +783,7 @@ function setVehicle(holder, kind, seed, existingModel=null) {
 function mountHeadlight(holder) { // GTA-style night polish: a single warm beam from the player's own ride (4-wheelers only); remote rides stay unlit for perf
   if (holder !== player || !holder.veh) return;
   const kind = holder.vkind;
-  if (!kind || ({ scooter: 1, bicycle: 1, boat: 1, flyster: 1, plane: 1 })[kind]) return;
+  if (!kind || ({ scooter: 1, bicycle: 1, boat: 1, flyster: 1, plane: 1, heli: 1 })[kind]) return;
   if (!holder.headlight) {
     const L = new THREE.SpotLight('#ffe6b3', 0, 26, .5, .55, 1.0);
     const tgt = new THREE.Object3D(); tgt.position.set(0, -.4, 9);
@@ -783,6 +800,7 @@ function syncVehicle(holder) {
   const lean = holder._lean || 0; holder.veh.rotation.z = lean; g.rotation.z = lean; // bank rider and vehicle together into turns
   if (FLYK.has(holder.vkind)) { const alt = holder.alt || 0; g.position.y += alt; holder.veh.position.y = g.position.y; holder.veh.rotation.z = lean + Math.sin(performance.now() / 500) * .03 * (alt > .3 ? 1 : 0); }
   if (holder.vkind === 'plane') { const pm = holder.veh.getObjectByName('prop'); if (pm) pm.rotation.z = performance.now() / ((holder.alt || 0) > .3 || holder.moving ? 18 : 90); } // prop: fast in flight, idle tick-over on the ground
+  if (holder.vkind === 'heli') { const fast = (holder.alt || 0) > .3 || holder.moving; const rm = holder.veh.getObjectByName('rotor'); if (rm) rm.rotation.y = performance.now() / (fast ? 55 : 220); const tm = holder.veh.getObjectByName('trotor'); if (tm) tm.rotation.x = performance.now() / (fast ? 30 : 130); } // rotors: fast in flight, lazy idle on the ground
   if (holder.vkind === 'scooter' || holder.vkind === 'bike') g.position.y += .45;
   if (holder.vkind === 'bicycle') g.position.y += .5;
   if (holder.vkind === 'boat') { const bob = Math.sin(performance.now() / 600) * .06; holder.veh.position.y = .85 + bob; g.position.y = 1.15 + bob; }
@@ -2492,8 +2510,8 @@ async function join(name, districtId) { // Dec 1: districtId is a country id str
 document.addEventListener('click', e => { if (e.target && e.target.id === 'btn-enter') useParkedButton(); });
 for (const [id, k] of [['btn-fup', 'flyUp'], ['btn-fdown', 'flyDown']]) { const e = document.getElementById(id); if (!e) continue; let owner=null; e.addEventListener('pointerdown', ev => { ev.preventDefault(); if(worldInputOwned()||state[k])return; owner=ev.pointerId;state[k] = true; }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) e.addEventListener(t, ev => { if(ev.pointerId===owner){owner=null;state[k] = false;} }); }
 /* ---------- parked vehicles: walk up and get in (per city, not Kerala) ---------- */
-const PARK_KINDS = ['taxi', 'roadster', 'supercar', 'suv', 'pickup', 'van', 'bike', 'car', 'flyster', 'plane'];
-const PARK_COLORS = { plane: '#e84a3a', flyster: '#22d3c5', roadster: '#c8372d', supercar: '#2f7fd1', suv: '#2c3e50', pickup: '#2fa86a', van: '#e8e4d8', bike: '#8a4fc7', car: '#d94b3d' };
+const PARK_KINDS = ['taxi', 'roadster', 'supercar', 'suv', 'pickup', 'van', 'bike', 'car', 'flyster']; // Dec 3 (Main 1:07, user order): no street-parked aircraft - planes/helis live at airports (buildParked apron block)
+const PARK_COLORS = { heli: '#f2a13a', plane: '#e84a3a', flyster: '#22d3c5', roadster: '#c8372d', supercar: '#2f7fd1', suv: '#2c3e50', pickup: '#2fa86a', van: '#e8e4d8', bike: '#8a4fc7', car: '#d94b3d' };
 const parked = [];
 function clearParked() {
   invalidateTaxiNavigation();
@@ -2501,7 +2519,7 @@ function clearParked() {
   parked.length = 0; if (typeof parkMarker !== 'undefined' && parkMarker) parkMarker.visible = false; const b = $('btn-enter'); if (b) b.style.display = 'none';
 }
 function poolRectHit(x, z, m) { const p = worldData.pool; return !!(p && Math.abs(x - p.x) < p.hw + m && Math.abs(z - p.z) < p.hd + m); } // vehicle body margin off the water, not just the centre point
-const VEH_FOOT = { car: [.99, 1.6], scooter: [.45, 1.08], roadster: [1.12, 2.15], supercar: [1.25, 2.32], suv: [1.14, 2.09], pickup: [1.14, 2.23], van: [1.14, 2.17], taxi: [1.04, 1.93], bike: [.45, 1.21], bicycle: [.35, 1.15], flyster: [1.26, 2.37], plane: [3.7, 2.95] }; // measured mesh xz half-extents (side, forward)
+const VEH_FOOT = { car: [.99, 1.6], scooter: [.45, 1.08], roadster: [1.12, 2.15], supercar: [1.25, 2.32], suv: [1.14, 2.09], pickup: [1.14, 2.23], van: [1.14, 2.17], taxi: [1.04, 1.93], bike: [.45, 1.21], bicycle: [.35, 1.15], flyster: [1.26, 2.37], plane: [3.7, 2.95], heli: [2.9, 3.85] }; // measured mesh xz half-extents (side, forward)
 function taxiBodyOffRoad(x, z, dir) { // any oriented corner off the asphalt union = violation (centre-band routing alone lets the body cut fields at turns)
   if (!worldData.roadAsphalt) return false;
   const ft = VEH_FOOT.taxi, hx = ft[0], hz = ft[1], s = Math.sin(dir), c = Math.cos(dir);
@@ -2557,6 +2575,27 @@ function buildParked() {
     const col = { x: spot[0], z: spot[1], r: kind === 'bike' ? .9 : 1.9, off: false };
     worldData.colliders.push(col);
     parked.push({ id, kind, bx: spot[0], bz: spot[1], dir, mesh, col });
+  }
+  parkAirportAircraft();
+}
+// Dec 3 (Main 1:07, user order): aircraft at airports only - one rideable plane + one rideable heli parked on each airport apron.
+// Cities keep a single unrotated airport (cities.js); kerala's four aprons are rotated -PI/2 (world.js), so offsets use the same transform its colliders use.
+function parkAirportAircraft() {
+  const apList = worldData.airports || (worldData.airport ? [worldData.airport] : []);
+  const apRot = worldData.airports ? -Math.PI / 2 : 0, cs = Math.cos(apRot), sn = Math.sin(apRot);
+  let apIdx = 0;
+  for (const ap of apList) {
+    for (const [kind, lx, lz, dir] of [['plane', 0, 7.5, Math.PI / 2], ['heli', 16, 10, -0.5]]) {
+      const x = ap.x + lx * cs + lz * sn, z = ap.z - lx * sn + lz * cs;
+      if (!parkSpotClear(x, z, kind, dir)) continue;
+      const id = state.city + ':air:' + apIdx + ':' + kind;
+      const mesh = buildVehicle(kind, PARK_COLORS[kind]);
+      mesh.position.set(x, worldData.groundY(), z); mesh.rotation.y = dir + apRot; scene.add(mesh);
+      const col = { x, z, r: kind === 'heli' ? 2.2 : 2.6, off: false };
+      worldData.colliders.push(col);
+      parked.push({ id, kind, bx: x, bz: z, dir: dir + apRot, mesh, col });
+    }
+    apIdx++;
   }
 }
 function loseParkedClaim(message){if(player.pk&&!player.pk.localDrop)player.pk._deniedPoll563=worldPollSeq;player._parkClaimLost=true;try{setVehicle(player,null,0);}finally{player._parkClaimLost=false;}pushToast(message,'park',true);}
@@ -2767,7 +2806,7 @@ function loadCity(id) {
   sun.color.set(worldData.sun ? worldData.sun[0] : '#ffc98f'); sun.intensity = state.monsoon ? .8 : (worldData.sun ? worldData.sun[1] : 1.72); // per-city climate tint (design inspiration), monsoon override preserved
   if (id === 'kerala') {
     const zc = districtZone(state.account && state.account.district >= 0 ? state.account.district : 3).zc;
-    spawnPlayer(-20, zc + 8); seedPickups(-20, zc + 8, 10, 26);
+    spawnPlayer(-20, zc + 8); seedPickups(-20, zc + 8, 10, 26); parkAirportAircraft(); // Dec 3 (Main 1:07): kerala skips street parking but its four airports still get their aircraft
   } else {
     spawnPlayer(worldData.spawn.x, worldData.spawn.z); seedPickups(null, null, 40, 0); buildParked(); buildBalls(); buildWaves(); /* 118v, 118x */
   }
