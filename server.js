@@ -972,6 +972,8 @@ async function handleApi(req, res, url, parts) {
         hubPriceCache.at = now;
       } catch { if (!hubPriceCache.body) return send(res, 502, { error: 'prices unavailable' }); }
     }
+    // never serve an old price as live: past 5 minutes without a successful refresh, every row reads unavailable
+    if (Date.now() - hubPriceCache.body.fetchedAt > 300000) return send(res, 200, { fetchedAt: hubPriceCache.body.fetchedAt, stale: true, tokens: hubPriceCache.body.tokens.map(t => ({ sym: t.sym, name: t.name, usd: null, mcUsd: null, source: null, change24hPct: null, at: null })) });
     return send(res, 200, hubPriceCache.body);
   }
   /* ---- Season badges on Elysium (VagroBadges, soulbound). The server only signs for facts it can verify. ---- */
