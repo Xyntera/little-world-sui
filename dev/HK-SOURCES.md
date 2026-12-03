@@ -38,3 +38,14 @@ Verification pattern for all of the above: accepted sites checked against the fu
 pickup-slot list from public/spots.json, colliders, roads and water; placements are
 post-pass extras with no RNG draws; builds verified in-scene by mesh positions
 (headless screenshots do not reliably frame them).
+
+## Update 125 (2026-12-03): Bogota La Candelaria batch 2 (weakest-first queue, baseline cities-b3.json: 15 places)
+es.wikipedia MediaWiki API coords, queried live 2026-12-03 (en.wikipedia + Wikidata cross-checked):
+- Museo Botero 4.59670254, -74.07337091 (es.wiki) -> transform (12.2,-17.6), pinned (12.2,-14.6), residual 3.0u
+- Capitolio Nacional de Colombia 4.5975, -74.07638889 -> (-7.5,-22.9), pinned (-14.5,-22.4), residual 7.0u
+- Palacio Lievano 4.598415, -74.076538 -> (-8.5,-29.0), pinned (-14,-30), residual 5.6u
+- Chorro de Quevedo 4.597726, -74.069693 -> (36.2,-24.4), pinned (36.7,-23.9), residual 0.7u
+- Parque de los Periodistas 4.6012392, -74.06949954 -> (37.5,-47.9), pinned (38,-47.4), residual 0.7u
+- Colegio Mayor de San Bartolome 4.59638889, -74.07555556 -> (-2.1,-15.5), pinned (-12.6,-17), residual 10.6u (largest; plaza-south fabric dense)
+- Observatorio Astronomico (Wikidata Q3348350) 4.596185, -74.077495 -> (-14.7,-14.2), pinned (-19.7,-17.7), residual 6.1u
+Drops: Monserrate (transform +123u, outside siting window); Quinta de Bolivar (Q7272369 no coords; en.wiki coords point at the Gold Museum block - rejected); Iglesia de la Candelaria (no sourced coords); Iglesia de San Francisco (es.wiki transform inside accepted Gold Museum footprint - same-block scale); Casa de Moneda + Teatro Colon (same-block scale collision with Museo Botero, 1.6u/6.7u).
