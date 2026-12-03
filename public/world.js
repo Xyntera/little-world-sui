@@ -882,8 +882,17 @@ export function buildWorld(scene) {
     return (Math.abs(x - 34) < 3 + p && z > WORLD.north && z < WORLD.south)
         || (Math.abs(z - (stage.z + stage.d / 2 + 14.5)) < 2 + p && x > 15 - p && x < 34 + p); };
   const roads = [{ ax: 'x', c: 34, from: WORLD.north + 4, to: WORLD.south - 4 }, { ax: 'z', c: stage.z + stage.d / 2 + 14.5, from: 15, to: 34 }];
+  // highway gate (Dec 3 land-corridor network): same post-pass language as buildCity's roadGate, visual-only pillars, probe-verified clear site (90,-60)
+  const RGX = 90, RGZ = -60;
+  const roadGate = { x: RGX, z: RGZ, arrive: [RGX, RGZ], r: 9 };
+  for (const dx of [-3.2, 3.2]) put(world, cyl(.16, .2, 4.6, 6, '#3a3f45'), RGX + dx, .62 + 2.3, RGZ);
+  put(world, box(8.6, 1.7, .3, '#123f37'), RGX, .62 + 4.4, RGZ);
+  put(world, box(8.2, 1.3, .34, '#ff8a2a', { emissive: '#ff8a2a', emissiveIntensity: .5 }), RGX, .62 + 4.4, RGZ + .02);
+  put(world, box(3.4, .34, .4, '#ffffff', { emissive: '#ffffff', emissiveIntensity: .35 }), RGX + .8, .62 + 4.4, RGZ + .05);
+  put(world, box(.9, .9, .4, '#ffffff', { emissive: '#ffffff', emissiveIntensity: .35 }), RGX + 2.3, .62 + 4.4, RGZ + .05).rotation.z = Math.PI / 4;
+  places.push({ name: 'Highway gate', x: RGX, z: RGZ, r: 9 });
   return {
-    group: world, colliders, itemSpots, places, clouds, butterflies, roadAsphalt, roads,
+    group: world, colliders, itemSpots, places, clouds, butterflies, roadAsphalt, roads, roadGate,
     stage,
     airports: AIRPORTS.map(a => ({ x: a.x, z: a.z, arrive: [a.x - 8, a.z], yaw: Math.PI / 2, r: 17, name: a.name, code: a.code })),
     airport: AIRPORTS[0] && { x: AIRPORTS[0].x, z: AIRPORTS[0].z, arrive: [AIRPORTS[0].x - 8, AIRPORTS[0].z], yaw: Math.PI / 2, r: 17, name: AIRPORTS[0].name, code: AIRPORTS[0].code },
