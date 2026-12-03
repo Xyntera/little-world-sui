@@ -2435,7 +2435,7 @@ async function join(name, districtId) { // Dec 1: districtId is a country id str
   setStage('play');
   startPresence();
   pushToast('Welcome! +15 points', null, true);
-  state.panel = 'none'; setPanel('travel');
+  state.panel = 'none'; setPanel('none'); loadCity('elysiumhub'); // new players start at the Elysium Hub, the map is one tap away in the menu
   chime([392, 523, 659], .4);
 }
 
