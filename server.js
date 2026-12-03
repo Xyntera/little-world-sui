@@ -1358,7 +1358,7 @@ async function handleApi(req, res, url, parts) {
             if (await store.awardDrop(d.day, player.id, d.reward)) dropGot = d.reward;
         } }
         // parked-vehicle claim: one holder per vehicle per city, in memory (single dyno); stale claims expire
-        let pv = typeof body.pv === 'string' && /^[a-z]{2,12}:[0-8]$/.test(body.pv) ? body.pv : null, pvDenied = false;
+        let pv = typeof body.pv === 'string' && /^[a-z]{2,12}(:[0-8]|:air:[0-3]:(plane|heli))$/.test(body.pv) ? body.pv : null, pvDenied = false; // Dec 3: airport apron bays (city:air:<apron>:plane|heli) join the canonical street-bay id set - aircraft were unclaimable ("That vehicle is taken") while the regex only knew street bays
         if(pv && pv.split(':')[0] !== pcity){pv=null;pvDenied=true;} // Canonical 0..8 IDs only: client builds at most nine sequential shared bays. This does not prove a particular bay spawned.
         // a claim belongs to the player's reported valid city only
         const tab = typeof body.tab === 'string' && /^[a-z0-9]{4,16}$/.test(body.tab) ? body.tab : 'x', nowMs = Date.now();
@@ -1387,7 +1387,7 @@ async function handleApi(req, res, url, parts) {
             bm.set(bid, { x: fx, z: fz, vx: fvx, vz: fvz, pid: player.id, tab, t: nowMs });
           }
         }
-        player.pos = { x: +body.x, z: +body.z, dir: +body.dir || 0, moving: !!body.moving, veh: ['car', 'scooter', 'roadster', 'supercar', 'suv', 'pickup', 'van', 'taxi', 'bike', 'bicycle', 'boat', 'flyster'].includes(body.veh) ? body.veh : null, pv, y: Math.max(0, Math.min(60, +body.y || 0)) };
+        player.pos = { x: +body.x, z: +body.z, dir: +body.dir || 0, moving: !!body.moving, veh: ['car', 'scooter', 'roadster', 'supercar', 'suv', 'pickup', 'van', 'taxi', 'bike', 'bicycle', 'boat', 'flyster', 'plane', 'heli'].includes(body.veh) ? body.veh : null /* Dec 3: plane/heli presence (aircraft ships) - other players were shown on foot while someone flew past */, pv, y: Math.max(0, Math.min(60, +body.y || 0)) };
       }
       // legacy city:* voice memberships migrate into the single world room on ping; travel never ejects voice.
       const vCur = voiceOf.get(player.id), vWant = 'world';
