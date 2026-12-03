@@ -4379,7 +4379,9 @@ async function loadLaunchpad() {
       const n = document.createElement('strong'); n.textContent = t.name + ' (' + t.symbol + ')';
       const m = document.createElement('span'); m.textContent = 'Paired with ' + (t.quote || 'HYPE') + ' · ' + t.holders + ' holders · ' + (typeof t.marketCapUsd === 'number' && isFinite(t.marketCapUsd) && t.marketCapUsd > 0 ? 'mc $' + Math.round(t.marketCapUsd).toLocaleString() : 'mc unavailable');
       const w = document.createElement('em'); w.textContent = 'User-created, not endorsed';
-      a.append(n, m, w); li.append(a); ul.append(li);
+      a.append(n, m, w);
+      try { const mine = JSON.parse(localStorage.getItem('lp-yours') || '[]'); if (t.address && mine.some(x => String(x).toLowerCase() === String(t.address).toLowerCase())) { const y = document.createElement('b'); y.className = 'lp-yours'; y.textContent = 'Yours'; a.append(y); } } catch {} /* Dec 3: "Yours" tag for tokens launched from this device (MONTRA.md UX plan) - device-local record only, no server state */
+      li.append(a); ul.append(li);
     }
     st.textContent = d.tokens.length ? 'Live from Montra Markets. Names are chosen by creators.' : 'No launches yet.';
   } catch { ul.replaceChildren(); st.textContent = 'Montra is not reachable right now. Try again soon.'; }
@@ -4409,6 +4411,7 @@ async function loadLaunchpad() {
     try {
       const m = await import('/montra-launch.js');
       const r = await m.launchToken({ name: nm.value, symbol: sy.value, description: ds.value, imageBlob: await art() }, t => { msg.textContent = t; });
+      if (r.token) try { const mine = JSON.parse(localStorage.getItem('lp-yours') || '[]'); if (!mine.some(x => String(x).toLowerCase() === r.token.toLowerCase())) { mine.push(r.token); localStorage.setItem('lp-yours', JSON.stringify(mine.slice(-40))); } } catch {} /* tag it "Yours" in the list */
       msg.replaceChildren(); const a = document.createElement('a'); a.href = 'https://montramarkets.xyz/token/' + encodeURIComponent(r.token || ''); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Launched. View your token on Montra'; msg.append(a);
       loadLaunchpad();
     } catch (err) { msg.textContent = String((err && err.shortMessage) || (err && err.message) || err).slice(0, 160); }

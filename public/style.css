@@ -1084,3 +1084,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 @media (min-width:641px){.lk-emotes{left:50%;right:auto;transform:translateX(-50%);bottom:122px;flex-direction:row}}
 @media (max-width:640px){.lk-emotes{left:auto;right:8px;top:148px;bottom:auto;transform:none;flex-direction:column}}
 @media (prefers-reduced-motion:reduce){.lk-emotes button{transition:none}}
+.lp-yours { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #ff8a2a; color: #1b1410; font: 700 11px/1.6 system-ui, sans-serif; vertical-align: middle; }
