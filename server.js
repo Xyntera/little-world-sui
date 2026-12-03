@@ -958,6 +958,8 @@ async function handleApi(req, res, url, parts) {
     if (!hubPriceCache.body || now - hubPriceCache.at > 30000) {
       try {
         const J = u => fetch(u, { signal: AbortSignal.timeout(6000) }).then(r => { if (!r.ok) throw new Error('bad status'); return r.json(); });
+        const dex = addr => J('https://api.dexscreener.com/latest/dex/tokens/' + addr).then(d => { const ps = (d.pairs || []).filter(p => p.chainId === 'elysium' && p.baseToken && String(p.baseToken.address).toLowerCase() === addr.toLowerCase() && Number(p.priceUsd) > 0 && p.liquidity && p.liquidity.usd >= 5000).sort((x, y) => y.liquidity.usd - x.liquidity.usd); const p = ps[0]; return p ? { usd: Number(p.priceUsd), mc: p.marketCap > 0 ? p.marketCap : null, change: p.priceChange && typeof p.priceChange.h24 === 'number' ? p.priceChange.h24 : null } : null; }).catch(() => null);
+        const [iceD, kntqD] = await Promise.all([dex('0x49c08C6Bb912f512A467a2973FB93Cb2c91436dE'), dex('0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0')]);
         const [cfg, klash, montra] = await Promise.all([J('https://api.montramarkets.xyz/api/config'), J('https://api.montramarkets.xyz/api/tokens/0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373').catch(() => null), J('https://api.montramarkets.xyz/api/tokens/0x063f7cc5339f92a5fd7baf3d22233044fda1f327').catch(() => null)]);
         const q = sym => (cfg.quotes || []).find(x => x.symbol === sym);
         const num = v => (typeof v === 'number' && isFinite(v) && v > 0) ? v : null;
@@ -965,9 +967,9 @@ async function handleApi(req, res, url, parts) {
         hubPriceCache.body = { fetchedAt: now, tokens: [
           row('MONTRA', 'Montra', (montra && montra.priceUsd) || (q('MONTRA') && q('MONTRA').usd), 'montramarkets.xyz', montra && montra.change24hPct, null, montra && montra.marketCapUsd),
           row('HYPE', 'Hyperliquid HYPE', q('HYPE') && q('HYPE').usd, 'Hyperliquid spot via montramarkets.xyz', null, q('HYPE') && q('HYPE').usdAt),
-          row('KNTQ', 'Kinetiq', q('KNTQ') && q('KNTQ').usd, 'Hyperliquid spot via montramarkets.xyz', null, q('KNTQ') && q('KNTQ').usdAt),
+          row('KNTQ', 'Kinetiq', q('KNTQ') && q('KNTQ').usd, 'Hyperliquid spot via montramarkets.xyz', null, q('KNTQ') && q('KNTQ').usdAt, kntqD && kntqD.mc),
           row('KLASH', 'Klash', klash && klash.priceUsd, 'montramarkets.xyz pool price', klash && klash.change24hPct, null, klash && klash.marketCapUsd),
-          row('ICE', 'Iceberg', null, null, null) ] };
+          row('ICE', 'Iceberg', iceD && iceD.usd, 'DexScreener, deepest Elysium pool for contract 0x49c0...36dE', iceD && iceD.change, null, iceD && iceD.mc) ] };
         hubPriceCache.at = now;
       } catch { if (!hubPriceCache.body) return send(res, 502, { error: 'prices unavailable' }); }
     }
