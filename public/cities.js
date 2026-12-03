@@ -2537,6 +2537,15 @@ const PLAZA_NOTCH = {
         }
         if (best) { const len = best.hit - 1.2, cx = x + best.dx * (len / 2 + .6), cz = z + best.dz * (len / 2 + .6); const m = put(world, box(best.dx ? len : 1.6, .03, best.dz ? len : 1.6, plaza), cx, .655, cz); m.castShadow = false; m.receiveShadow = true; }
       }
+      { // bench beside the stop (visual only, no collider, no RNG): gives each stop a place to sit
+        const bx = x + 1.8, bz = z + .6;
+        if (!roadAsphalt(bx, bz, 1.5) && !water(bx, bz) && !inRectC(bx, bz) && !inDiscC(bx, bz)) {
+          put(world, box(1.6, .12, .5, '#7a5a3a'), bx, .98, bz).castShadow = false;
+          put(world, box(1.6, .45, .08, '#6a4c30'), bx, 1.25, bz - .22).castShadow = false;
+          put(world, box(.12, .36, .4, '#3a3a3e'), bx - .65, .8, bz).castShadow = false;
+          put(world, box(.12, .36, .4, '#3a3a3e'), bx + .65, .8, bz).castShadow = false;
+        }
+      }
       added++;
     }
   }
