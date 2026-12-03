@@ -234,6 +234,15 @@ h2{font-size:clamp(38px,6.2vw,76px)}
 .hero::after{content:"";position:absolute;inset:auto 0 0 0;height:160px;z-index:-1;background:linear-gradient(transparent,var(--bg))}
 .btn{will-change:transform}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}h1 .l span{transform:none}.phone{transform:none}.steps .st{opacity:1}}
+.hubtok{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:26px}
+.hubtok .tk{position:relative;border:1px solid var(--line);border-radius:20px;padding:18px 16px 16px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.02)}
+.hubtok .tk::before{content:"";position:absolute;inset:auto -20% -60% -20%;height:90%;background:radial-gradient(closest-side,var(--c,#ff7a1f),transparent);opacity:.28}
+.hubtok .sy{font:800 20px/1 ui-monospace,Menlo,monospace;color:var(--c,#ff7a1f);text-shadow:0 0 18px var(--c,#ff7a1f);position:relative}
+.hubtok .nm{font-size:12px;color:var(--mute);margin-top:4px;position:relative}
+.hubtok .pr{font:800 26px/1.1 ui-monospace,Menlo,monospace;margin-top:14px;color:var(--gold);position:relative}
+.hubtok .ch{font:700 13px ui-monospace,Menlo,monospace;margin-top:6px;position:relative}
+.hubtok .ch.up{color:#38f08a}.hubtok .ch.dn{color:#ff6a6a}
+.hubtok .mc{font:600 13px ui-monospace,Menlo,monospace;color:var(--dim);margin-top:4px;position:relative}
 </style>
 </head>
 <body>
@@ -345,6 +354,14 @@ h2{font-size:clamp(38px,6.2vw,76px)}
   <div class="trails" id="trails-art"></div>
 </div></section>
 
+<section class="sec" id="hubtokens" style="padding-top:0"><div class="wrap">
+  <div class="eyebrow rv">The Hub</div>
+  <h2 class="rv d1">Glowing towers, <em>live</em> boards.</h2>
+  <p class="lead rv d2">Every explorer spawns at the Elysium Hub. Its token district has a tower per Elysium token with a full-face LED board. These are the same numbers the game shows.</p>
+  <div class="hubtok rv d2" id="hubtok" aria-live="polite"><div class="tk"><div class="sy">Loading</div><div class="nm">live prices</div></div></div>
+  <p class="note" id="hubtok-note">Market data from Montra Markets and DexScreener. Shown as is, not endorsed, not financial advice. "unavailable" means no source returned a number.</p>
+</div></section>
+
 <section class="sec" style="padding-top:0"><div class="wrap">
   <div class="eyebrow rv">Landmarks</div>
   <h2 class="rv d1">Stand-ins, not <em>replicas.</em></h2>
@@ -411,6 +428,17 @@ h2{font-size:clamp(38px,6.2vw,76px)}
 </div>
 <div class="stickybar" id="sticky"><a class="btn main" href="/play">Enter the world</a></div>
 <footer>Vagro runs on Elysium. In-game collectibles only. Nothing here is a sale or a promise of value.</footer>
+<script>
+(function(){var el=document.getElementById('hubtok');if(!el)return;var C={MONTRA:'#ff8a2a',HYPE:'#6affd0',KNTQ:'#7ab8ff',KLASH:'#ff5a8a',ICE:'#9fe8ff'};
+function p(v){return v>=100?v.toFixed(2):v>=1?v.toFixed(3):v>=0.01?v.toFixed(4):v.toPrecision(3)}
+function m(v){return typeof v!=='number'?null:'$'+(v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v))}
+function load(){fetch('/api/hub/prices').then(function(r){return r.json()}).then(function(d){if(!d.tokens)throw 0;el.textContent='';d.tokens.forEach(function(t){var c=document.createElement('div');c.className='tk';c.style.setProperty('--c',C[t.sym]||'#ff7a1f');
+function add(cls,txt){var e=document.createElement('div');e.className=cls;e.textContent=txt;c.appendChild(e);return e}
+add('sy','$'+t.sym);add('nm',t.name);add('pr',typeof t.usd==='number'?'$'+p(t.usd):'price unavailable');
+if(typeof t.change24hPct==='number'){add('ch '+(t.change24hPct>=0?'up':'dn'),(t.change24hPct>=0?'\u25B2 +':'\u25BC ')+t.change24hPct+'% 24h')}
+add('mc',m(t.mcUsd)?'MC '+m(t.mcUsd):'mc unavailable');el.appendChild(c)})}).catch(function(){el.textContent='';var c=document.createElement('div');c.className='tk';var e=document.createElement('div');e.className='nm';e.textContent='Live prices are not reachable right now.';c.appendChild(e);el.appendChild(c)})}
+load();setInterval(load,60000)})();
+</script>
 <script type="module">
 import { seasonClock } from '/season-clock.js';
 import { trailBadge } from '/trail-art.js';
