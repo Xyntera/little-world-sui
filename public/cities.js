@@ -1389,6 +1389,18 @@ function extrasToronto(world, colliders, places, roadAsphalt) {
   { const q = site(X(-79.37917), Z(43.64333), 7, 5, 24); if (q) { const [x, z] = q; // Scotiabank Arena: wide low arena block with a lit band
       put(world, box(14, 4, 10, '#8f96a2'), x, 1.1 + 2, z); nm(put(world, box(14.2, .5, 10.2, '#d8dde6', { emissive: '#8fa8d0', emissiveIntensity: .3 }), x, 1.1 + 3.4, z));
       colliders.push({ x, z, hw: 7, hd: 5 }); places.push({ name: 'Scotiabank Arena-inspired arena', x, z: z + 6.5, r: 10 }); } }
+  { const q = [42.29, -90.38]; { const [x, z] = q; // Dec 3: Toronto City Hall: twin towers of differing height over a low saucer dome (sourced 43.65333333,-79.38388889 Wikipedia API, 2026-12-03); transform (15.3,-97.9) sits in the dense core, PINNED at the rad-45 accepted site (42.29,-90.38), 28u from true bearing - recorded compromise
+      put(world, box(2.4, 12, 4, '#a8b0b8'), x - 4, 1.1 + 6, z); put(world, box(2.4, 9.6, 4, '#a8b0b8'), x + 4, 1.1 + 4.8, z);
+      nm(put(world, cyl(2.8, 2.8, 1.2, 20, '#c8cdd4'), x, 1.1 + .6, z)); nm(put(world, cyl(2.1, 2.6, 1, 20, '#d8dce2'), x, 1.1 + 1.6, z)); nm(put(world, box(11, .4, 5, '#8f98a4'), x, 1.1 + .2, z));
+      colliders.push({ x, z, hw: 6, hd: 2.5 }); places.push({ name: 'City Hall-inspired twin towers', x, z: z + 4.5, r: 10 }); } }
+  { const q = [53.83, -49.96]; { const [x, z] = q; // Dec 3: Hockey Hall of Fame: Beaux-Arts bank hall with a central dome (sourced 43.6469,-79.3772 Wikipedia API, 2026-12-03); transform (47.3,-55), PINNED at the accepted site (53.83,-49.96), 8.2u from true bearing
+      put(world, box(11, 5, 7, '#d8c8a8'), x, 1.1 + 2.5, z); nm(put(world, cyl(2.2, 2.6, 2, 14, '#c8b490'), x, 1.1 + 6, z)); nm(put(world, cone(2.3, 2, 14, '#8a9a88'), x, 1.1 + 8, z));
+      for (let k = -2; k <= 2; k++) nm(put(world, cyl(.3, .3, 3.6, 8, '#e8dcc0'), x + k * 2, 1.1 + 1.8, z + 3.7));
+      colliders.push({ x, z, hw: 5.5, hd: 3.5 }); places.push({ name: 'Hockey Hall of Fame-inspired hall', x, z: z + 5.5, r: 10 }); } }
+  { const q = [50.79, -64.74]; { const [x, z] = q; // Dec 3: Gooderham Building: red-brick flatiron wedge (sourced 43.648366,-79.374284 Wikipedia API, 2026-12-03); transform (61.3,-64.7), PINNED at the accepted site (50.79,-64.74), 10.5u from true bearing
+      const wa = put(world, box(8, 7, 2, '#9a4a38'), x - 1.1, 1.1 + 3.5, z); wa.rotation.y = .35; const wb = put(world, box(8, 7, 2, '#8f4534'), x + 1.1, 1.1 + 3.5, z); wb.rotation.y = -.35;
+      const ca = nm(put(world, box(8.2, .5, 2.2, '#e8e0d0'), x - 1.1, 1.1 + 7.2, z)); ca.rotation.y = .35; const cb = nm(put(world, box(8.2, .5, 2.2, '#e8e0d0'), x + 1.1, 1.1 + 7.2, z)); cb.rotation.y = -.35;
+      colliders.push({ x, z, r: 4.5 }); places.push({ name: 'Flatiron-inspired wedge', x, z: z + 4.5, r: 10 }); } }
 }
 function extrasParis(world, colliders, places, roadAsphalt, SLOTS) {
   const X = lo => (lo - 2.2945) * 4360, Z = la => -26 - (la - 48.85822) * 6672;
