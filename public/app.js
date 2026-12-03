@@ -3180,7 +3180,9 @@ function boot() {
       if (state.city !== 'elysiumhub' || document.hidden || !player) return;
       const leds = worldData && worldData.group && worldData.group.userData && worldData.group.userData.leds; if (!leds) return;
       const now = performance.now();
-      for (const l of leds) { const p = l.pos; if (p && Math.hypot(p[0] - player.x, p[1] - player.z) > 100) continue; l.render(now); }
+      // lite mode: Saver graphics or reduced motion = one refresh per 1.5 s; Auto also drops to that pace if the facades prove slow on this device (average draw over 22 ms)
+      const lite = prefGet('quality', 'auto') === 'saver' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || state._ledSlow;
+      for (const l of leds) { const p = l.pos; if (p && Math.hypot(p[0] - player.x, p[1] - player.z) > 100) continue; if (lite && now - (l._last || 0) < 1500) continue; l._last = now; const t0 = performance.now(); l.render(now); const dt = performance.now() - t0; state._ledAvg = (state._ledAvg || dt) * .8 + dt * .2; if (state._ledAvg > 22 && !state._ledSlow && prefGet('quality', 'auto') !== 'high') state._ledSlow = true; }
     }, 200);
   }
   $('st-sound').onclick = () => { $('btn-mute').onclick(); prefSet('muted', state.muted ? '1' : '0'); renderSettings(); };
