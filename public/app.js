@@ -2730,7 +2730,7 @@ function loadCity(id) {
   $('brand-city').textContent = id === 'kerala' ? 'Kerala' : CITY_DEFS[id].name;
   ping(); pollWorld();
 }
-const PLACE_LL = { kerala: [10.5, 76.3], mumbai: [19.08, 72.88], delhi: [28.61, 77.21], dubai: [25.2, 55.27], london: [51.51, -0.13], paris: [48.86, 2.35], newyork: [40.71, -74.01], tokyo: [35.68, 139.69], sydney: [-33.87, 151.21], rio: [-22.91, -43.17], cairo: [30.04, 31.24], capetown: [-33.92, 18.42], singapore: [1.35, 103.82], istanbul: [41.01, 28.98], rome: [41.9, 12.5], berlin: [52.52, 13.4], moscow: [55.75, 37.62], beijing: [39.9, 116.4], seoul: [37.57, 126.98], bangkok: [13.76, 100.5], hongkong: [22.32, 114.17], losangeles: [34.05, -118.24], mexicocity: [19.43, -99.13], buenosaires: [-34.6, -58.38], toronto: [43.65, -79.38], madrid: [40.4169, -3.7033], lisbon: [38.72528, -9.15], amsterdam: [52.37278, 4.89361], marrakesh: [31.63, -8.00889], lima: [-12.06, -77.0375], bogota: [4.711, -74.072], bogotadowntown: [4.59796, -74.07524], lagosisland: [6.4508, 3.3902], /* Update 123: district pin at the SOURCED Primatial Cathedral coordinate (MediaWiki API) - the real district position, explicit on the map */ /* pin coordinate sourced 29 Oct 2026: 4.7110 N, 74.0720 W (30yearweather.com/bogota; corroborated worldcitiesencyclopedia.com/city/bogota-colombia) */ auckland: [-36.8485, 174.7633], lagos: [6.455, 3.394], stockholm: [59.3294, 18.0687], kualalumpur: [3.14778, 101.69528], /* pin coordinate sourced 29 Oct 2026: 3.14778 N, 101.69528 E (en.wikipedia.org/wiki/Kuala_Lumpur; corroborated geodatos.net/en/coordinates/malaysia/kuala-lumpur 3.1412 N, 101.68653 E) */ /* pin coordinate sourced 29 Oct 2026: 59.32938 N, 18.06871 E (geonames.org/2673730/stockholm; corroborated en.wikipedia.org/wiki/Stockholm 59.32944 N, 18.06861 E) */ /* pin coordinate sourced 29 Oct 2026: 6.45407 N, 3.39467 E (geodatos.net/en/coordinates/nigeria/lagos; corroborated en.wikipedia.org/wiki/Lagos 6.45611 N, 3.39361 E; coordmap.com's 6.5244 N disagrees, not used) */ /* pin coordinate sourced 29 Oct 2026: 36.8485 S, 174.7633 E (longitude-latitude-maps.com/city/153_8,Auckland,Auckland,New+Zealand; corroborated en.wikipedia.org/wiki/Auckland 36.8492 S, 174.7653 E) */ nairobi: [-1.28639, 36.81722], jakarta: [-6.18, 106.83], athens: [37.98, 23.73] };
+const PLACE_LL = { elysiumhub: [0, 0] /* symbolic: the Hub is not a real place, pinned at 0,0 on the map */, kerala: [10.5, 76.3], mumbai: [19.08, 72.88], delhi: [28.61, 77.21], dubai: [25.2, 55.27], london: [51.51, -0.13], paris: [48.86, 2.35], newyork: [40.71, -74.01], tokyo: [35.68, 139.69], sydney: [-33.87, 151.21], rio: [-22.91, -43.17], cairo: [30.04, 31.24], capetown: [-33.92, 18.42], singapore: [1.35, 103.82], istanbul: [41.01, 28.98], rome: [41.9, 12.5], berlin: [52.52, 13.4], moscow: [55.75, 37.62], beijing: [39.9, 116.4], seoul: [37.57, 126.98], bangkok: [13.76, 100.5], hongkong: [22.32, 114.17], losangeles: [34.05, -118.24], mexicocity: [19.43, -99.13], buenosaires: [-34.6, -58.38], toronto: [43.65, -79.38], madrid: [40.4169, -3.7033], lisbon: [38.72528, -9.15], amsterdam: [52.37278, 4.89361], marrakesh: [31.63, -8.00889], lima: [-12.06, -77.0375], bogota: [4.711, -74.072], bogotadowntown: [4.59796, -74.07524], lagosisland: [6.4508, 3.3902], /* Update 123: district pin at the SOURCED Primatial Cathedral coordinate (MediaWiki API) - the real district position, explicit on the map */ /* pin coordinate sourced 29 Oct 2026: 4.7110 N, 74.0720 W (30yearweather.com/bogota; corroborated worldcitiesencyclopedia.com/city/bogota-colombia) */ auckland: [-36.8485, 174.7633], lagos: [6.455, 3.394], stockholm: [59.3294, 18.0687], kualalumpur: [3.14778, 101.69528], /* pin coordinate sourced 29 Oct 2026: 3.14778 N, 101.69528 E (en.wikipedia.org/wiki/Kuala_Lumpur; corroborated geodatos.net/en/coordinates/malaysia/kuala-lumpur 3.1412 N, 101.68653 E) */ /* pin coordinate sourced 29 Oct 2026: 59.32938 N, 18.06871 E (geonames.org/2673730/stockholm; corroborated en.wikipedia.org/wiki/Stockholm 59.32944 N, 18.06861 E) */ /* pin coordinate sourced 29 Oct 2026: 6.45407 N, 3.39467 E (geodatos.net/en/coordinates/nigeria/lagos; corroborated en.wikipedia.org/wiki/Lagos 6.45611 N, 3.39361 E; coordmap.com's 6.5244 N disagrees, not used) */ /* pin coordinate sourced 29 Oct 2026: 36.8485 S, 174.7633 E (longitude-latitude-maps.com/city/153_8,Auckland,Auckland,New+Zealand; corroborated en.wikipedia.org/wiki/Auckland 36.8492 S, 174.7653 E) */ nairobi: [-1.28639, 36.81722], jakarta: [-6.18, 106.83], athens: [37.98, 23.73] };
 function enterPlace(id, name) {
   if (state.journey && !state._journeyGo) return;
   if (id !== state.city) { loadCity(id); pushToast('Welcome to ' + name, null, true); chime([392, 523, 659], .35); }
@@ -3003,7 +3003,7 @@ function renderPassport() {
 function enterWorld() {
   let last = null; try { last = localStorage.getItem('lk.lastCity'); } catch {}
   if (last && (last === 'kerala' || CITY_DEFS[last])) { loadCity(last); }
-  else { if (state.city === 'kerala') loadCity('newyork'); state.panel = 'none'; setPanel('travel'); }
+  else { if (state.city === 'kerala') loadCity('elysiumhub'); state.panel = 'none'; } // first visit: everyone starts at the Elysium Hub
 }
 let myEmote = null, myEmoteAt = 0, emoteRequestSeq=0;
 function syncLocalEmoteTag(){
@@ -3037,7 +3037,7 @@ function startPresence() {
   try { // first-run tips, shown once per device, never blocking: movement, collecting, menu
     if (!localStorage.getItem('vagro.tips1')) {
       localStorage.setItem('vagro.tips1', '1');
-      const tips = ['Drag the left side of the screen to walk', 'Walk into glowing items to collect points', 'Open Menu for chat, map, goals and settings'];
+      const tips = ['Start at the Hub. Pick a place on the map and travel by walking, taxi, ferry or plane', 'Drag the left side of the screen to walk', 'Walk into glowing items to collect points', 'Open Menu for chat, map, goals and settings'];
       tips.forEach((t, i) => setTimeout(() => pushToast(t, 'tip', true), 2500 + i * 4200));
     }
   } catch { /* storage blocked: skip tips */ }
@@ -3151,6 +3151,19 @@ function boot() {
   $('btn-launchpad').onclick = () => setPanel('launchpad');
   $('btn-settings').onclick = () => setPanel('settings');
   $('btn-goals').onclick = () => setPanel('goals');
+  { // Elysium Hub stations: a one-tap button appears next to a station (Launchpad, Badges, Travel)
+    const b = document.createElement('button'); b.id = 'hub-act'; b.type = 'button'; b.hidden = true; document.body.appendChild(b);
+    const TXT = { launchpad: 'Open the Launchpad', passport: 'Open Badges and Passport', travel: 'Choose where to travel' };
+    let cur = '';
+    b.onclick = () => { if (cur) setPanel(cur); };
+    setInterval(() => {
+      try {
+        if (state.city !== 'elysiumhub' || !player || !worldData || !worldData.places || state.panel !== 'none' || state.transit) { b.hidden = true; return; }
+        const hit = worldData.places.find(p => p.act && Math.hypot(p.x - player.x, p.z - player.z) < (p.r || 6) + 3);
+        cur = hit ? hit.act : ''; b.hidden = !hit; if (hit) b.textContent = TXT[hit.act] || 'Open';
+      } catch { b.hidden = true; }
+    }, 500);
+  }
   $('st-sound').onclick = () => { $('btn-mute').onclick(); prefSet('muted', state.muted ? '1' : '0'); renderSettings(); };
   $('st-help').onclick = () => setPanel('help');
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.onclick = () => { prefSet('quality', b.dataset.q); sizeRenderer(); renderSettings(); });

@@ -64,6 +64,7 @@ export const CITY_AIRPORTS = {
   amsterdam: { name: 'Schiphol', code: 'AMS' },
   lisbon: { name: 'Humberto Delgado Airport', code: 'LIS' },
   lima: { name: 'Jorge Chavez Intl', code: 'LIM' },
+  elysiumhub: { name: 'Elysium Hub Skyport', code: 'ELY' },
   marrakesh: { name: 'Marrakesh Menara', code: 'RAK' },
   madrid: { name: 'Adolfo Suarez Madrid-Barajas', code: 'MAD' },
   nairobi: { name: 'Jomo Kenyatta Intl', code: 'NBO' },
@@ -110,6 +111,7 @@ export const LANDMARK_FACTS = {
   amsterdam: 'A church tower with a golden crown above the canal ring.',
   lisbon: 'A statue-topped column that looks down Lisbon\'s grand avenue toward the river.',
   lima: 'A cathedral with two towers on the main square of a colonial capital.',
+  elysiumhub: 'A glowing orange spire where every explorer starts. Roads, ferries and flights all leave from here.',
   marrakesh: 'A twelfth-century minaret that towers over the old medina.',
   madrid: 'A neoclassical gate built for a king in 1778.',
   nairobi: 'A tower in the middle of the city, with a rooftop helipad.',
@@ -586,8 +588,10 @@ Object.assign(CITY_DEFS, {
   lagos: { name: 'Lagos', sun: ['#ffe8c0', 2.0], ground: '#a89a7a', sky: '#a8d0e8', fog: '#d8e0d8', bld: ['#e8d8b0', '#d4a878', '#c88a5a', '#e0c890'], water: 'east', landmark: 'lagoslight', tree: '#3a8a3a' },
   stockholm: { name: 'Stockholm', sun: ['#f0e8d0', 1.85], ground: '#9a9a8a', sky: '#a8c8e0', fog: '#d0dce4', bld: ['#e8d0a8', '#c8784a', '#d8a86a', '#b86a4a'], water: 'east', landmark: 'cityhall', tree: '#4a8a4a' },
   kualalumpur: { name: 'Kuala Lumpur', sun: ['#fff0c8', 2.05], ground: '#8fa878', sky: '#a4d8f0', fog: '#d0e4e4', bld: ['#c8d8dc', '#a4bcc4', '#e4dcc8', '#8fa8b4'], water: null, landmark: 'petronas', tree: '#3a8a46', river: [[34, -110, -26, -56], [-28, -110, -26, -56], [-26, -56, -46, 26], [-46, 26, -30, 48], [-30, 48, -30, 110]] }, /* Update 90: Klang NE arm + Gombak N arm meet at the sourced confluence (Masjid Jamek NW of KLCC), merged Klang exits toward the SW - bearings sourced, schematic straight bands, dev/HK-SOURCES.md */
+  elysiumhub: { name: 'Elysium Hub', sun: ['#ffd9b0', 2.3], ground: '#6a6e7c', sky: '#4a5a98', fog: '#6a6490', bld: ['#2d3240', '#3c4254', '#4a3a36', '#252a36'], landmark: 'elysiumspire', tree: '#c8702a' },
 });
 Object.assign(LANDMARK_NAMES, {
+  elysiumhub: 'Elysium Spire (Elysium Hub)',
   rome: 'Colosseum-inspired arena (Rome)', berlin: 'TV tower-inspired spire (Berlin)', moscow: 'Onion-domed cathedral-inspired landmark (Moscow)', beijing: 'Tiered-roof temple-inspired hall (Beijing)',
   seoul: 'Hilltop tower-inspired landmark (Seoul)', bangkok: 'Wat Arun-inspired riverside prangs (Bangkok)', hongkong: 'Harbour skyline-inspired towers (Hong Kong)', losangeles: 'Hillside letters-inspired sign (Los Angeles)',
   mexicocity: 'Stepped pyramid-inspired landmark (Mexico City)', buenosaires: 'Obelisk-inspired landmark (Buenos Aires)', lisbon: 'Column monument-inspired landmark (Lisbon)', amsterdam: 'Church tower-inspired landmark (Amsterdam)', madrid: 'Neoclassical gate-inspired landmark (Madrid)', marrakesh: 'Minaret-inspired landmark (Marrakesh)', lima: 'Twin-tower cathedral-inspired landmark (Lima)', nairobi: 'Conference tower-inspired landmark (Nairobi)', jakarta: 'Obelisk-and-flame-inspired landmark (Jakarta)', bogota: 'Hilltop church-inspired landmark (Bogotá)', auckland: 'Needle tower-inspired landmark (Auckland)', lagos: 'Harbour lighthouse-inspired landmark (Lagos)', stockholm: 'City hall tower-inspired landmark (Stockholm)', kualalumpur: 'Twin towers-inspired landmark (Kuala Lumpur)', toronto: 'Needle tower-inspired landmark (Toronto)', athens: 'Columned hilltop temple-inspired landmark (Athens)',
@@ -612,6 +616,7 @@ Object.assign(STYLE, {
   lagos: { roof: 'flat', hmax: 12, prop: 'cafe', pc: '#d9802a' },
   stockholm: { roof: 'slant', hmax: 9, prop: 'cafe', pc: '#b86a4a' },
   kualalumpur: { roof: 'flat', hmax: 14, prop: 'cafe', pc: '#2a7a6a' },
+  elysiumhub: { roof: 'flat', hmax: 16, prop: 'cafe', pc: '#f08a2a' },
 });
 { const mk = (a, b, c, d, e) => ({ flower: a, mango: b, jackfruit: c, umbrella: d, banana: e }), coin = ['Gold coin', 'coin', '#ffd23f'];
   Object.assign(CITY_ITEMS, {
@@ -637,6 +642,7 @@ Object.assign(STYLE, {
     bogota: mk(['Frailejón', 'flower', '#c8d46a'], ['Emerald', 'gem', '#2ab87a'], ['Tinto coffee', 'cup', '#4a2e1a'], ['Ruana poncho', 'disc', '#8a5a3a'], coin),
     bogotadowntown: mk(['Frailejón', 'flower', '#c8d46a'], ['Emerald', 'gem', '#2ab87a'], ['Tinto coffee', 'cup', '#4a2e1a'], ['Chicha', 'cup', '#d9b06a'], coin),
     lagosisland: mk(['Hibiscus (zobo)', 'flower', '#c8302a'], ['Kola nut', 'ball', '#8a5a3a'], ['Jollof rice', 'dome', '#d9702a'], ['Suya skewers', 'ball', '#a8502a'], coin),
+    elysiumhub: mk(['Elysium shard', 'gem', '#ff8a2a'], ['Orange ember', 'disc', '#ff6a10'], ['Hub token', 'coin', '#ffb347'], ['Skyport ticket', 'box', '#f2e8d8'], ['Spark', 'flower', '#ffd27a']),
     auckland: mk(['Pohutukawa blossom', 'flower', '#e03a2a'], ['Paua shell', 'gem', '#3aa89a'], ['Flat white', 'cup', '#c9a06a'], ['Silver fern', 'disc', '#b8c4b0'], coin),
     lagos: mk(['Hibiscus (zobo)', 'flower', '#c8302a'], ['Kola nut', 'ball', '#8a5a3a'], ['Jollof rice', 'dome', '#d9702a'], ['Ankara print', 'disc', '#e8a02a'], coin),
     stockholm: mk(['Wildflower', 'flower', '#7ab8e0'], ['Lingonberry', 'ball', '#c03040'], ['Kanelbulle', 'dome', '#c98a4a'], ['Dala horse', 'disc', '#c8302a'], coin),
@@ -1072,6 +1078,16 @@ Object.assign(LM, {
     for (const a of [0, 1.5708, 3.1416, 4.7124]) { const wn = put(g, box(.5, .7, .1, DK), Math.sin(a) * 1.08, 16.6, Math.cos(a) * 1.08); wn.rotation.y = a; wn.castShadow = false; } // the sourced four apex windows, one per side (proud .05 of the face)
     put(g, box(.9, 1.6, .12, '#4a4640'), 0, 2.2, 1.33).castShadow = false; // entrance door on the south face
     return 12 * 20 / 42; },
+  elysiumspire(g) { // Elysium Hub spire: original stylised design, dark steel with orange light rings. Not a real building.
+    const steel = '#1b1f2a', glow = { emissive: '#ff7a1a', emissiveIntensity: .9 };
+    put(g, cyl(5.2, 5.6, .5, 24, '#2a2e3a'), 0, .25, 0);
+    put(g, cyl(4.2, 4.4, .25, 24, '#ff8a2a', glow), 0, .62, 0);
+    put(g, cyl(.7, 1.5, 15.5, 8, steel), 0, 8.25, 0);
+    for (const [y, r] of [[3.2, 2.6], [6.4, 2.1], [9.6, 1.6], [12.4, 1.2]]) put(g, cyl(r, r, .22, 20, '#ff8a2a', glow), 0, y, 0);
+    for (const a of [0, 1.571, 3.142, 4.712]) { const f = put(g, box(.35, 9.5, .7, steel), Math.cos(a) * 1.9, 4.9, Math.sin(a) * 1.9); f.rotation.y = -a; f.rotation.z = Math.cos(a) * .05; }
+    put(g, cyl(.9, .5, 1.6, 8, '#ffb347', glow), 0, 16.6, 0);
+    put(g, cone(.5, 3.2, 8, '#ff8a2a', glow), 0, 18.9, 0);
+    return 5.4; },
   cntower(g) { // CN-Tower-inspired, grounded in Wikipedia ('CN Tower'): 553 m concrete tower; 'hexagonal core to The Top, with three support legs blended into the hexagon below the main level, forming a large Y-shape structure at the ground level'; main pod with lit ring, smaller SkyPod near the top, antenna spire.
     // Stylized silhouette grammar, not surveyed. Rebuilt at natural height 19.6 (old 58-tall build squashed to .224 under the h13 cap and read as a roadside bollard); toronto's landmark cap raised to 20 (same precedent as newyork:14/rio:12/dubai:20) because the tower's identity IS its height. return 3.5 matches the actual ground footprint (Y-leg tips ~2.5); old squashed disc was 1.345.
     const conc = '#e8e8e4', pod = '#d4d8dc', pOpt = { emissive: '#c9cdd2', emissiveIntensity: .22 }; // gentle self-light so the pod underside stays concrete, not mud
@@ -1099,6 +1115,7 @@ export const STAGE_THEMES = {
     bogotadowntown: { roof: 'marquee', bd: 'bands', c1: '#8a4a3a', c2: '#e8c766', name: 'La Candelaria stage' }, /* Update 124: the district has a real auto-sited stage - name it honestly instead of the generic 'City stage' fallback */
     lagosisland: { roof: 'marquee', bd: 'bands', c1: '#2a6a3a', c2: '#e8c766', name: 'Marina stage' }, /* Update 124: district stage honestly named (the district fronts the Marina) */
     auckland: { roof: 'marquee', bd: 'bands', c1: '#1a4a5a', c2: '#e8e4d8', name: 'City of Sails stage' },
+    elysiumhub: { roof: 'marquee', bd: 'bands', c1: '#1c2030', c2: '#ff8a2a', name: 'Hub stage' },
     lagos: { roof: 'marquee', bd: 'bands', c1: '#2a6a3a', c2: '#e8c766', name: 'Afrobeats stage' },
     stockholm: { roof: 'marquee', bd: 'bands', c1: '#2a5a8a', c2: '#e8c766', name: 'Midsommar stage' },
     kualalumpur: { roof: 'tier', bd: 'rays', c1: '#1a5a4a', c2: '#e8c766', name: 'KLCC stage' },
@@ -1786,7 +1803,7 @@ const PLAZA_NOTCH = {
   } else put(world, cyl(20, 20, .3, 24, plaza), 0, .75, -26).castShadow = false;
   const lm = new THREE.Group(); lm.position.set(0, .7, -26); world.add(lm);
   let lr = LM[def.landmark](lm);
-  { const bb = new THREE.Box3().setFromObject(lm); const hgt = bb.max.y - bb.min.y; const cap = ({ rio: 20, newyork: 14, dubai: 20, toronto: 20, berlin: 20, seoul: 20, paris: 20, london: 20, buenosaires: 20, bangkok: 19, beijing: 20, athens: 20, nairobi: 20, jakarta: 20, madrid: 20, marrakesh: 20, lima: 20, lisbon: 20, amsterdam: 20, bogota: 20, auckland: 21, lagos: 18, stockholm: 21, kualalumpur: 20, moscow: 20, tokyo: 20, istanbul: 20 })[id] || 13; if (hgt > cap) { const k = cap / hgt; lm.scale.setScalar(k); lr = lr * k;
+  { const bb = new THREE.Box3().setFromObject(lm); const hgt = bb.max.y - bb.min.y; const cap = ({ rio: 20, newyork: 14, dubai: 20, toronto: 20, berlin: 20, seoul: 20, paris: 20, london: 20, buenosaires: 20, bangkok: 19, beijing: 20, athens: 20, nairobi: 20, jakarta: 20, madrid: 20, marrakesh: 20, lima: 20, lisbon: 20, amsterdam: 20, bogota: 20, auckland: 21, lagos: 18, stockholm: 21, kualalumpur: 20, elysiumhub: 22, moscow: 20, tokyo: 20, istanbul: 20 })[id] || 13; if (hgt > cap) { const k = cap / hgt; lm.scale.setScalar(k); lr = lr * k;
     if (id === 'london') colliders.push({ x: 0, z: -26 + 10 * k, r: Math.hypot(8, 4) * k }); } } // clock's palace wing (local box 8x16 at z=10, running south along the bank) would otherwise clip through players past the main disc
   colliders.push({ x: 0, z: -26, r: lr });
   places.push({ name: null, x: 0, z: -26, r: 20 });
@@ -2155,6 +2172,7 @@ const PLAZA_NOTCH = {
     toronto: { P: 22, LW: 9, plaza: 'pavilion' },
     sydney: { P: 21, LW: 8, plaza: 'pavilion' },
     kualalumpur: { P: 20, LW: 7, plaza: 'fountain' },
+    elysiumhub: { P: 22, LW: 8, plaza: 'pavilion' },
   };
   // street lattice inside the quarter: real lanes between blocks, per-theme block pitch and building mix
   const qCands = [];
@@ -2547,6 +2565,24 @@ const PLAZA_NOTCH = {
         }
       }
       added++;
+    }
+  }
+  if (id === 'elysiumhub') { // Elysium Hub stations: four solid pavilions on a ring round the spire. Each place carries an `act` that the game turns into a one-tap button (Launchpad, Badges, Travel). Original design, no real-world brands.
+    const STAT = [['Launchpad Dock', 'launchpad', '#ff8a2a', 0.5], ['Badge Hall', 'passport', '#ffd27a', 2.1], ['Skyport Gate', 'travel', '#7ab8ff', 3.7], ['Token Wall', 'launchpad', '#ff6a3a', 5.2]];
+    const okSpot = (x, z) => Math.abs(x) < S - 20 && Math.abs(z) < S - 20 && inLand(x, z) && !roadAsphalt(x, z, 6) && !colliders.some(c => c.hw !== undefined ? Math.abs(x - c.x) < c.hw + 4.5 && Math.abs(z - c.z) < c.hd + 4 : Math.hypot(x - c.x, z - c.z) < (c.r || 0) + 4.5) && !places.some(p => Math.hypot(p.x - x, p.z - z) < (p.r || 6) + 4);
+    for (const [label, act, col, a0] of STAT) {
+      let spot = null;
+      for (let rr = 32; rr <= 90 && !spot; rr += 3) for (let da = 0; da < 1.6 && !spot; da += .1) for (const sg of [1, -1]) { const a = a0 + sg * da, x = Math.round(Math.cos(a) * rr), z = Math.round(Math.sin(a) * rr - 26 + 26); if (okSpot(x, z)) { spot = [x, z]; break; } }
+      if (!spot) continue;
+      const [x, z] = spot, glow = { emissive: col, emissiveIntensity: .8 };
+      put(world, box(7, .5, 5, '#20242f'), x, .87, z);
+      for (const [dx, dz] of [[-3, -2], [3, -2], [-3, 2], [3, 2]]) put(world, box(.4, 3.4, .4, '#2c3140'), x + dx, 2.5, z + dz);
+      put(world, box(7.6, .35, 5.6, col, glow), x, 4.35, z).castShadow = false;
+      put(world, box(5.4, .9, .15, '#14171f'), x, 3.3, z - 2.05);
+      put(world, box(4.8, .35, .2, col, glow), x, 3.3, z - 2.1).castShadow = false;
+      if (label === 'Token Wall') for (let k = 0; k < 7; k++) put(world, box(.5, 1.2 + (k % 3) * .7, .5, col, glow), x - 3 + k, 2 + (k % 3) * .35, z + 3.2).castShadow = false;
+      colliders.push({ x, z, hw: 3.6, hd: 2.6 });
+      places.push({ name: label + ' (Elysium Hub)', x, z: z + 3.5, r: 7, act });
     }
   }
   const clothingVenue=buildClothingVenue(world,colliders,places,id);

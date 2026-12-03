@@ -46,6 +46,7 @@ const CITIES = [
   ['lagos', 'Lagos', 'Èkó', 'Nigeria'], ['lagosisland', 'Lagos - Lagos Island', 'Lagos Island', 'Nigeria', 'lagos', '5.3km N of the lighthouse'], /* Update 124: anchored district of lagos (123 mechanism); note = real offset Beecroft Point lighthouse (6.403278,3.383833) -> Cathedral Church of Christ (6.4508,3.3902): 5.25km N + 0.70km E */
   ['stockholm', 'Stockholm', 'Stockholm', 'Sweden'],
   ['kualalumpur', 'Kuala Lumpur', 'Kuala Lumpur', 'Malaysia'],
+  ['elysiumhub', 'Elysium Hub', 'Elysium Hub', 'Elysium'],
 ];
 if (process.env.DEV_PRAGUE) CITIES.push(['prague', 'Prague', 'Praha', 'Czechia']); /* Update 167: LOCAL-DEV opt-in registration only - production never sets DEV_PRAGUE (Main 6:13: env-gated, never default) */
 const CITY_GOAL = 500; // shared goal: points collected together in a city
