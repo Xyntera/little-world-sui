@@ -14,6 +14,7 @@ import * as THREE from '/vendor/three.module.js';
 import { buildWorld, DISTRICTS, WORLD, districtAt, districtZone, shoreXAt } from '/world.js';
 import { buildCity, CITY_DEFS, CITY_AIRPORTS, LANDMARK_NAMES, LANDMARK_FACTS, CITY_ITEMS, STAGE_THEMES } from '/cities.js';
 import { buildTransit, roadX, roadPhase } from '/transit.js';
+import { loadGlbVehicle, GLB_VEH } from '/vehicles-glb.js';
 import { LAND_PATH } from '/worldmap.js';
 import { createDiscovery } from '/discovery.js';
 import { createOuting } from '/city-outing.js';
@@ -713,6 +714,7 @@ function buildVehicle(kind, color) {
 const VEH_COLORS = ['#d94b3d', '#2f7fd1', '#e8b923', '#2fa86a', '#8a4fc7'];
 // Avatar, vehicle, pickup and beach-ball builders own their geometry/materials; parked models are reused until clearParked.
 function disposeVehicleModel(root) {
+  if (root.userData && root.userData.sharedAssets) return; // GLB kit instances share cached geometry/materials
   const geometries = new Set(), materials = new Set();
   root.traverse(o => { if(o.geometry)geometries.add(o.geometry); if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m)); });
   geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose());
@@ -733,6 +735,11 @@ function setVehicle(holder, kind, seed, existingModel=null) {
     holder.veh.position.copy(holder.group.position); holder.veh.rotation.y = holder.group.rotation.y;
     scene.add(holder.veh);
     holder.group.visible = !VEH[kind].hide;
+    if (!existingModel && GLB_VEH[kind]) { const built = holder.veh; // detailed kit body replaces the placeholder when loaded
+      loadGlbVehicle(kind).then(model => { if (!model || holder.veh !== built || holder.vkind !== kind) return;
+        scene.remove(built); disposeVehicleModel(built);
+        model.position.copy(built.position); model.rotation.copy(built.rotation);
+        holder.veh = model; scene.add(model); }); }
   }
 }
 function syncVehicle(holder) {
