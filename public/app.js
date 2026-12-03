@@ -3162,7 +3162,18 @@ function boot() {
         const hit = worldData.places.find(p => p.act && Math.hypot(p.x - player.x, p.z - player.z) < (p.r || 6) + 3);
         cur = hit ? hit.act : ''; b.hidden = !hit; if (hit) b.textContent = TXT[hit.act] || 'Open';
       } catch { b.hidden = true; }
+      try { if (state.city === 'elysiumhub' && !state._hubNotice) { state._hubNotice = true; pushToast('Hub price boards show live market data. Not endorsed, not financial advice.', 'hubnote'); } } catch { /* cosmetic */ }
     }, 500);
+    // live price boards: refresh every 30 s while in the Hub; a failed fetch shows "price unavailable", never an old or guessed number
+    let lastP = 0, lastLeds = null;
+    setInterval(async () => {
+      if (state.city !== 'elysiumhub' || document.hidden) return;
+      const leds = worldData && worldData.group && worldData.group.userData && worldData.group.userData.leds; if (!leds || !leds.length) return;
+      if (leds === lastLeds && Date.now() - lastP < 29000) return;
+      lastLeds = leds; lastP = Date.now();
+      let rows = null; try { const r = await api('/hub/prices'); rows = r && r.tokens; } catch { rows = null; }
+      for (const l of leds) l.draw(rows ? (rows.find(t => t.sym === l.sym) || { usd: null }) : { usd: null });
+    }, 2000);
   }
   $('st-sound').onclick = () => { $('btn-mute').onclick(); prefSet('muted', state.muted ? '1' : '0'); renderSettings(); };
   $('st-help').onclick = () => setPanel('help');

@@ -2585,6 +2585,38 @@ const PLAZA_NOTCH = {
       places.push({ name: label + ' (Elysium Hub)', x, z: z + 3.5, r: 7, act });
     }
   }
+  if (id === 'elysiumhub') { // Token district: one tower per verified Elysium token, each with a glowing emblem and an LED price board that the game fills from /api/hub/prices. No price is ever drawn here: the board starts empty and says "price unavailable" until live data arrives.
+    const TOK = [['MONTRA', 'Montra', '#ff8a2a', 0.1], ['HYPE', 'Hyperliquid HYPE', '#6affd0', 1.35], ['KNTQ', 'Kinetiq', '#7ab8ff', 2.6], ['KLASH', 'Klash', '#ff5a8a', 3.85], ['ICE', 'Iceberg', '#9fe8ff', 5.1]];
+    const okT = (x, z) => Math.abs(x) < S - 20 && Math.abs(z) < S - 20 && inLand(x, z) && !roadAsphalt(x, z, 7) && !colliders.some(c => c.hw !== undefined ? Math.abs(x - c.x) < c.hw + 5 && Math.abs(z - c.z) < c.hd + 5 : Math.hypot(x - c.x, z - c.z) < (c.r || 0) + 5) && !places.some(p => Math.hypot(p.x - x, p.z - z) < (p.r || 6) + 5);
+    world.userData.leds = world.userData.leds || [];
+    for (const [sym, name, col, a0] of TOK) {
+      let spot = null;
+      for (let rr = 46; rr <= 100 && !spot; rr += 3) for (let da = 0; da < 2.4 && !spot; da += .1) for (const sg of [1, -1]) { const a = a0 + sg * da, x = Math.round(Math.cos(a) * rr), z = Math.round(Math.sin(a) * rr); if (okT(x, z)) { spot = [x, z]; break; } }
+      if (!spot) continue;
+      const [x, z] = spot, glow = { emissive: col, emissiveIntensity: .9 }, face = Math.atan2(0 - x, -26 - z);
+      const tower = new THREE.Group(); tower.position.set(x, 0, z); tower.rotation.y = face; world.add(tower);
+      put(tower, box(6.4, 11, 5.2, '#1b1f2a'), 0, 6.1, 0);
+      put(tower, box(6.8, .5, 5.6, col, glow), 0, 11.7, 0).castShadow = false;
+      put(tower, box(6.8, .3, 5.6, col, glow), 0, .8, 0).castShadow = false;
+      const coin = put(tower, cyl(1.5, 1.5, .35, 28, col, glow), 0, 13.6, 0); coin.rotation.x = Math.PI / 2; coin.castShadow = false;
+      put(tower, cyl(.18, .18, 1.6, 8, '#2c3140'), 0, 12.5, 0);
+      const cv = document.createElement('canvas'); cv.width = 320; cv.height = 160;
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const led = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: tex })); led.position.set(0, 6.6, 2.7); tower.add(led);
+      put(tower, box(5.9, 3.1, .12, '#0a0c12'), 0, 6.6, 2.58).castShadow = false;
+      const rec = { sym, name, col, cv, tex };
+      rec.draw = (row) => { const g = cv.getContext('2d'); g.fillStyle = '#07080c'; g.fillRect(0, 0, 320, 160); g.fillStyle = col; g.font = 'bold 34px monospace'; g.fillText('$' + sym, 14, 44);
+        g.font = '16px monospace'; g.fillStyle = '#9aa0ac'; g.fillText(name.slice(0, 22), 14, 70);
+        const ok = row && typeof row.usd === 'number'; g.fillStyle = ok ? '#ffd9a0' : '#8a8f9a';
+        if (ok) { const v = row.usd, t = v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v >= 0.01 ? v.toFixed(4) : v.toPrecision(3); g.font = 'bold 48px monospace'; g.fillText('$' + t, 14, 124);
+          if (typeof row.change24hPct === 'number') { g.font = 'bold 22px monospace'; g.fillStyle = row.change24hPct >= 0 ? '#5dff9a' : '#ff6a6a'; g.fillText((row.change24hPct >= 0 ? '+' : '') + row.change24hPct + '%', 215, 44); } }
+        else { g.font = 'bold 26px monospace'; g.fillText(row ? 'price unavailable' : 'loading...', 14, 120); }
+        g.fillStyle = col; g.fillRect(0, 150, 320, 10); tex.needsUpdate = true; };
+      rec.draw(null); world.userData.leds.push(rec);
+      colliders.push({ x, z, hw: 4.4, hd: 4.4 });
+      places.push({ name: '$' + sym + ' Tower (Elysium Hub)', x: x + Math.sin(face) * 5.5, z: z + Math.cos(face) * 5.5, r: 6 });
+    }
+  }
   const clothingVenue=buildClothingVenue(world,colliders,places,id);
   return {
     clothingVenue,

@@ -728,6 +728,7 @@ const BADGE_DEFS = [
   { id: 4, name: 'Legend', rule: 'Earn 1000 points in Season 1.', ok: p => Number(p.points) >= 1000 }
 ];
 const attestHits = new Map();
+const hubPriceCache = { at: 0, body: null };
 const montraCache = { at: 0, body: null, cfg: null };
 const FOUNDER_CAP = 1000, DROP_REWARD = 100, DROP_RADIUS = 7;
 let founderCache = { at: 0, map: new Map() };
@@ -950,6 +951,27 @@ async function handleApi(req, res, url, parts) {
       } catch { if (!montraCache.body) return send(res, 502, { error: 'Montra is not reachable right now' }); }
     }
     return send(res, 200, montraCache.body);
+  }
+  /* ---- Elysium Hub price boards. Prices come only from Montra's own API (hypercore quotes for HYPE and KNTQ, launch price for MONTRA, pool price for KLASH). Nothing is hard-coded; an unverifiable token returns null and the board says "price unavailable". ---- */
+  if (req.method === 'GET' && url.pathname === '/api/hub/prices') {
+    const now = Date.now();
+    if (!hubPriceCache.body || now - hubPriceCache.at > 30000) {
+      try {
+        const J = u => fetch(u, { signal: AbortSignal.timeout(6000) }).then(r => { if (!r.ok) throw new Error('bad status'); return r.json(); });
+        const [cfg, klash, montra] = await Promise.all([J('https://api.montramarkets.xyz/api/config'), J('https://api.montramarkets.xyz/api/tokens/0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373').catch(() => null), J('https://api.montramarkets.xyz/api/tokens/0x063f7cc5339f92a5fd7baf3d22233044fda1f327').catch(() => null)]);
+        const q = sym => (cfg.quotes || []).find(x => x.symbol === sym);
+        const num = v => (typeof v === 'number' && isFinite(v) && v > 0) ? v : null;
+        const row = (sym, name, usd, source, change, at) => ({ sym, name, usd: num(usd), source: num(usd) ? source : null, change24hPct: typeof change === 'number' && isFinite(change) ? Math.round(change * 10) / 10 : null, at: at || null });
+        hubPriceCache.body = { fetchedAt: now, tokens: [
+          row('MONTRA', 'Montra', (montra && montra.priceUsd) || (q('MONTRA') && q('MONTRA').usd), 'montramarkets.xyz', montra && montra.change24hPct),
+          row('HYPE', 'Hyperliquid HYPE', q('HYPE') && q('HYPE').usd, 'Hyperliquid spot via montramarkets.xyz', null, q('HYPE') && q('HYPE').usdAt),
+          row('KNTQ', 'Kinetiq', q('KNTQ') && q('KNTQ').usd, 'Hyperliquid spot via montramarkets.xyz', null, q('KNTQ') && q('KNTQ').usdAt),
+          row('KLASH', 'Klash', klash && klash.priceUsd, 'montramarkets.xyz pool price', klash && klash.change24hPct),
+          row('ICE', 'Iceberg', null, null, null) ] };
+        hubPriceCache.at = now;
+      } catch { if (!hubPriceCache.body) return send(res, 502, { error: 'prices unavailable' }); }
+    }
+    return send(res, 200, hubPriceCache.body);
   }
   /* ---- Season badges on Elysium (VagroBadges, soulbound). The server only signs for facts it can verify. ---- */
   if (req.method === 'GET' && url.pathname === '/api/badges/info') {
