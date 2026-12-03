@@ -326,6 +326,7 @@ function renderSettings() {
   const q = prefGet('quality', 'auto'), t = prefGet('text', '1');
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.classList.toggle('is-on', b.dataset.q === q));
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.classList.toggle('is-on', b.dataset.t === t));
+  const hb = $('st-hints'); if (hb) { const on = prefGet('hints', 'off') === 'on'; hb.textContent = on ? 'On' : 'Off'; hb.setAttribute('aria-pressed', String(on)); hb.classList.toggle('is-on', on); }
   const s = $('st-sound'); s.textContent = state.muted ? 'Off' : 'On'; s.setAttribute('aria-pressed', String(!state.muted)); s.classList.toggle('is-on', !state.muted);
 }
 const GOALS = [['collect', 'Collect 5 items', 5], ['stamp', 'Stamp a landmark', 1], ['chat', 'Say hello in chat', 1], ['city', 'Visit 2 cities', 2]];
@@ -2074,7 +2075,7 @@ function loop(t) {
   updateBalls(dt); // 118v
   updateWaves(dt); // 118x
   if (t - localMapLast > 250) { localMap.tick(state.city, cam.yaw);discovery.tick();outing.render();if(state.panel==='explore'){drawExploreMap($('explore-map-preview'),worldData,player);outing.render();footballVisit.render();} localMapLast = t; }
-  { const lh = $('landmark-hint'), nm = (state.transit || state._protoPrague) ? null : LANDMARK_NAMES[state.city]; if (lh) { if (state._protoPrague && player && state.stage === 'play') { lh.hidden = false; const t = 'Prague (proto) · local dev preview · schematic geography · no stamps or points in preview'; if (lh.textContent !== t) lh.textContent = t; } else if (state.transit && player) { /* Update 168a: proto branch first - nm null above keeps the stamp/arrival branch unreachable in preview */ lh.hidden = false; const bc = worldData.transit && worldData.transit.beacon; const d = bc ? Math.max(0, Math.round(Math.hypot(player.x - bc.x, player.z - bc.z) - bc.r)) : 0; const t = (state.transit.kind === 'air' ? 'Flight to ' : 'Crossing to ') + state.transit.label + ' · ' + d + ' m to the beacon' + ' · schematic crossing, just you out here'; if (lh.textContent !== t) lh.textContent = t; } else if (nm && player && state.stage === 'play') { lh.hidden = false; const dist = Math.round(Math.hypot(player.x, player.z + 26)); const t = discovery.hudHint || 'Landmark (low-poly): ' + nm + ' · ' + dist + ' m' + ((state._passport && state._passport[state.city]) ? ' · ★ stamped in your passport' : ' · ☆ walk up to stamp it') + ((state._travFound && state._travFound[state.city]) ? ' · ☺ little traveler met' : ' · ☺ find the little traveler'); if (lh.textContent !== t) lh.textContent = t;
+  { const lh = $('landmark-hint'), nm = (state.transit || state._protoPrague) ? null : LANDMARK_NAMES[state.city]; if (lh) { if (state._protoPrague && player && state.stage === 'play') { lh.hidden = false; const t = 'Prague (proto) · local dev preview · schematic geography · no stamps or points in preview'; if (lh.textContent !== t) lh.textContent = t; } else if (state.transit && player) { /* Update 168a: proto branch first - nm null above keeps the stamp/arrival branch unreachable in preview */ lh.hidden = false; const bc = worldData.transit && worldData.transit.beacon; const d = bc ? Math.max(0, Math.round(Math.hypot(player.x - bc.x, player.z - bc.z) - bc.r)) : 0; const t = (state.transit.kind === 'air' ? 'Flight to ' : 'Crossing to ') + state.transit.label + ' · ' + d + ' m to the beacon' + ' · schematic crossing, just you out here'; if (lh.textContent !== t) lh.textContent = t; } else if (nm && player && state.stage === 'play') { lh.hidden = false; const dist = Math.round(Math.hypot(player.x, player.z + 26)); const hintsOn = prefGet('hints', 'off') === 'on', nmShort = nm.replace(/ \([^)]*\)\s*$/, ''); const t = discovery.hudHint || (hintsOn ? 'Landmark (low-poly): ' + nm + ' · ' + dist + ' m' + ((state._passport && state._passport[state.city]) ? ' · ★ stamped in your passport' : ' · ☆ walk up to stamp it') + ((state._travFound && state._travFound[state.city]) ? ' · ☺ little traveler met' : ' · ☺ find the little traveler') : nmShort + ' · ' + dist + ' m' + ((state._passport && state._passport[state.city]) ? ' · ★' : '')); if (lh.textContent !== t) lh.textContent = t;
       // landmark arrival moment: first entry into the landmark disc per city visit - client-side only, session state only
       if (state._lmCity !== state.city) { state._lmCity = state.city; state._lmR = 0; state._lmArrived = false; hideArrival(); }
       if (!state._lmR) { let r = 0; for (const c of (worldData.colliders || [])) if (c.x === 0 && c.z === -26 && !c.off && c.r > r) r = c.r; state._lmR = r || 8; }
@@ -3038,7 +3039,7 @@ function startPresence() {
     if (!localStorage.getItem('vagro.tips1')) {
       localStorage.setItem('vagro.tips1', '1');
       const tips = ['Start at the Hub. Pick a place on the map and travel by walking, taxi, ferry or plane', 'Drag the left side of the screen to walk', 'Walk into glowing items to collect points', 'Open Menu for chat, map, goals and settings'];
-      tips.forEach((t, i) => setTimeout(() => pushToast(t, 'tip', true), 2500 + i * 4200));
+      if (prefGet('hints', 'off') === 'on') tips.forEach((t, i) => setTimeout(() => pushToast(t, 'tip', true), 2500 + i * 4200));
     }
   } catch { /* storage blocked: skip tips */ }
   { // connection state: tell the player when they are offline, and refresh at once on return so frozen or ghost players clear
@@ -3162,7 +3163,7 @@ function boot() {
         const hit = worldData.places.find(p => p.act && Math.hypot(p.x - player.x, p.z - player.z) < (p.r || 6) + 3);
         cur = hit ? hit.act : ''; b.hidden = !hit; if (hit) b.textContent = TXT[hit.act] || 'Open';
       } catch { b.hidden = true; }
-      try { if (state.city === 'elysiumhub' && !state._hubNotice) { state._hubNotice = true; pushToast('Hub price boards show live market data. Not endorsed, not financial advice.', 'hubnote'); } } catch { /* cosmetic */ }
+      try { if (state.city === 'elysiumhub' && !state._hubNotice) { state._hubNotice = true; if (!localStorage.getItem('vagro.hubnote')) { localStorage.setItem('vagro.hubnote', '1'); pushToast('Hub boards show live market data. Not endorsed, not financial advice.', 'hubnote'); } } } catch { /* cosmetic */ }
     }, 500);
     // live price boards: refresh every 30 s while in the Hub; a failed fetch shows "price unavailable", never an old or guessed number
     let lastP = 0, lastLeds = null;
@@ -3186,6 +3187,7 @@ function boot() {
     }, 200);
   }
   $('st-sound').onclick = () => { $('btn-mute').onclick(); prefSet('muted', state.muted ? '1' : '0'); renderSettings(); };
+  $('st-hints').onclick = () => { prefSet('hints', prefGet('hints', 'off') === 'on' ? 'off' : 'on'); renderSettings(); };
   $('st-help').onclick = () => setPanel('help');
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.onclick = () => { prefSet('quality', b.dataset.q); sizeRenderer(); renderSettings(); });
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.onclick = () => { prefSet('text', b.dataset.t); applyTextScale(); renderSettings(); });
