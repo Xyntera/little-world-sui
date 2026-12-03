@@ -585,7 +585,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 /* ---------- vehicles ---------- */
 const FLY = { minStart: .12, minThrust: .35, taperBelow: .4, climbDrain: .045, hoverDrain: .012, fall: 3.5, refill: .06, reserve: .02 };
-const VEH = { car: { speed: 15, label: 'Car', hide: true }, scooter: { speed: 10.5, label: 'Scooter', hide: false }, roadster: { speed: 20, label: 'Roadster-style car', hide: true }, supercar: { speed: 21, label: 'Wedge supercar', hide: true }, suv: { speed: 14, label: 'SUV', hide: true }, pickup: { speed: 13, label: 'Pickup truck', hide: true }, van: { speed: 12, label: 'Van', hide: true }, taxi: { speed: 13, label: 'Taxi (in-game, no fares)', hide: true, color: '#f2c21b' }, bike: { speed: 17, label: 'Sport bike', hide: false }, bicycle: { speed: 8, label: 'Bicycle', hide: false }, boat: { speed: 9, label: 'Boat', hide: false }, flyster: { speed: 20, label: 'Sky Roadster-style (fictional)', hide: true, fly: true, color: '#22d3c5' } };
+const VEH = { car: { speed: 15, label: 'Car', hide: true }, scooter: { speed: 10.5, label: 'Scooter', hide: false }, roadster: { speed: 20, label: 'Roadster-style car', hide: true }, supercar: { speed: 21, label: 'Wedge supercar', hide: true }, suv: { speed: 14, label: 'SUV', hide: true }, pickup: { speed: 13, label: 'Pickup truck', hide: true }, van: { speed: 12, label: 'Van', hide: true }, taxi: { speed: 13, label: 'Taxi (in-game, no fares)', hide: true, color: '#f2c21b' }, bike: { speed: 17, label: 'Sport bike', hide: false }, bicycle: { speed: 8, label: 'Bicycle', hide: false }, boat: { speed: 9, label: 'Boat', hide: false }, flyster: { speed: 20, label: 'Sky Roadster-style (fictional)', hide: true, fly: true, color: '#22d3c5' }, plane: { speed: 24, label: 'Prop plane', hide: true, fly: true, color: '#e84a3a' } };
+const FLYK = new Set(['flyster', 'plane']); // kinds that use the thrust-gas flight model (Dec 3: generalized from flyster-only for the prop plane)
 function buildVehicle(kind, color) {
   const g = new THREE.Group();
   const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: .6 }, o || {}));
@@ -618,6 +619,25 @@ function buildVehicle(kind, color) {
     mk(new THREE.CylinderGeometry(.34, .34, 1.1, 10), '#c9ced6', m => { m.rotation.z = Math.PI / 2; m.position.set(0, .98, -1.0); });
     mk(new THREE.BoxGeometry(1.4, .06, 2.6), '#7ff7ff', m => m.position.set(0, .22, 0), { emissive: '#4de8ff', emissiveIntensity: .6, transparent: true, opacity: .55 });
     return r;
+  }
+  if (kind === 'plane') { // Dec 3: high-wing prop plane, original stylized build (user order 12:52: "add airplane"); forward is +z (vehicle convention)
+    add(new THREE.BoxGeometry(1.1, 1.0, 4.6), color, m => m.position.set(0, .95, 0)); // fuselage
+    add(new THREE.CylinderGeometry(.28, .5, .8, 10), color, m => { m.rotation.x = Math.PI / 2; m.position.set(0, .95, 2.55); }); // tapered nose
+    add(new THREE.BoxGeometry(1.02, .55, 1.3), '#9fd3f0', m => m.position.set(0, 1.35, 1.1), GL); // cabin glass
+    add(new THREE.BoxGeometry(7.4, .14, 1.5), color, m => m.position.set(0, 1.78, .3)); // high wing
+    add(new THREE.BoxGeometry(.16, .5, 1.5), color, m => m.position.set(-3.6, 1.55, .3)); // wing tips
+    add(new THREE.BoxGeometry(.16, .5, 1.5), color, m => m.position.set(3.6, 1.55, .3));
+    add(new THREE.BoxGeometry(.14, 1.1, .9), color, m => m.position.set(0, 1.85, -2.15)); // tail fin
+    add(new THREE.BoxGeometry(2.6, .12, .9), color, m => m.position.set(0, 1.45, -2.15)); // stabilizer
+    add(new THREE.BoxGeometry(.5, .16, .3), '#d8d8d8', m => m.position.set(0, 1.55, -2.6)); // tailcone light housing
+    for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(.12, .5, .12), '#8a8f98', m => m.position.set(sx * .55, .35, 1.2)); add(new THREE.BoxGeometry(.12, .5, .12), '#8a8f98', m => m.position.set(sx * .55, .35, -1.0)); } // gear legs
+    wheel(-.55, .18, 1.2, .22); wheel(.55, .18, 1.2, .22); wheel(0, .16, 2.3, .18); // tricycle gear
+    add(new THREE.CylinderGeometry(.12, .12, .3, 8), '#2a2d34', m => { m.rotation.x = Math.PI / 2; m.position.set(0, .95, 2.9); }); // prop hub
+    const prop = add(new THREE.BoxGeometry(.16, 2.2, .05), '#3a3f4a', m => m.position.set(0, .95, 3.02)); prop.name = 'prop';
+    const prop2 = add(new THREE.BoxGeometry(.16, 2.2, .05), '#3a3f4a', m => { m.position.set(0, .95, 3.02); m.rotation.z = Math.PI / 2; });
+    prop.attach(prop2); prop2.position.set(0, 0, 0); // cross blades spin as one
+    tail(-.4, 1.5, -2.6); tail(.4, 1.5, -2.6);
+    return g;
   }
   if (kind === 'car') { // compact hatchback: short, upright, sloped rear glass
     add(new THREE.BoxGeometry(1.6, .6, 3.1), color, m => m.position.y = .62);
@@ -746,7 +766,7 @@ function setVehicle(holder, kind, seed, existingModel=null) {
 function mountHeadlight(holder) { // GTA-style night polish: a single warm beam from the player's own ride (4-wheelers only); remote rides stay unlit for perf
   if (holder !== player || !holder.veh) return;
   const kind = holder.vkind;
-  if (!kind || ({ scooter: 1, bicycle: 1, boat: 1, flyster: 1 })[kind]) return;
+  if (!kind || ({ scooter: 1, bicycle: 1, boat: 1, flyster: 1, plane: 1 })[kind]) return;
   if (!holder.headlight) {
     const L = new THREE.SpotLight('#ffe6b3', 0, 26, .5, .55, 1.0);
     const tgt = new THREE.Object3D(); tgt.position.set(0, -.4, 9);
@@ -761,7 +781,8 @@ function syncVehicle(holder) {
   holder.veh.position.set(g.position.x, g.position.y, g.position.z);
   holder.veh.rotation.y = g.rotation.y;
   const lean = holder._lean || 0; holder.veh.rotation.z = lean; g.rotation.z = lean; // bank rider and vehicle together into turns
-  if (holder.vkind === 'flyster') { const alt = holder.alt || 0; g.position.y += alt; holder.veh.position.y = g.position.y; holder.veh.rotation.z = lean + Math.sin(performance.now() / 500) * .03 * (alt > .3 ? 1 : 0); }
+  if (FLYK.has(holder.vkind)) { const alt = holder.alt || 0; g.position.y += alt; holder.veh.position.y = g.position.y; holder.veh.rotation.z = lean + Math.sin(performance.now() / 500) * .03 * (alt > .3 ? 1 : 0); }
+  if (holder.vkind === 'plane') { const pm = holder.veh.getObjectByName('prop'); if (pm) pm.rotation.z = performance.now() / ((holder.alt || 0) > .3 || holder.moving ? 18 : 90); } // prop: fast in flight, idle tick-over on the ground
   if (holder.vkind === 'scooter' || holder.vkind === 'bike') g.position.y += .45;
   if (holder.vkind === 'bicycle') g.position.y += .5;
   if (holder.vkind === 'boat') { const bob = Math.sin(performance.now() / 600) * .06; holder.veh.position.y = .85 + bob; g.position.y = 1.15 + bob; }
@@ -1501,7 +1522,7 @@ function updatePlayer(dt) {
       player._lean = (player._lean || 0) + (lt - (player._lean || 0)) * Math.min(1, dt * 7); }
   }
   if (!player.moving || !player.vkind) player._lean = (player._lean || 0) * Math.max(0, 1 - dt * 7);
-  if (player.vkind === 'flyster') {
+  if (FLYK.has(player.vkind)) {
     // limited-burst flight (fictional game values): a thrust-gas tank drains while climbing or hovering, thrust tapers when it runs low,
     // an empty tank cushions a controlled descent, and the tank refills on the ground. Landing still only happens on clear ground.
     if (player.gas == null) player.gas = 1;
@@ -1526,7 +1547,7 @@ function updatePlayer(dt) {
       if (player.gas < .2 && !state.gasLowToast) { state.gasLowToast = true; pushToast('Thrust gas low. Land soon, thrust is fading.', 'fly'); }
     } else { player.gas = Math.min(1, player.gas + FLY.refill * dt); if (player.gas > .5) state.gasLowToast = false; }
   }
-  const flying = player.vkind === 'flyster' && (player.alt || 0) > 1.5, overRoofs = false; // building heights are not modelled, so flying cars collide with every building footprint
+  const flying = FLYK.has(player.vkind) && (player.alt || 0) > 1.5, overRoofs = false; // building heights are not modelled, so flying cars collide with every building footprint
   // collisions
   const onBoat = player.vkind === 'boat' && worldData.boat;
   { // resolve collisions and the map edge together: overlapping colliders next to the edge could push each other back inside, so repeat a few passes and fall back to the last valid position
@@ -1561,7 +1582,7 @@ function updatePlayer(dt) {
   if (player.headlight) player.headlight.intensity = player.veh ? 30 : 0; // lit whenever the ride is out; dusk grade is the baseline look
   { const spRaw = player._px !== undefined ? Math.hypot(player.x - player._px, player.z - player._pz) / Math.max(dt, 1e-4) : 0; // u/s actually travelled
     player._kmh = (player._kmh || 0) + (spRaw * 3.6 - (player._kmh || 0)) * Math.min(1, dt * 8); // 1 u = 1 m: u/s * 3.6 = km/h (fictional game scale)
-    const showSp = !!player.vkind && player.vkind !== 'flyster' && state.stage === 'play' && !state.transit;
+    const showSp = !!player.vkind && !FLYK.has(player.vkind) && state.stage === 'play' && !state.transit;
     if (showSp !== !!state._spOn) { state._spOn = showSp; $('speedo').style.display = showSp ? 'block' : 'none'; }
     if (showSp) { const v = Math.round(player._kmh); if (v !== state._spV) { state._spV = v; $('speedo-num').textContent = v; } } }
   updateParked(); updateGate();
@@ -1634,7 +1655,7 @@ function updateCamera(dt) {
     cam._spd = (cam._spd || 0) + (tgt - (cam._spd || 0)) * Math.min(1, dt * 3); }
   const vk = player.vkind, big = vk && vk !== 'scooter' && vk !== 'bicycle', dd = cam.dist * (big ? 1.3 : 1) * (1 + .18 * (cam._spd || 0)); // pull back slightly with speed
   const swimNow = !vk && worldData.inSwim && worldData.inSwim(player.x, player.z); // 118t // avatar rides .45 lower while swimming; keep the eye with it
-  cam.target.lerp(_v.set(player.x, worldData.groundY(player.x, player.z) + (player.vkind === 'flyster' ? 1.7 : big ? 2.4 : 1.55) + (player.alt || 0) - (swimNow ? .45 : 0), player.z), 1 - Math.exp(-dt * 6));
+  cam.target.lerp(_v.set(player.x, worldData.groundY(player.x, player.z) + (FLYK.has(player.vkind) ? 1.7 : big ? 2.4 : 1.55) + (player.alt || 0) - (swimNow ? .45 : 0), player.z), 1 - Math.exp(-dt * 6));
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   // first person applies on foot only; any vehicle temporarily renders third person and FP resumes on exit
   { // 201b: enclosed-space auto-FP (Prague nave): save the user's fp preference on entry, restore on exit; fires only on transitions, so a manual toggle while inside sticks until the next crossing
@@ -2471,8 +2492,8 @@ async function join(name, districtId) { // Dec 1: districtId is a country id str
 document.addEventListener('click', e => { if (e.target && e.target.id === 'btn-enter') useParkedButton(); });
 for (const [id, k] of [['btn-fup', 'flyUp'], ['btn-fdown', 'flyDown']]) { const e = document.getElementById(id); if (!e) continue; let owner=null; e.addEventListener('pointerdown', ev => { ev.preventDefault(); if(worldInputOwned()||state[k])return; owner=ev.pointerId;state[k] = true; }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) e.addEventListener(t, ev => { if(ev.pointerId===owner){owner=null;state[k] = false;} }); }
 /* ---------- parked vehicles: walk up and get in (per city, not Kerala) ---------- */
-const PARK_KINDS = ['taxi', 'roadster', 'supercar', 'suv', 'pickup', 'van', 'bike', 'car', 'flyster'];
-const PARK_COLORS = { flyster: '#22d3c5', roadster: '#c8372d', supercar: '#2f7fd1', suv: '#2c3e50', pickup: '#2fa86a', van: '#e8e4d8', bike: '#8a4fc7', car: '#d94b3d' };
+const PARK_KINDS = ['taxi', 'roadster', 'supercar', 'suv', 'pickup', 'van', 'bike', 'car', 'flyster', 'plane'];
+const PARK_COLORS = { plane: '#e84a3a', flyster: '#22d3c5', roadster: '#c8372d', supercar: '#2f7fd1', suv: '#2c3e50', pickup: '#2fa86a', van: '#e8e4d8', bike: '#8a4fc7', car: '#d94b3d' };
 const parked = [];
 function clearParked() {
   invalidateTaxiNavigation();
@@ -2480,7 +2501,7 @@ function clearParked() {
   parked.length = 0; if (typeof parkMarker !== 'undefined' && parkMarker) parkMarker.visible = false; const b = $('btn-enter'); if (b) b.style.display = 'none';
 }
 function poolRectHit(x, z, m) { const p = worldData.pool; return !!(p && Math.abs(x - p.x) < p.hw + m && Math.abs(z - p.z) < p.hd + m); } // vehicle body margin off the water, not just the centre point
-const VEH_FOOT = { car: [.99, 1.6], scooter: [.45, 1.08], roadster: [1.12, 2.15], supercar: [1.25, 2.32], suv: [1.14, 2.09], pickup: [1.14, 2.23], van: [1.14, 2.17], taxi: [1.04, 1.93], bike: [.45, 1.21], bicycle: [.35, 1.15], flyster: [1.26, 2.37] }; // measured mesh xz half-extents (side, forward)
+const VEH_FOOT = { car: [.99, 1.6], scooter: [.45, 1.08], roadster: [1.12, 2.15], supercar: [1.25, 2.32], suv: [1.14, 2.09], pickup: [1.14, 2.23], van: [1.14, 2.17], taxi: [1.04, 1.93], bike: [.45, 1.21], bicycle: [.35, 1.15], flyster: [1.26, 2.37], plane: [3.7, 2.95] }; // measured mesh xz half-extents (side, forward)
 function taxiBodyOffRoad(x, z, dir) { // any oriented corner off the asphalt union = violation (centre-band routing alone lets the body cut fields at turns)
   if (!worldData.roadAsphalt) return false;
   const ft = VEH_FOOT.taxi, hx = ft[0], hz = ft[1], s = Math.sin(dir), c = Math.cos(dir);
@@ -2580,7 +2601,7 @@ function releaseParked(nextKind) {
       player.x = x; player.z = z; break;
     }
   }
-  if (p.kind === 'flyster') player.gas = 1;
+  if (FLYK.has(p.kind)) player.gas = 1;
   p.mesh.position.set(p.bx, worldData.groundY(p.bx,p.bz), p.bz); p.mesh.rotation.y = p.dir; p.mesh.visible = !parkedBusy(p); p.col.off = parkedBusy(p); invalidateTaxiNavigation();
   if (!nextKind) clearOfParked(p);
   $('btn-ride').classList.remove('is-on');
@@ -2611,7 +2632,7 @@ function updateParked() {
     const busy = parkedBusy(p); p.mesh.visible = !busy; if(p.col.off!==busy){p.col.off=busy;invalidateTaxiNavigation();}
   }
   if (player.pk) for (const [id, R] of remotes) if (R.pv === player.pk.id && me && id < me) { loseParkedClaim('Someone else got in first.'); break; }
-  { const fl = player.vkind === 'flyster'; { const g = $('gas'); if (g) { g.style.display = fl ? '' : 'none'; if (fl) { const v = Math.round((player.gas == null ? 1 : player.gas) * 100); g.firstElementChild.style.width = v + '%'; g.setAttribute('aria-label', 'Thrust gas ' + v + ' percent'); g.classList.toggle('low', v < 20); } } } for (const id of ['btn-fup', 'btn-fdown']) { const e = $(id); if (e) e.style.display = fl ? '' : 'none'; } }
+  { const fl = FLYK.has(player.vkind); { const g = $('gas'); if (g) { g.style.display = fl ? '' : 'none'; if (fl) { const v = Math.round((player.gas == null ? 1 : player.gas) * 100); g.firstElementChild.style.width = v + '%'; g.setAttribute('aria-label', 'Thrust gas ' + v + ' percent'); g.classList.toggle('low', v < 20); } } } for (const id of ['btn-fup', 'btn-fdown']) { const e = $(id); if (e) e.style.display = fl ? '' : 'none'; } }
   const b = $('btn-enter'); if (!b) return;
   const swim = !player.vkind && worldData.inSwim && worldData.inSwim(player.x, player.z); // 118t: pool OR sea swim band
   if (player.pk||player.veh&&player.vkind!=='boat'&&!state.taxi) { markParked(null); b.style.display = ''; b.textContent = 'Get out'; }
