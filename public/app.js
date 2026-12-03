@@ -13,7 +13,7 @@ import { chooseTaxiApproach, taxiApproachClear } from '/taxi-approach.js';
 import * as THREE from '/vendor/three.module.js';
 import { buildWorld, DISTRICTS, WORLD, districtAt, districtZone, shoreXAt } from '/world.js';
 import { buildCity, CITY_DEFS, CITY_AIRPORTS, LANDMARK_NAMES, LANDMARK_FACTS, CITY_ITEMS, STAGE_THEMES } from '/cities.js';
-import { buildTransit, roadX } from '/transit.js';
+import { buildTransit, roadX, roadPhase } from '/transit.js';
 import { LAND_PATH } from '/worldmap.js';
 import { createDiscovery } from '/discovery.js';
 import { createOuting } from '/city-outing.js';
@@ -2633,7 +2633,7 @@ function loadTransit(dest, apIdx, kind, label) {
   remotes.clear();
   clearParked();
   state.transit = { kind, dest, apIdx, label, from: state.city, snap: { x: player.x, z: player.z, dir: player.dir } };
-  worldData = buildTransit(scene, kind);
+  worldData = buildTransit(scene, kind, dest);
   { const h = document.querySelector('.lk-hints'); if (h) { if (!state._hints0) state._hints0 = h.innerHTML; h.innerHTML = kind === 'air'
     ? '<span>WASD to steer</span><span class="lk-dot">·</span><span>Space to climb</span><span class="lk-dot">·</span><span>X to descend</span><span class="lk-dot">·</span><span>Reach the beacon</span>'
     : kind === 'road'
@@ -2646,7 +2646,7 @@ function loadTransit(dest, apIdx, kind, label) {
   sun.color.set(worldData.sun[0]); sun.intensity = worldData.sun[1];
   setVehicle(player, kind === 'air' ? 'flyster' : kind === 'road' ? 'car' : 'boat', 0);
   player.gas = 1;
-  player.x = kind === 'road' ? roadX(380) : 0; player.z = 380; player.dir = Math.PI / 2; // facing -z, toward the beacon
+  player.x = kind === 'road' ? roadX(380, roadPhase(dest)) : 0; player.z = 380; player.dir = Math.PI / 2; // facing -z, toward the beacon
   player.alt = kind === 'air' ? 18 : 0;
   cam.yaw = Math.PI; cam.pitch = .3; cam.dist = 16;
   cam.target.set(player.x, 3, 380);
@@ -2746,7 +2746,8 @@ function enterPlace(id, name) {
 const PLANE_SVG = '<svg viewBox="0 0 120 56"><ellipse cx="58" cy="30" rx="48" ry="8" fill="#f4f1e6"/><path d="M104 30 L118 22 L112 31 Z" fill="#f4f1e6"/><path d="M12 30 L2 14 L16 22 Z" fill="#e8452c"/><path d="M50 30 L72 6 L80 6 L68 30 Z" fill="#e8452c"/><path d="M50 32 L72 52 L80 52 L68 32 Z" fill="#c93a24"/><g fill="#2a4a66"><rect x="30" y="26" width="4" height="4"/><rect x="38" y="26" width="4" height="4"/><rect x="92" y="26" width="6" height="4"/></g></svg>';
 const SHIP_SVG = '<svg viewBox="0 0 120 56"><path d="M4 34 H116 L102 50 H20 Z" fill="#1f4f7a"/><rect x="26" y="22" width="62" height="12" fill="#f2f0e6"/><rect x="34" y="12" width="36" height="10" fill="#f2f0e6"/><rect x="62" y="4" width="8" height="8" fill="#e8b923"/><g fill="#2a4a66"><rect x="30" y="25" width="6" height="4"/><rect x="42" y="25" width="6" height="4"/><rect x="54" y="25" width="6" height="4"/><rect x="66" y="25" width="6" height="4"/><rect x="40" y="15" width="6" height="4"/><rect x="52" y="15" width="6" height="4"/></g><path d="M0 52 Q15 46 30 52 T60 52 T90 52 T120 52" stroke="#bfe4f0" stroke-width="3" fill="none"/></svg>';
 const CAR_SVG = '<svg viewBox="0 0 120 56"><path d="M14 38 L22 22 H84 L100 38 Z" fill="#e8452c"/><rect x="8" y="36" width="104" height="10" rx="4" fill="#c93a24"/><rect x="30" y="25" width="22" height="10" fill="#bfe4f0"/><rect x="58" y="25" width="22" height="10" fill="#bfe4f0"/><circle cx="30" cy="47" r="7" fill="#22282e"/><circle cx="30" cy="47" r="3" fill="#8a929a"/><circle cx="90" cy="47" r="7" fill="#22282e"/><circle cx="90" cy="47" r="3" fill="#8a929a"/></svg>';
-const ROAD_LINKS = { elysiumhub: ['mumbai'], mumbai: ['elysiumhub'] }; // first corridor slice (Main 10:40): Hub <-> Mumbai only; extend per city after the audit pattern holds
+const ROAD_LINKS = { // land-corridor network (Main 11:17 'all cities that are connected in lands'): direct highway links only where the real world has a land/causeway/bridge route; overseas pairs stay air/sea. Hub is the symbolic home, linked as the entry point.
+  elysiumhub: ['mumbai', 'dubai'], mumbai: ['elysiumhub', 'delhi'], delhi: ['mumbai', 'bangkok'], bangkok: ['delhi', 'kualalumpur'], kualalumpur: ['bangkok', 'singapore'], singapore: ['kualalumpur'], dubai: ['elysiumhub'] };
 const placeName = id => id === 'kerala' ? 'Kerala' : (CITY_DEFS[id] ? CITY_DEFS[id].name : id);
 const isCoastal = id => id === 'kerala' || !!(CITY_DEFS[id] && CITY_DEFS[id].water);
 function nearGate() {
