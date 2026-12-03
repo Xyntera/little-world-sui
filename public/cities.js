@@ -504,7 +504,7 @@ const LM = {
 
 
 /* ---------- stylized named places (inspired, not replicas) ---------- */
-function extrasNY(world, colliders, places, R) {
+function extrasNY(world, colliders, places, R, roadAsphalt) {
   const stone = '#bdb6a6', stone2 = '#cbc6b9', glow = (c) => ({ emissive: c, emissiveIntensity: .9 });
   // Empire State Building-inspired: stepped limestone tower with a mast
   { const x = -26, z = -30; let y = .6;
@@ -549,6 +549,19 @@ function extrasNY(world, colliders, places, R) {
   put(world, box(7, .6, 56, '#8c8f96'), -40, 9.6, -6).castShadow = false;
   for (const sx of [-3.2, 3.2]) for (let i = 0; i < 8; i++) { const t = i / 7, zz = -34 + t * 56, sag = 4 * (1 - Math.pow(2 * t - 1, 2)); put(world, box(.12, 7.5 - sag * 1.1 + 1, .12, '#454a52'), -40 + sx * 1.5, 12.2 - sag * .5 - 2, zz).castShadow = false; }
   places.push({ name: 'Brooklyn Bridge-inspired stone arches', x: -40, z: -6, r: 32 });
+  // Dec 3: World Trade Center-inspired twin towers (user order 12:52 via main). Sourced key figures (en.wikipedia.org/wiki/World_Trade_Center_(1973-2001), 2026-12-03): twin 110-story towers, North Tower 417 m, South Tower 415 m, ~63 m square plan, tight vertical mullion lines, North Tower carried a ~110 m antenna from 1978. Original stylized code, scale follows extrasNY's 1 u = 10 m (Empire comment). Post-pass: no R() draws, appended last so nothing upstream shifts.
+  { const nm = g => { g.castShadow = false; return g; };
+    const free2 = (x, z, hw, hd) => !roadAsphalt(x, z, Math.max(hw, hd) + 1) && !colliders.some(c => c.hw !== undefined ? Math.abs(x - c.x) < hw + c.hw + 1 && Math.abs(z - c.z) < hd + c.hd + 1 : Math.hypot(x - c.x, z - c.z) < Math.max(hw, hd) + c.r + 1) && Math.abs(x) < 100 && z > -100 && z < 98 && !(x - hw < -90); /* west-water guard mirrors the 145 south/east clauses */
+    const site2 = (x0, z0, hw, hd, rad) => { let best = null; for (let dx = -rad; dx <= rad; dx += 1.5) for (let dz = -rad; dz <= rad; dz += 1.5) { const d = Math.hypot(dx, dz); if ((!best || d < best.d) && free2(x0 + dx, z0 + dz, hw, hd)) best = { x: x0 + dx, z: z0 + dz, d }; } return best ? [best.x, best.z] : null; };
+    const q = [-53.5, -48]; { const [x, z] = q; // PINNED at the accepted site (probe 2026-12-03: road/collider/water-clear, zero pickup slots in the pad+margin, 1.5u from the search target)
+      nm(put(world, box(17, .3, 17, '#7c828c'), x, .78, z)); // dark plaza slab
+      const tow = (dx, dz, h, ant) => { put(world, box(6.3, h, 6.3, '#c4ccd4', { metalness: .15, roughness: .65 }), x + dx, 1.1 + h / 2, z + dz);
+        for (let k = -3; k <= 3; k++) { nm(put(world, box(.14, h, .14, '#8f98a4'), x + dx + k * .9, 1.1 + h / 2, z + dz + 3.18)); nm(put(world, box(.14, h, .14, '#8f98a4'), x + dx + k * .9, 1.1 + h / 2, z + dz - 3.18)); nm(put(world, box(.14, h, .14, '#8f98a4'), x + dx + 3.18, 1.1 + h / 2, z + dz + k * .9)); nm(put(world, box(.14, h, .14, '#8f98a4'), x + dx - 3.18, 1.1 + h / 2, z + dz + k * .9)); }
+        nm(put(world, box(6.5, .5, 6.5, '#d8dce2'), x + dx, 1.1 + h + .25, z + dz));
+        if (ant) nm(put(world, cyl(.08, .12, 11, 6, '#c8ccd2'), x + dx, 1.1 + h + 5.5, z + dz));
+        colliders.push({ x: x + dx, z: z + dz, hw: 3.3, hd: 3.3 }); };
+      tow(-4.4, 0, 41.7, true); tow(4.4, 0, 41.5, false);
+      places.push({ name: 'Twin Towers-inspired pair', x, z: z + 9.5, r: 12 }); } }
 }
 
 /* ---------- city builder ---------- */
@@ -1832,7 +1845,7 @@ const PLAZA_NOTCH = {
     if (id === 'london') colliders.push({ x: 0, z: -26 + 10 * k, r: Math.hypot(8, 4) * k }); } } // clock's palace wing (local box 8x16 at z=10, running south along the bank) would otherwise clip through players past the main disc
   colliders.push({ x: 0, z: -26, r: lr });
   places.push({ name: null, x: 0, z: -26, r: 20 });
-  if (id === 'newyork') extrasNY(world, colliders, places, R);
+  if (id === 'newyork') extrasNY(world, colliders, places, R, roadAsphalt);
   // swimming pool (walkable water, slows and lowers the swimmer) + harbour for coastal cities
   const POOL = { x: 0, z: 0, hw: 7, hd: 4.5 }; let hasPool = false;
   for (const [px, pz] of [[26, -14], [-24, -12], [24, 14], [-24, 16], [24, -46], [-24, -46], [24, 58], [-20, 58], [-56, 10], [56, -10]]) {
