@@ -1671,7 +1671,7 @@ function updateCamera(dt) {
   if(cam._sideOffset){camera.position.sub(cam._sideOffset);cam._sideOffset.set(0,0,0);}
   { const tgt = player.moving ? Math.min(1, ((player.vkind && VEH[player.vkind] ? VEH[player.vkind].speed : (keys['shift'] || state.runTouch) ? 8.4 : 5.4)) / 21) : 0; // speed-feel signal: normalized to fastest vehicle so on-foot stays subtle
     cam._spd = (cam._spd || 0) + (tgt - (cam._spd || 0)) * Math.min(1, dt * 3); }
-  const vk = player.vkind, big = vk && vk !== 'scooter' && vk !== 'bicycle', dd = cam.dist * (big ? 1.3 : 1) * (1 + .18 * (cam._spd || 0)); // pull back slightly with speed
+  const vk = player.vkind, big = vk && vk !== 'scooter' && vk !== 'bicycle', dd = cam.dist * (vk === "plane" || vk === "heli" ? 2.1 : big ? 1.3 : 1) * (1 + .18 * (cam._spd || 0)); // pull back slightly with speed
   const swimNow = !vk && worldData.inSwim && worldData.inSwim(player.x, player.z); // 118t // avatar rides .45 lower while swimming; keep the eye with it
   cam.target.lerp(_v.set(player.x, worldData.groundY(player.x, player.z) + (FLYK.has(player.vkind) ? 1.7 : big ? 2.4 : 1.55) + (player.alt || 0) - (swimNow ? .45 : 0), player.z), 1 - Math.exp(-dt * 6));
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
