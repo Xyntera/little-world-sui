@@ -4261,7 +4261,7 @@ async function loadLaunchpad() {
       const li = document.createElement('li'), a = document.createElement('a');
       a.href = 'https://montramarkets.xyz/token/' + encodeURIComponent(t.address); a.target = '_blank'; a.rel = 'noopener noreferrer';
       const n = document.createElement('strong'); n.textContent = t.name + ' (' + t.symbol + ')';
-      const m = document.createElement('span'); m.textContent = 'Paired with ' + (t.quote || 'HYPE') + ' · ' + t.holders + ' holders · cap $' + Math.round(t.marketCapUsd).toLocaleString();
+      const m = document.createElement('span'); m.textContent = 'Paired with ' + (t.quote || 'HYPE') + ' · ' + t.holders + ' holders · ' + (typeof t.marketCapUsd === 'number' && isFinite(t.marketCapUsd) && t.marketCapUsd > 0 ? 'mc $' + Math.round(t.marketCapUsd).toLocaleString() : 'mc unavailable');
       const w = document.createElement('em'); w.textContent = 'User-created, not endorsed';
       a.append(n, m, w); li.append(a); ul.append(li);
     }

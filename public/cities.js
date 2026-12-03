@@ -2608,9 +2608,11 @@ const PLAZA_NOTCH = {
       rec.draw = (row) => { const g = cv.getContext('2d'); g.fillStyle = '#07080c'; g.fillRect(0, 0, 320, 160); g.fillStyle = col; g.font = 'bold 34px monospace'; g.fillText('$' + sym, 14, 44);
         g.font = '16px monospace'; g.fillStyle = '#9aa0ac'; g.fillText(name.slice(0, 22), 14, 70);
         const ok = row && typeof row.usd === 'number'; g.fillStyle = ok ? '#ffd9a0' : '#8a8f9a';
-        if (ok) { const v = row.usd, t = v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v >= 0.01 ? v.toFixed(4) : v.toPrecision(3); g.font = 'bold 48px monospace'; g.fillText('$' + t, 14, 124);
-          if (typeof row.change24hPct === 'number') { g.font = 'bold 22px monospace'; g.fillStyle = row.change24hPct >= 0 ? '#5dff9a' : '#ff6a6a'; g.fillText((row.change24hPct >= 0 ? '+' : '') + row.change24hPct + '%', 215, 44); } }
-        else { g.font = 'bold 26px monospace'; g.fillText(row ? 'price unavailable' : 'loading...', 14, 120); }
+        if (ok) { const v = row.usd, t = v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v >= 0.01 ? v.toFixed(4) : v.toPrecision(3); g.font = 'bold 44px monospace'; g.fillText('$' + t, 14, 110);
+          if (typeof row.change24hPct === 'number') { g.font = 'bold 22px monospace'; g.fillStyle = row.change24hPct >= 0 ? '#5dff9a' : '#ff6a6a'; g.textAlign = 'right'; g.fillText((row.change24hPct >= 0 ? '+' : '') + row.change24hPct + '%', 306, 44); g.textAlign = 'left'; }
+          const m = row.mcUsd, mt = typeof m === 'number' ? (m >= 1e9 ? (m / 1e9).toFixed(2) + 'B' : m >= 1e6 ? (m / 1e6).toFixed(2) + 'M' : m >= 1e3 ? (m / 1e3).toFixed(1) + 'K' : Math.round(m)) : null;
+          g.font = 'bold 20px monospace'; g.fillStyle = mt ? '#c9d2e0' : '#6f7580'; g.fillText(mt ? 'MC $' + mt : 'mc unavailable', 14, 139); }
+        else { g.font = 'bold 26px monospace'; g.fillText(row ? 'price unavailable' : 'loading...', 14, 110); if (row) { g.font = 'bold 20px monospace'; g.fillStyle = '#6f7580'; g.fillText('mc unavailable', 14, 139); } }
         g.fillStyle = col; g.fillRect(0, 150, 320, 10); tex.needsUpdate = true; };
       rec.draw(null); world.userData.leds.push(rec);
       colliders.push({ x, z, hw: 4.4, hd: 4.4 });

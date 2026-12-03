@@ -961,12 +961,12 @@ async function handleApi(req, res, url, parts) {
         const [cfg, klash, montra] = await Promise.all([J('https://api.montramarkets.xyz/api/config'), J('https://api.montramarkets.xyz/api/tokens/0x13d3fdfb6ff58c79bc8821ab9a7700b78a319373').catch(() => null), J('https://api.montramarkets.xyz/api/tokens/0x063f7cc5339f92a5fd7baf3d22233044fda1f327').catch(() => null)]);
         const q = sym => (cfg.quotes || []).find(x => x.symbol === sym);
         const num = v => (typeof v === 'number' && isFinite(v) && v > 0) ? v : null;
-        const row = (sym, name, usd, source, change, at) => ({ sym, name, usd: num(usd), source: num(usd) ? source : null, change24hPct: typeof change === 'number' && isFinite(change) ? Math.round(change * 10) / 10 : null, at: at || null });
+        const row = (sym, name, usd, source, change, at, mc) => ({ sym, name, usd: num(usd), mcUsd: num(mc), source: num(usd) ? source : null, change24hPct: typeof change === 'number' && isFinite(change) ? Math.round(change * 10) / 10 : null, at: at || null });
         hubPriceCache.body = { fetchedAt: now, tokens: [
-          row('MONTRA', 'Montra', (montra && montra.priceUsd) || (q('MONTRA') && q('MONTRA').usd), 'montramarkets.xyz', montra && montra.change24hPct),
+          row('MONTRA', 'Montra', (montra && montra.priceUsd) || (q('MONTRA') && q('MONTRA').usd), 'montramarkets.xyz', montra && montra.change24hPct, null, montra && montra.marketCapUsd),
           row('HYPE', 'Hyperliquid HYPE', q('HYPE') && q('HYPE').usd, 'Hyperliquid spot via montramarkets.xyz', null, q('HYPE') && q('HYPE').usdAt),
           row('KNTQ', 'Kinetiq', q('KNTQ') && q('KNTQ').usd, 'Hyperliquid spot via montramarkets.xyz', null, q('KNTQ') && q('KNTQ').usdAt),
-          row('KLASH', 'Klash', klash && klash.priceUsd, 'montramarkets.xyz pool price', klash && klash.change24hPct),
+          row('KLASH', 'Klash', klash && klash.priceUsd, 'montramarkets.xyz pool price', klash && klash.change24hPct, null, klash && klash.marketCapUsd),
           row('ICE', 'Iceberg', null, null, null) ] };
         hubPriceCache.at = now;
       } catch { if (!hubPriceCache.body) return send(res, 502, { error: 'prices unavailable' }); }
