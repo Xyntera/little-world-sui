@@ -1382,7 +1382,7 @@ function extrasToronto(world, colliders, places, roadAsphalt) {
   const site = (x0, z0, hw, hd, rad = 12) => { let best = null; for (let dx = -rad; dx <= rad; dx += 1.5) for (let dz = -rad; dz <= rad; dz += 1.5) { const d = Math.hypot(dx, dz); if ((!best || d < best.d) && free(x0 + dx, z0 + dz, hw, hd)) best = { x: x0 + dx, z: z0 + dz, d }; } return best ? [best.x, best.z] : null; };
   { const q = site(X(-79.38917), Z(43.64139), 6, 6, 18); if (q) { const [x, z] = q; // Rogers Centre: round stadium with a ribbed retractable-roof dome
       put(world, cyl(6, 6.4, 4, 20, '#9a9ea6'), x, 1.1 + 2, z); put(world, cyl(1.5, 5.6, 2.4, 20, '#c9ccd2'), x, 1.1 + 5.2, z); nm(put(world, cyl(1.5, 1.5, .3, 16, '#7f8590'), x, 1.1 + 6.5, z));
-      colliders.push({ x, z, r: 6.4 }); places.push({ name: 'Rogers Centre-inspired stadium', x, z: z + 7.5, r: 10 }); } }
+      colliders.push({ x, z, r: 5.2 }); places.push({ name: 'Rogers Centre-inspired stadium', x, z: z + 7.5, r: 10 }); } }
   { const q = site(X(-79.38028), Z(43.64444), 8, 4, 16); if (q) { const [x, z] = q; // Union Station: long stone hall with a colonnade
       put(world, box(16, 4.5, 7, '#cdbfa4'), x, 1.1 + 2.25, z); for (let k = -3; k <= 3; k++) nm(put(world, cyl(.35, .35, 4.2, 8, '#e4d8bc'), x + k * 2.1, 1.1 + 2.1, z + 3.9)); nm(put(world, box(16.4, .4, 7.6, '#8a8272'), x, 1.1 + 4.7, z));
       colliders.push({ x, z, hw: 8, hd: 3.6 }); places.push({ name: 'Union Station-inspired hall', x, z: z + 5, r: 10 }); } }
@@ -2636,6 +2636,12 @@ const PLAZA_NOTCH = {
       put(wall, box(9.6, .4, 1.2, '#ff8a2a', { emissive: '#ff8a2a', emissiveIntensity: .9 }), 0, 9.8, 0).castShadow = false;
       colliders.push({ x, z, hw: 7, hd: 7 });
       places.push({ name: 'Elysium Square billboards (Elysium Hub)', x: x + Math.sin(face) * 5, z: z + Math.cos(face) * 5, r: 7 }); }
+    const pond = find(.4, 4, 30, 150);
+    if (pond) { const [x, z] = pond; // Elysium Harbour: a decorative lagoon with a glowing rim and a promenade rail (visual water edge; solid, not swimmable)
+      put(world, cyl(5.4, 5.4, .1, 40, '#ff8a2a', { emissive: '#ff8a2a', emissiveIntensity: .6 }), x, .66, z).castShadow = false;
+      put(world, cyl(4.8, 4.8, .14, 40, '#1d5fa8', { emissive: '#14407a', emissiveIntensity: .5 }), x, .7, z).castShadow = false;
+      for (let k = 0; k < 3; k++) put(world, cyl(1 + k, 1 + k, .03, 32, '#7fd6ff', { emissive: '#5fb8ff', emissiveIntensity: .35 }), x, .79 + k * .01, z).castShadow = false;
+      colliders.push({ x, z, r: 5.2 }); places.push({ name: 'Elysium Harbour (Elysium Hub)', x, z: z + 8.5, r: 9 }); }
   }
   const clothingVenue=buildClothingVenue(world,colliders,places,id);
   return {
