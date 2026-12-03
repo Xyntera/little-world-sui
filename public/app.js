@@ -2775,7 +2775,9 @@ const CAR_SVG = '<svg viewBox="0 0 120 56"><path d="M14 38 L22 22 H84 L100 38 Z"
 const ROAD_LINKS = { // land-corridor network (Main 11:17 'all cities that are connected in lands'): direct highway links only where the real world has a land/causeway/bridge route; overseas pairs stay air/sea. Hub is the symbolic home, linked as the entry point.
   elysiumhub: ['mumbai', 'dubai'], mumbai: ['elysiumhub', 'delhi'], delhi: ['mumbai', 'bangkok'], bangkok: ['delhi', 'kualalumpur'], kualalumpur: ['bangkok', 'singapore'], singapore: ['kualalumpur'], dubai: ['elysiumhub'],
   paris: ['london', 'amsterdam', 'madrid', 'rome'], london: ['paris'], amsterdam: ['paris', 'berlin'], berlin: ['amsterdam', 'moscow'], moscow: ['berlin'],
-  madrid: ['paris', 'lisbon'], lisbon: ['madrid'], rome: ['paris'], athens: ['istanbul'], istanbul: ['athens'] };
+  madrid: ['paris', 'lisbon'], lisbon: ['madrid'], rome: ['paris'], athens: ['istanbul'], istanbul: ['athens'],
+  cairo: ['nairobi'], nairobi: ['cairo', 'lagos', 'capetown'], lagos: ['nairobi', 'lagosisland'], lagosisland: ['lagos'], capetown: ['nairobi'] };
+// Africa batch: Lagos-Lagos Island is the real bridge; Lagos-Nairobi follows the Lagos-Mombasa corridor; Cairo-Nairobi-Cape Town is the Cape to Cairo highway. Marrakesh has no open land route to any other listed city (Morocco-Algeria border is closed) and stays air/sea.
 // Europe batch: london via the Channel Tunnel, the rest are real overland borders. Stockholm has no land route to any other listed city (Baltic in the way) and stays air/sea; Athens<->Istanbul is the real Greece-Turkey border drive.
 const placeName = id => id === 'kerala' ? 'Kerala' : (CITY_DEFS[id] ? CITY_DEFS[id].name : id);
 const isCoastal = id => id === 'kerala' || !!(CITY_DEFS[id] && CITY_DEFS[id].water);
