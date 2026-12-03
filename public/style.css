@@ -1085,3 +1085,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 @media (max-width:640px){.lk-emotes{left:auto;right:8px;top:148px;bottom:auto;transform:none;flex-direction:column}}
 @media (prefers-reduced-motion:reduce){.lk-emotes button{transition:none}}
 .lp-yours { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #ff8a2a; color: #1b1410; font: 700 11px/1.6 system-ui, sans-serif; vertical-align: middle; }
+/* flight HUD (user 6:03 "Fix"): gas bar above the whole button cluster, tighter flight buttons */
+#gas{left:12px;bottom:calc(84px + 3 * 58px + 12px);width:120px;height:18px;opacity:.92}
+#gas span{font-size:10px;line-height:18px}
+#ride-bar>#btn-fup,#ride-bar>#btn-fdown,#ride-bar>#btn-enter{min-width:60px;padding:10px 8px;font-size:12px}
