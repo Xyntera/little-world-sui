@@ -2776,7 +2776,10 @@ const ROAD_LINKS = { // land-corridor network (Main 11:17 'all cities that are c
   elysiumhub: ['mumbai', 'dubai'], mumbai: ['elysiumhub', 'delhi'], delhi: ['mumbai', 'bangkok'], bangkok: ['delhi', 'kualalumpur'], kualalumpur: ['bangkok', 'singapore'], singapore: ['kualalumpur'], dubai: ['elysiumhub'],
   paris: ['london', 'amsterdam', 'madrid', 'rome'], london: ['paris'], amsterdam: ['paris', 'berlin'], berlin: ['amsterdam', 'moscow'], moscow: ['berlin'],
   madrid: ['paris', 'lisbon'], lisbon: ['madrid'], rome: ['paris'], athens: ['istanbul'], istanbul: ['athens'],
-  cairo: ['nairobi'], nairobi: ['cairo', 'lagos', 'capetown'], lagos: ['nairobi', 'lagosisland'], lagosisland: ['lagos'], capetown: ['nairobi'] };
+  cairo: ['nairobi'], nairobi: ['cairo', 'lagos', 'capetown'], lagos: ['nairobi', 'lagosisland'], lagosisland: ['lagos'], capetown: ['nairobi'],
+  toronto: ['newyork'], newyork: ['toronto', 'losangeles'], losangeles: ['newyork', 'mexicocity'], mexicocity: ['losangeles'],
+  bogota: ['bogotadowntown', 'lima'], bogotadowntown: ['bogota'], lima: ['bogota', 'buenosaires'], buenosaires: ['lima', 'rio'], rio: ['buenosaires'] };
+// Americas batch: Toronto-New York-LA-Mexico City follows the real interstate/Pacific corridor; Bogota-Downtown is the city-district road; Bogota-Lima-Buenos Aires-Rio follows the Pan-American/Mercosur corridors. NO North<->South America link: the Darien gap has no road, and no island links (tokyo, sydney, auckland, jakarta stay air/sea).
 // Africa batch: Lagos-Lagos Island is the real bridge; Lagos-Nairobi follows the Lagos-Mombasa corridor; Cairo-Nairobi-Cape Town is the Cape to Cairo highway. Marrakesh has no open land route to any other listed city (Morocco-Algeria border is closed) and stays air/sea.
 // Europe batch: london via the Channel Tunnel, the rest are real overland borders. Stockholm has no land route to any other listed city (Baltic in the way) and stays air/sea; Athens<->Istanbul is the real Greece-Turkey border drive.
 const placeName = id => id === 'kerala' ? 'Kerala' : (CITY_DEFS[id] ? CITY_DEFS[id].name : id);

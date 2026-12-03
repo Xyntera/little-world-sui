@@ -22,7 +22,7 @@ const ROAD_PALETTES = {
   green: { bands: ['#5f9a50', '#a8b45c', '#8d887c', '#4f8a4c'], leaf: '#2f7a34', hill: '#b8c06a', rock: '#7d786c', pine: '#276030', snow: '#f0f2f4', sky: '#9cd0ea', fog: '#d4e4d8' },
   tropics: { bands: ['#4f8a44', '#7a9a4e', '#8a8a7a', '#3f7a40'], leaf: '#1f6a30', hill: '#8aa05a', rock: '#8f9488', pine: '#1f5a2c', snow: '#eef2ee', sky: '#a2d8e8', fog: '#d0e4d4' },
 };
-export const ROAD_TERRAIN = { dubai: 'desert', delhi: 'green', bangkok: 'tropics', kualalumpur: 'tropics', singapore: 'tropics', london: 'green', amsterdam: 'green', berlin: 'green', madrid: 'desert', moscow: 'green', cairo: 'desert', lagos: 'tropics', lagosisland: 'tropics' }; // unlisted destinations take the default corridor; madrid reads as the dry Spanish plateau; nairobi/capetown keep the default savanna-toned corridor
+export const ROAD_TERRAIN = { dubai: 'desert', delhi: 'green', bangkok: 'tropics', kualalumpur: 'tropics', singapore: 'tropics', london: 'green', amsterdam: 'green', berlin: 'green', madrid: 'desert', moscow: 'green', cairo: 'desert', lagos: 'tropics', lagosisland: 'tropics', losangeles: 'desert', mexicocity: 'desert', lima: 'desert', bogota: 'green', buenosaires: 'green', rio: 'tropics' }; // unlisted destinations take the default corridor; madrid reads as the dry Spanish plateau; nairobi/capetown keep the default savanna-toned corridor
 
 export function buildRoad(scene, dest) {
   const ph = roadPhase(dest);
