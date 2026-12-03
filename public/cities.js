@@ -2600,21 +2600,43 @@ const PLAZA_NOTCH = {
       put(tower, box(6.8, .3, 5.6, col, glow), 0, .8, 0).castShadow = false;
       const coin = put(tower, cyl(1.5, 1.5, .35, 28, col, glow), 0, 13.6, 0); coin.rotation.x = Math.PI / 2; coin.castShadow = false;
       put(tower, cyl(.18, .18, 1.6, 8, '#2c3140'), 0, 12.5, 0);
-      const cv = document.createElement('canvas'); cv.width = 320; cv.height = 160;
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 896;
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-      const led = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: tex })); led.position.set(0, 6.6, 2.7); tower.add(led);
-      put(tower, box(5.9, 3.1, .12, '#0a0c12'), 0, 6.6, 2.58).castShadow = false;
-      const rec = { sym, name, col, cv, tex };
-      rec.draw = (row) => { const g = cv.getContext('2d'); g.fillStyle = '#07080c'; g.fillRect(0, 0, 320, 160); g.fillStyle = col; g.font = 'bold 34px monospace'; g.fillText('$' + sym, 14, 44);
-        g.font = '16px monospace'; g.fillStyle = '#9aa0ac'; g.fillText(name.slice(0, 22), 14, 70);
-        const ok = row && typeof row.usd === 'number'; g.fillStyle = ok ? '#ffd9a0' : '#8a8f9a';
-        if (ok) { const v = row.usd, t = v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v >= 0.01 ? v.toFixed(4) : v.toPrecision(3); g.font = 'bold 44px monospace'; g.fillText('$' + t, 14, 110);
-          if (typeof row.change24hPct === 'number') { g.font = 'bold 22px monospace'; g.fillStyle = row.change24hPct >= 0 ? '#5dff9a' : '#ff6a6a'; g.textAlign = 'right'; g.fillText((row.change24hPct >= 0 ? '+' : '') + row.change24hPct + '%', 306, 44); g.textAlign = 'left'; }
-          const m = row.mcUsd, mt = typeof m === 'number' ? (m >= 1e9 ? (m / 1e9).toFixed(2) + 'B' : m >= 1e6 ? (m / 1e6).toFixed(2) + 'M' : m >= 1e3 ? (m / 1e3).toFixed(1) + 'K' : Math.round(m)) : null;
-          g.font = 'bold 20px monospace'; g.fillStyle = mt ? '#c9d2e0' : '#6f7580'; g.fillText(mt ? 'MC $' + mt : 'mc unavailable', 14, 139); }
-        else { g.font = 'bold 26px monospace'; g.fillText(row ? 'price unavailable' : 'loading...', 14, 110); if (row) { g.font = 'bold 20px monospace'; g.fillStyle = '#6f7580'; g.fillText('mc unavailable', 14, 139); } }
-        g.fillStyle = col; g.fillRect(0, 150, 320, 10); tex.needsUpdate = true; };
-      rec.draw(null); world.userData.leds.push(rec);
+      const led = new THREE.Mesh(new THREE.PlaneGeometry(6.3, 10.6), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); led.position.set(0, 6.1, 2.7); tower.add(led);
+      const rec = { sym, name, col, cv, tex, row: null, prev: null, pulseAt: 0, pulseDir: 0, born: Math.random() * 1000 };
+      const fmtP = v => v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v >= 0.01 ? v.toFixed(4) : v.toPrecision(3);
+      const fmtM = m => typeof m === 'number' ? '$' + (m >= 1e9 ? (m / 1e9).toFixed(2) + 'B' : m >= 1e6 ? (m / 1e6).toFixed(2) + 'M' : m >= 1e3 ? (m / 1e3).toFixed(1) + 'K' : Math.round(m)) : null;
+      // Full-facade LED: glowing frame, scan sweep, big emblem, price, change pill, market cap and a scrolling ticker made only from the live rows. No number is drawn unless the server returned it.
+      rec.render = (now) => {
+        const g = cv.getContext('2d'), W = 512, H = 896, row = rec.row, t = (now || 0) / 1000 + rec.born;
+        const ok = row && typeof row.usd === 'number';
+        const pulse = Math.max(0, 1 - (now - rec.pulseAt) / 1600);
+        g.fillStyle = '#05060b'; g.fillRect(0, 0, W, H); const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#05060b'); bg.addColorStop(.6, '#0a0d16'); bg.addColorStop(1, col + '55'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(255,255,255,.035)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); // LED scan lines
+        const sy = ((t * 120) % (H + 200)) - 100; const sw = g.createLinearGradient(0, sy - 80, 0, sy + 80); sw.addColorStop(0, 'rgba(255,255,255,0)'); sw.addColorStop(.5, col + '40'); sw.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sw; g.fillRect(0, sy - 80, W, 160);
+        g.textBaseline = 'alphabetic'; g.shadowColor = col; g.shadowBlur = 22; g.fillStyle = col; g.font = 'bold 84px monospace'; g.fillText('$' + sym, 34, 120);
+        g.shadowBlur = 0; g.fillStyle = '#9aa6bd'; g.font = '26px monospace'; g.fillText(name.slice(0, 24), 36, 162);
+        const cx = 256, cy = 360, r = 112 + Math.sin(t * 2) * 4; // emblem ring
+        g.shadowColor = col; g.shadowBlur = 36; g.lineWidth = 14; g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+        g.lineWidth = 4; g.strokeStyle = '#ffffff99'; g.beginPath(); g.arc(cx, cy, r - 22, t % 6.28, (t % 6.28) + 2.2); g.stroke();
+        g.shadowBlur = 24; g.fillStyle = '#fff'; g.font = 'bold ' + (sym.length > 4 ? 64 : 92) + 'px monospace'; g.textAlign = 'center'; g.fillText(sym.slice(0, 5), cx, cy + (sym.length > 4 ? 22 : 32)); g.textAlign = 'left';
+        g.shadowBlur = 0;
+        if (ok) {
+          g.shadowColor = '#ffd9a0'; g.shadowBlur = 16; g.fillStyle = '#ffe7c2'; const ps = '$' + fmtP(row.usd); let fs = 84; g.font = 'bold ' + fs + 'px monospace'; while (g.measureText(ps).width > 450 && fs > 40) { fs -= 4; g.font = 'bold ' + fs + 'px monospace'; } g.textAlign = 'center'; g.fillText(ps, cx, 600); g.textAlign = 'left'; g.shadowBlur = 0;
+          if (typeof row.change24hPct === 'number') { const up = row.change24hPct >= 0, cc = up ? '#38f08a' : '#ff5a5a'; g.fillStyle = cc + '33'; g.fillRect(150, 624, 212, 54); g.strokeStyle = cc; g.lineWidth = 3; g.strokeRect(150, 624, 212, 54); g.fillStyle = cc; g.font = 'bold 34px monospace'; g.textAlign = 'center'; g.fillText((up ? '▲ +' : '▼ ') + row.change24hPct + '%', 256, 664); g.textAlign = 'left'; }
+          const mt = fmtM(row.mcUsd); g.textAlign = 'center'; g.font = 'bold 34px monospace'; g.fillStyle = mt ? '#c9d2e0' : '#6f7580'; g.fillText(mt ? 'MC ' + mt : 'mc unavailable', 256, 730); g.textAlign = 'left';
+        } else { g.textAlign = 'center'; g.fillStyle = '#8a8f9a'; g.font = 'bold 40px monospace'; g.fillText(row ? 'price unavailable' : 'loading...', 256, 610); g.font = 'bold 30px monospace'; g.fillStyle = '#6f7580'; g.fillText('mc unavailable', 256, 700); g.textAlign = 'left'; }
+        // ticker: only live rows, only tokens with a price
+        const rows = (world.userData.rows || []).filter(x => typeof x.usd === 'number');
+        const txt = rows.length ? rows.map(x => x.sym + ' $' + fmtP(x.usd) + (typeof x.change24hPct === 'number' ? (x.change24hPct >= 0 ? ' ▲' : ' ▼') : '')).join('   •   ') + '   •   ' : 'live prices loading...   •   ';
+        g.fillStyle = '#05060b'; g.fillRect(0, 800, W, 62); g.fillStyle = col + '66'; g.fillRect(0, 798, W, 3); g.font = 'bold 30px monospace'; g.fillStyle = '#ffd9a0';
+        const tw = Math.max(1, g.measureText(txt).width), off = (t * 70) % tw; for (let x = -off; x < W; x += tw) g.fillText(txt, x, 842);
+        g.fillStyle = col; g.fillRect(0, 870, W, 26); // base glow bar
+        if (pulse > 0) { const pc = rec.pulseDir >= 0 ? '56,240,138' : '255,90,90'; g.lineWidth = 26; g.strokeStyle = 'rgba(' + pc + ',' + (pulse * .9).toFixed(2) + ')'; g.strokeRect(13, 13, W - 26, H - 26); g.fillStyle = 'rgba(' + pc + ',' + (pulse * .12).toFixed(2) + ')'; g.fillRect(0, 0, W, H); }
+        g.lineWidth = 8; g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 18; g.strokeRect(4, 4, W - 8, H - 8); g.shadowBlur = 0;
+        tex.needsUpdate = true; };
+      rec.draw = (row) => { const was = rec.row && typeof rec.row.usd === 'number' ? rec.row.usd : null; rec.row = row; if (row && typeof row.usd === 'number' && was !== null && row.usd !== was) { rec.pulseAt = performance.now(); rec.pulseDir = row.usd - was; } rec.render(performance.now()); };
+      rec.pos = [x, z]; rec.draw(null); world.userData.leds.push(rec);
       colliders.push({ x, z, hw: 4.4, hd: 4.4 });
       places.push({ name: '$' + sym + ' Tower (Elysium Hub)', x: x + Math.sin(face) * 5.5, z: z + Math.cos(face) * 5.5, r: 6 });
     }

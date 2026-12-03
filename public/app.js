@@ -3172,8 +3172,16 @@ function boot() {
       if (leds === lastLeds && Date.now() - lastP < 29000) return;
       lastLeds = leds; lastP = Date.now();
       let rows = null; try { const r = await api('/hub/prices'); rows = r && r.tokens; } catch { rows = null; }
+      worldData.group.userData.rows = rows || [];
       for (const l of leds) l.draw(rows ? (rows.find(t => t.sym === l.sym) || { usd: null }) : { usd: null });
     }, 2000);
+    // animate the facades (scan sweep, ticker, pulse) at about 5 fps, only for towers within 100 units, and only while the tab is visible
+    setInterval(() => {
+      if (state.city !== 'elysiumhub' || document.hidden || !player) return;
+      const leds = worldData && worldData.group && worldData.group.userData && worldData.group.userData.leds; if (!leds) return;
+      const now = performance.now();
+      for (const l of leds) { const p = l.pos; if (p && Math.hypot(p[0] - player.x, p[1] - player.z) > 100) continue; l.render(now); }
+    }, 200);
   }
   $('st-sound').onclick = () => { $('btn-mute').onclick(); prefSet('muted', state.muted ? '1' : '0'); renderSettings(); };
   $('st-help').onclick = () => setPanel('help');
