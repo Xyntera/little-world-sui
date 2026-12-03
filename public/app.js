@@ -739,8 +739,21 @@ function setVehicle(holder, kind, seed, existingModel=null) {
       loadGlbVehicle(kind).then(model => { if (!model || holder.veh !== built || holder.vkind !== kind) return;
         scene.remove(built); disposeVehicleModel(built);
         model.position.copy(built.position); model.rotation.copy(built.rotation);
-        holder.veh = model; scene.add(model); }); }
+        holder.veh = model; scene.add(model); mountHeadlight(holder); }); }
+    mountHeadlight(holder);
   }
+}
+function mountHeadlight(holder) { // GTA-style night polish: a single warm beam from the player's own ride (4-wheelers only); remote rides stay unlit for perf
+  if (holder !== player || !holder.veh) return;
+  const kind = holder.vkind;
+  if (!kind || ({ scooter: 1, bicycle: 1, boat: 1, flyster: 1 })[kind]) return;
+  if (!holder.headlight) {
+    const L = new THREE.SpotLight('#ffe6b3', 0, 26, .5, .55, 1.0);
+    const tgt = new THREE.Object3D(); tgt.position.set(0, -.4, 9);
+    L.target = tgt; holder.headlight = L; holder.headlightTgt = tgt;
+  }
+  holder.veh.add(holder.headlight); holder.veh.add(holder.headlightTgt);
+  holder.headlight.position.set(0, .8, 1.35);
 }
 function syncVehicle(holder) {
   if (!holder.veh) return;
@@ -1545,6 +1558,12 @@ function updatePlayer(dt) {
   if(player.group.visible)animateAvatar(player.group, dt, player.moving && !player.vkind, (keys['shift'] || state.runTouch) ? 1.4 : 1, swimming, player.vkind ? null : myEmote);
   splashStep(dt, player.x, player.z, swimming && player.moving);
   syncVehicle(player);
+  if (player.headlight) player.headlight.intensity = player.veh ? 30 : 0; // lit whenever the ride is out; dusk grade is the baseline look
+  { const spRaw = player._px !== undefined ? Math.hypot(player.x - player._px, player.z - player._pz) / Math.max(dt, 1e-4) : 0; // u/s actually travelled
+    player._kmh = (player._kmh || 0) + (spRaw * 3.6 - (player._kmh || 0)) * Math.min(1, dt * 8); // 1 u = 1 m: u/s * 3.6 = km/h (fictional game scale)
+    const showSp = !!player.vkind && player.vkind !== 'flyster' && state.stage === 'play' && !state.transit;
+    if (showSp !== !!state._spOn) { state._spOn = showSp; $('speedo').style.display = showSp ? 'block' : 'none'; }
+    if (showSp) { const v = Math.round(player._kmh); if (v !== state._spV) { state._spV = v; $('speedo-num').textContent = v; } } }
   updateParked(); updateGate();
   if (transitNode) { const t = state.transit, lvl = (!t || state.muted) ? 0 : (player.moving ? .04 + .08 * (t._spd == null ? 1 : t._spd) : .03); const ac2 = audio(); if (ac2) transitNode.g.gain.setTargetAtTime(lvl, ac2.currentTime, .15); } // 150i: engine/ambience swells with the crossing's own pacing, idles low, respects mute
   if (state.transit) { const bc = worldData.transit && worldData.transit.beacon; // 150: reaching the beacon completes the crossing; 150h: as a short landing beat, not an instant cut
