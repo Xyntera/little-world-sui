@@ -2586,7 +2586,7 @@ const PLAZA_NOTCH = {
     }
   }
   if (id === 'elysiumhub') { // Token district: one tower per verified Elysium token, each with a glowing emblem and an LED price board that the game fills from /api/hub/prices. No price is ever drawn here: the board starts empty and says "price unavailable" until live data arrives.
-    const TOK = [['MONTRA', 'Montra', '#ff8a2a', 0.1], ['HYPE', 'Hyperliquid HYPE', '#6affd0', 1.35], ['KNTQ', 'Kinetiq', '#7ab8ff', 2.6], ['KLASH', 'Klash', '#ff5a8a', 3.85], ['ICE', 'Iceberg', '#9fe8ff', 5.1]];
+    const TOK = [['MONTRA', 'Montra', '#ff8a2a', 0.1], ['HYPE', 'Hyperliquid HYPE', '#6affd0', 1.35], ['KNTQ', 'Kinetiq', '#7ab8ff', 2.6], ['ICE', 'Iceberg', '#9fe8ff', 5.1]];
     const okT = (x, z) => Math.abs(x) < S - 20 && Math.abs(z) < S - 20 && inLand(x, z) && !roadAsphalt(x, z, 7) && !colliders.some(c => c.hw !== undefined ? Math.abs(x - c.x) < c.hw + 5 && Math.abs(z - c.z) < c.hd + 5 : Math.hypot(x - c.x, z - c.z) < (c.r || 0) + 5) && !places.some(p => Math.hypot(p.x - x, p.z - z) < (p.r || 6) + 5);
     world.userData.leds = world.userData.leds || [];
     for (const [sym, name, col, a0] of TOK) {

@@ -429,7 +429,7 @@ h2{font-size:clamp(38px,6.2vw,76px)}
 <div class="stickybar" id="sticky"><a class="btn main" href="/play">Enter the world</a></div>
 <footer>Vagro runs on Elysium. In-game collectibles only. Nothing here is a sale or a promise of value.</footer>
 <script>
-(function(){var el=document.getElementById('hubtok');if(!el)return;var C={MONTRA:'#ff8a2a',HYPE:'#6affd0',KNTQ:'#7ab8ff',KLASH:'#ff5a8a',ICE:'#9fe8ff'};
+(function(){var el=document.getElementById('hubtok');if(!el)return;var C={MONTRA:'#ff8a2a',HYPE:'#6affd0',KNTQ:'#7ab8ff',ICE:'#9fe8ff'};
 function p(v){return v>=100?v.toFixed(2):v>=1?v.toFixed(3):v>=0.01?v.toFixed(4):v.toPrecision(3)}
 function m(v){return typeof v!=='number'?null:'$'+(v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v))}
 function load(){fetch('/api/hub/prices').then(function(r){return r.json()}).then(function(d){if(!d.tokens)throw 0;el.textContent='';d.tokens.forEach(function(t){var c=document.createElement('div');c.className='tk';c.style.setProperty('--c',C[t.sym]||'#ff7a1f');
