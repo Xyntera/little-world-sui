@@ -396,7 +396,7 @@ body { overflow: hidden; background: #04181c; }
 .lk-mmenu button.lk-on { outline: 2px solid #6fcde8; }
 .lk-mmenu #btn-monsoon.is-on { background: #2f5f8f; color: #cfe6f2; }
 .lk-mmenu #btn-view.is-on { background: #6fcde8; color: #04181c; font-weight: 700; }
-.lk-mmenu-on .lk-hud-icons, .lk-mmenu-on .lk-emotes { display: none; }
+.lk-mmenu-on .lk-hud-icons { display: none; }
 @media (max-width: 640px) { .lk-mmenu-on .lk-goal { top: 60px; } .lk-mmenu-on .lk-landmark { top: 98px; } }
 
 /* Taxi choices scroll independently without lifting movement controls over the HUD. */
@@ -521,8 +521,8 @@ body:has(#discovery-question:not([hidden])) #btn-ride {visibility:hidden;}
 /*334 Side panels and phone Menu own controls, not floating world actions. */
 body:is(.lk-panel-open,.lk-menu-open,.lk-gate-open) :is(#stage-chip,#football-practice,#drive-practice){visibility:hidden;pointer-events:none}
 
-body:is(.lk-panel-open,.lk-gate-open) :is(#ride-bar,#labels,.lk-hud,.lk-goal,#landmark-hint,#district-tag,#footnote){visibility:hidden;pointer-events:none}
-body.lk-menu-open :is(#ride-bar,#discovery-hud){visibility:hidden;pointer-events:none}
+body:is(.lk-panel-open,.lk-gate-open) :is(#ride-bar,#labels,.lk-hud,.lk-goal,#landmark-hint,#district-tag,#footnote,.lk-emotes){visibility:hidden;pointer-events:none}
+body.lk-menu-open :is(#ride-bar,#discovery-hud,.lk-emotes){visibility:hidden;pointer-events:none}
 
 #taxi-status{position:fixed;bottom:172px;left:12px;right:124px;max-width:390px;z-index:15;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:#07272ef2;color:#c9ecf8;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 13px/1.4 system-ui}#taxi-status[hidden]{display:none}#taxi-status span,#taxi-status small{flex-basis:100%;overflow-wrap:anywhere}#taxi-status small{font-size:11px;font-weight:400}#taxi-status button{min-height:44px;padding:8px 12px;border:0;border-radius:12px;background:#6fcde8;color:#0b323b;font-weight:700}#taxi-status button[hidden]{display:none}body:is(.lk-panel-open,.lk-menu-open,.lk-gate-open) #taxi-status{visibility:hidden;pointer-events:none}
 
@@ -541,7 +541,7 @@ body.lk-ride-open #ride-bar>button:not(#btn-ride){visibility:hidden;pointer-even
 #discovery-collection h4 {font-size:15px;margin:12px 0 6px;}
 
 #graphics-recovery{position:fixed;z-index:200;left:16px;right:16px;top:34%;max-width:400px;margin:auto;padding:20px;border-radius:18px;background:#0a2e36;color:#c9ecf8;box-shadow:0 6px 30px #0007;font:15px/1.5 system-ui}#graphics-recovery[hidden]{display:none}#graphics-recovery p{margin:8px 0 0}body.lk-graphics-down #play{pointer-events:none}
-body.lk-graphics-down :is(#ride-bar,#labels,#stage-chip,#football-practice,#drive-practice,#taxi-status,#joy,#district-tag,#discovery-hud){visibility:hidden;pointer-events:none}
+body.lk-graphics-down :is(#ride-bar,#labels,#stage-chip,#football-practice,#drive-practice,#taxi-status,#joy,#district-tag,#discovery-hud,.lk-emotes){visibility:hidden;pointer-events:none}
 
 #panel-events button:disabled{opacity:.45;filter:grayscale(1);cursor:not-allowed}
 
@@ -1074,3 +1074,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 
 /* toasts sit below the goal and landmark chips on phones so they never cover them */
 @media (max-width: 640px) { #toasts { top: 208px; } }
+
+/* Quick moves: round icon strip on the home HUD */
+.lk-emotes{display:flex;gap:8px;z-index:6}
+.lk-emotes button{width:46px;min-width:46px;height:46px;padding:0;border-radius:50%!important;font-size:20px;line-height:1;background:rgba(12,15,19,.82);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border:1px solid rgba(255,255,255,.14);color:#f1f5f7;transition:background .2s,transform .15s}
+.lk-emotes button:hover{background:rgba(255,166,92,.16)}
+.lk-emotes button.lk-on{outline:0;background:rgba(255,166,92,.25);border-color:rgba(255,166,92,.65)}
+@media (min-width:641px){.lk-emotes{left:50%;right:auto;transform:translateX(-50%);bottom:122px;flex-direction:row}}
+@media (max-width:640px){.lk-emotes{left:auto;right:8px;top:148px;bottom:auto;transform:none;flex-direction:column}}
+@media (prefers-reduced-motion:reduce){.lk-emotes button{transition:none}}

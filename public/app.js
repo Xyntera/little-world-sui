@@ -3225,12 +3225,12 @@ gamesWire();
     $('btn-menu').setAttribute('aria-expanded', String(open));
   };
   function applyMenuMode() {
-    const icons=document.querySelector('.lk-hud-icons'),emotes=document.querySelector('.lk-emotes');
-    const settings=new Set(['btn-goals','btn-settings','btn-monsoon','btn-mute','btn-full','btn-help','btn-view','btn-recenter','btn-scene-details']);
-    for(const button of [...icons.children])$(settings.has(button.id)?'mmenu-settings':['btn-look','btn-passport'].includes(button.id)?'mmenu-emotes':'mmenu-tools').append(button);
-    for(const button of [...emotes.children])$('mmenu-emotes').append(button);
-    $('mmenu-emotes').append($('btn-sit'));
-    $('mmenu-emotes').append($('btn-ride'));
+    const icons=document.querySelector('.lk-hud-icons');
+    const settings=new Set(['btn-settings','btn-monsoon','btn-mute','btn-full','btn-help','btn-view','btn-recenter','btn-scene-details']);
+    const you=new Set(['btn-look','btn-chat','btn-messages','btn-account','btn-invite','btn-voice']);
+    for(const button of [...icons.children])$(settings.has(button.id)?'mmenu-settings':you.has(button.id)?'mmenu-you':'mmenu-play').append(button);
+    $('mmenu-you').append($('btn-sit'));
+    $('mmenu-you').append($('btn-ride'));
     $('btn-menu').hidden=false;
     document.body.classList.add('lk-mmenu-on');
   }
@@ -3268,6 +3268,7 @@ gamesWire();
   $('collect-retry').onclick=()=>recoverCollecting();
   $('btn-endtaxi').onclick=()=>{if(['drive','stopped'].includes(state.taxi?.phase))endTaxiRide();else if(state.taxi)cancelTaxi('Taxi cancelled.');};
   $('btn-look').onclick = () => setPanel('look');
+  $('btn-moves').onclick = () => setPanel('look');
   $('btn-view').onclick = () => toggleFP();
   const recenter=document.createElement('button');recenter.type='button';recenter.className='lk-icon';recenter.id='btn-recenter';recenter.textContent='Center view';recenter.setAttribute('aria-label','Center camera behind the direction you face, keeping zoom and view mode');$('btn-view').after(recenter);recenter.onclick=recenterView;$('mmenu-settings').append(recenter);
   // Optional page-only scene view: retain safety/status/action controls.
