@@ -13,7 +13,7 @@ import { chooseTaxiApproach, taxiApproachClear } from '/taxi-approach.js';
 import * as THREE from '/vendor/three.module.js';
 import { buildWorld, DISTRICTS, WORLD, districtAt, districtZone, shoreXAt } from '/world.js';
 import { buildCity, CITY_DEFS, CITY_AIRPORTS, LANDMARK_NAMES, LANDMARK_FACTS, CITY_ITEMS, STAGE_THEMES } from '/cities.js';
-import { buildTransit } from '/transit.js';
+import { buildTransit, roadX } from '/transit.js';
 import { LAND_PATH } from '/worldmap.js';
 import { createDiscovery } from '/discovery.js';
 import { createOuting } from '/city-outing.js';
@@ -126,9 +126,9 @@ function transitSound(on, kind) { // 150i: crossing engine/ambience - air: low h
   if (on && !transitNode) {
     if (ac.state === 'suspended') ac.resume().catch(() => {}); // crossings start from a gate click (a user gesture), so resume is permitted
     const g = ac.createGain(); g.gain.value = 0;
-    if (kind === 'air') {
-      const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 82;
-      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 320;
+    if (kind === 'air' || kind === 'road') {
+      const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = kind === 'road' ? 58 : 82;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'road' ? 240 : 320;
       o.connect(f).connect(g).connect(ac.destination); o.start();
       transitNode = { o, f, g, kind };
     } else {
@@ -2636,19 +2636,21 @@ function loadTransit(dest, apIdx, kind, label) {
   worldData = buildTransit(scene, kind);
   { const h = document.querySelector('.lk-hints'); if (h) { if (!state._hints0) state._hints0 = h.innerHTML; h.innerHTML = kind === 'air'
     ? '<span>WASD to steer</span><span class="lk-dot">·</span><span>Space to climb</span><span class="lk-dot">·</span><span>X to descend</span><span class="lk-dot">·</span><span>Reach the beacon</span>'
+    : kind === 'road'
+    ? '<span>WASD to drive</span><span class="lk-dot">·</span><span>Follow the road</span><span class="lk-dot">·</span><span>Reach the beacon</span>'
     : '<span>WASD to sail</span><span class="lk-dot">·</span><span>Reach the beacon</span>'; } // 150: crossing controls replace the on-foot hints
     for (const id of ['btn-run', 'btn-jump', 'btn-sit', 'btn-ride']) { const b = $(id); if (b) b.style.display = 'none'; }
     $('toasts').innerHTML = ''; // 150e: no stale journey toast (e.g. a previous "Turned back") survives into a new crossing
     { const pn = $('presence-num'); if (pn) { if (!state._pres0) state._pres0 = { n: pn.textContent }; pn.textContent = '1'; const dim = pn.parentElement && pn.parentElement.querySelector('.lk-pill-dim'); if (dim) { if (!state._presDim0) state._presDim0 = dim.textContent; dim.textContent = 'on this crossing'; } } } } // 150e: crossing is local-only - no shared-presence implication
   scene.background.set(worldData.sky); scene.fog.color.set(worldData.fog);
   sun.color.set(worldData.sun[0]); sun.intensity = worldData.sun[1];
-  setVehicle(player, kind === 'air' ? 'flyster' : 'boat', 0);
+  setVehicle(player, kind === 'air' ? 'flyster' : kind === 'road' ? 'car' : 'boat', 0);
   player.gas = 1;
-  player.x = 0; player.z = 380; player.dir = Math.PI / 2; // facing -z, toward the beacon
+  player.x = kind === 'road' ? roadX(380) : 0; player.z = 380; player.dir = Math.PI / 2; // facing -z, toward the beacon
   player.alt = kind === 'air' ? 18 : 0;
   cam.yaw = Math.PI; cam.pitch = .3; cam.dist = 16;
-  cam.target.set(0, 3, 380);
-  $('brand-city').textContent = (kind === 'air' ? 'Flight to ' : 'Crossing to ') + label;
+  cam.target.set(player.x, 3, 380);
+  $('brand-city').textContent = (kind === 'air' ? 'Flight to ' : kind === 'road' ? 'Drive to ' : 'Crossing to ') + label;
   transitSound(true, kind);
   ping();
 }
@@ -2658,7 +2660,7 @@ function arriveTransit() {
   transitSound(false);
   setVehicle(player, null, 0); player.alt = 0; // the route vehicle never persists into the destination city
   enterPlace(t.dest, placeName(t.dest));
-  const g = t.kind === 'air' ? ((worldData.airports && worldData.airports[t.apIdx || 0]) || worldData.airport) : worldData.ferry;
+  const g = t.kind === 'air' ? ((worldData.airports && worldData.airports[t.apIdx || 0]) || worldData.airport) : t.kind === 'road' ? worldData.roadGate : worldData.ferry;
   if (g) { const [ax, az] = worldData.clamp ? worldData.clamp(g.arrive[0], g.arrive[1]) : g.arrive; player.x = ax; player.z = az; player.group.position.set(ax, worldData.groundY(ax, az), az); if (g.yaw !== undefined) cam.yaw = g.yaw; cam.target.set(ax, 1.5, az); }
   chime([392, 523, 659], .35);
   ping(); pollWorld();
@@ -2679,7 +2681,7 @@ function startCrossing(kind, dest, apIdx, label) {
   if (state.journey || state.transit || nearGate()!==kind) return;
   $('panel-gate').hidden = true; setPanel('none'); closeRideSheets();
   loadTransit(dest, apIdx, kind, label || placeName(dest));
-  pushToast(kind === 'air' ? 'Taking the controls - fly to the beacon.' : 'Taking the helm - sail to the beacon.', null, true);
+  pushToast(kind === 'air' ? 'Taking the controls - fly to the beacon.' : kind === 'road' ? 'Taking the wheel - follow the road to the beacon.' : 'Taking the helm - sail to the beacon.', null, true);
 }
 
 /* ---------- travel (Little World) ---------- */
@@ -2743,11 +2745,13 @@ function enterPlace(id, name) {
 /* ---------- airports and ferries (free, in-game, no booking) ---------- */
 const PLANE_SVG = '<svg viewBox="0 0 120 56"><ellipse cx="58" cy="30" rx="48" ry="8" fill="#f4f1e6"/><path d="M104 30 L118 22 L112 31 Z" fill="#f4f1e6"/><path d="M12 30 L2 14 L16 22 Z" fill="#e8452c"/><path d="M50 30 L72 6 L80 6 L68 30 Z" fill="#e8452c"/><path d="M50 32 L72 52 L80 52 L68 32 Z" fill="#c93a24"/><g fill="#2a4a66"><rect x="30" y="26" width="4" height="4"/><rect x="38" y="26" width="4" height="4"/><rect x="92" y="26" width="6" height="4"/></g></svg>';
 const SHIP_SVG = '<svg viewBox="0 0 120 56"><path d="M4 34 H116 L102 50 H20 Z" fill="#1f4f7a"/><rect x="26" y="22" width="62" height="12" fill="#f2f0e6"/><rect x="34" y="12" width="36" height="10" fill="#f2f0e6"/><rect x="62" y="4" width="8" height="8" fill="#e8b923"/><g fill="#2a4a66"><rect x="30" y="25" width="6" height="4"/><rect x="42" y="25" width="6" height="4"/><rect x="54" y="25" width="6" height="4"/><rect x="66" y="25" width="6" height="4"/><rect x="40" y="15" width="6" height="4"/><rect x="52" y="15" width="6" height="4"/></g><path d="M0 52 Q15 46 30 52 T60 52 T90 52 T120 52" stroke="#bfe4f0" stroke-width="3" fill="none"/></svg>';
+const CAR_SVG = '<svg viewBox="0 0 120 56"><path d="M14 38 L22 22 H84 L100 38 Z" fill="#e8452c"/><rect x="8" y="36" width="104" height="10" rx="4" fill="#c93a24"/><rect x="30" y="25" width="22" height="10" fill="#bfe4f0"/><rect x="58" y="25" width="22" height="10" fill="#bfe4f0"/><circle cx="30" cy="47" r="7" fill="#22282e"/><circle cx="30" cy="47" r="3" fill="#8a929a"/><circle cx="90" cy="47" r="7" fill="#22282e"/><circle cx="90" cy="47" r="3" fill="#8a929a"/></svg>';
+const ROAD_LINKS = { elysiumhub: ['mumbai'], mumbai: ['elysiumhub'] }; // first corridor slice (Main 10:40): Hub <-> Mumbai only; extend per city after the audit pattern holds
 const placeName = id => id === 'kerala' ? 'Kerala' : (CITY_DEFS[id] ? CITY_DEFS[id].name : id);
 const isCoastal = id => id === 'kerala' || !!(CITY_DEFS[id] && CITY_DEFS[id].water);
 function nearGate() {
   if (!player || !worldData || player.vkind || state.taxi || state.journey || state.transit) return null; // 150
-  for (const [k, g] of [...(worldData.airports || (worldData.airport ? [worldData.airport] : [])).map(a => ['air', a]), ['sea', worldData.ferry]]) if (g && Math.hypot(player.x - g.x, player.z - g.z) < g.r) { state._gateHere = g; return k; }
+  for (const [k, g] of [...(worldData.airports || (worldData.airport ? [worldData.airport] : [])).map(a => ['air', a]), ['sea', worldData.ferry], ['road', worldData.roadGate]]) if (g && Math.hypot(player.x - g.x, player.z - g.z) < g.r) { state._gateHere = g; return k; }
   return null;
 }
 function updateGate() {
@@ -2756,7 +2760,7 @@ function updateGate() {
   const k = nearGate();
   if (k !== state._gate) { state._gate = k; }
   if (!k) { b.style.display = 'none'; return; }
-  b.style.display = ''; b.textContent = k === 'air' ? 'Fly somewhere' : 'Take the ferry';
+  b.style.display = ''; b.textContent = k === 'air' ? 'Fly somewhere' : k === 'road' ? 'Drive somewhere' : 'Take the ferry';
 }
 function closeGate(){$('panel-gate').hidden=true;document.body.classList.remove('lk-gate-open');state._resetInput?.();}
 function openGate(kind) {
@@ -2764,20 +2768,22 @@ function openGate(kind) {
   const sourceWorld=worldData,sourceCity=state.city,sourceGen=state._cityGen,sourceAccount=state.account?.playerId;
   const current=()=>worldData===sourceWorld&&state.city===sourceCity&&state._cityGen===sourceGen&&state.account?.playerId===sourceAccount&&!$('panel-gate').hidden;
   const list = $('gate-list'); list.innerHTML = '';
-  $('gate-eyebrow').textContent = kind === 'air' ? 'AIRPORT' : 'FERRY';
-  $('gate-title').textContent = kind === 'air' ? 'Where to?' : 'Where to by sea?';
-  $('gate-sub').textContent = (kind === 'air' ? 'Short flight, about six seconds.' : 'A slower sailing, about ten seconds. Ferries run between coastal places only.') + ' Free, in-game only. No tickets or booking.';
+  $('gate-eyebrow').textContent = kind === 'air' ? 'AIRPORT' : kind === 'road' ? 'HIGHWAY' : 'FERRY';
+  $('gate-title').textContent = kind === 'air' ? 'Where to?' : kind === 'road' ? 'Where to by road?' : 'Where to by sea?';
+  $('gate-sub').textContent = (kind === 'air' ? 'Short flight, about six seconds.' : kind === 'road' ? 'A real drive through changing country - meadows, hills and a mountain pass. Pilot it myself recommended.' : 'A slower sailing, about ten seconds. Ferries run between coastal places only.') + ' Free, in-game only. No tickets or booking.';
   // Kerala has four international airports (Kannur, Kozhikode, Kochi, Thiruvananthapuram); each is its own destination
   const KAP = [['Kannur', 'CNN'], ['Kozhikode', 'CCJ'], ['Kochi', 'COK'], ['Thiruvananthapuram', 'TRV']];
   const here = state._gateHere;
   const dests = [];
-  for (const id of ['kerala', ...Object.keys(CITY_DEFS)]) {
+  if (kind === 'road') { for (const id of (ROAD_LINKS[state.city] || [])) dests.push([id, 0, placeName(id), 'Highway gate']); }
+  for (const id of kind === 'road' ? [] : ['kerala', ...Object.keys(CITY_DEFS)]) {
     if (kind === 'sea') { if (id !== state.city && isCoastal(id)) dests.push([id, 0, placeName(id), 'Ferry dock']); continue; }
     if (id === 'kerala') KAP.forEach(([n, c], i) => { const wa = state.city === 'kerala' && worldData.airports && worldData.airports[i]; if (wa && here && wa.x === here.x && wa.z === here.z) return; dests.push([id, i, 'Kerala: ' + n, 'Airport ' + c]); });
     else if (id !== state.city) { const ap = CITY_AIRPORTS[id]; dests.push([id, 0, placeName(id), ap ? ap.code + ' \u00b7 ' + ap.name : 'Airport']); }
   }
   dests.sort((a, b) => a[2].localeCompare(b[2]));
   if (!isCoastal(state.city) && kind === 'sea') { list.innerHTML = '<li class="lk-sub">No ferry from here.</li>'; }
+  if (kind === 'road' && !dests.length) { list.innerHTML = '<li class="lk-sub">No road link from here yet.</li>'; }
   for (const [id, ai, label, sub] of dests) {
     const li = document.createElement('li'), b = document.createElement('button'); b.className = 'lk-city';
     b.innerHTML = '<strong>' + esc(label) + '</strong><span>' + esc(sub) + '</span>';
@@ -2785,7 +2791,7 @@ function openGate(kind) {
   }
   let filter=$('gate-search'),results=$('gate-results');
   if(!filter){filter=document.createElement('input');filter.id='gate-search';filter.type='search';filter.className='lk-taxisearch';filter.setAttribute('aria-label','Search flight or ferry destinations');results=document.createElement('p');results.id='gate-results';results.className='lk-sub';results.setAttribute('role','status');list.before(filter,results);}
-  filter.placeholder=kind==='air'?'Search destination or airport code':'Search ferry destination';filter.value='';
+  filter.placeholder=kind==='air'?'Search destination or airport code':kind==='road'?'Search road destination':'Search ferry destination';filter.value='';
   const filterStops=()=>{const query=filter.value.trim().toLocaleLowerCase(),stops=[...list.children].filter(li=>li.querySelector('button'));let shown=0;for(const li of stops){const match=!query||li.textContent.toLocaleLowerCase().includes(query);li.hidden=!match;if(match)shown++;}results.textContent=shown?'Showing '+shown+' of '+stops.length+' destinations.':'No destinations match. Try another name'+(kind==='air'?' or airport code':'')+'.';};
   filter.oninput=filterStops;filterStops();
   $('panel-gate').hidden = false;document.body.classList.add('lk-gate-open');
@@ -2799,11 +2805,11 @@ function cancelJourney(){journeyVersion++;if(journeyCancel){journeyCancel();jour
 function startJourney(kind, dest, apIdx, label) {
   if (state.journey || state.transit || nearGate()!==kind) return; state.journey = true; // 150
   $('panel-gate').hidden = true; setPanel('none'); closeRideSheets();
-  const j = $('journey'), secs = kind === 'air' ? 6 : 10, deadline = Date.now() + secs * 1000;
+  const j = $('journey'), secs = kind === 'air' ? 6 : kind === 'road' ? 12 : 10, deadline = Date.now() + secs * 1000;
   j.classList.toggle('sea', kind === 'sea'); j.style.setProperty('--jt', secs + 's');
-  $('j-vehicle').innerHTML = kind === 'air' ? PLANE_SVG : SHIP_SVG; $('j-vehicle').style.animation = 'none'; void $('j-vehicle').offsetWidth; $('j-vehicle').style.animation = '';
-  $('j-text').textContent = (kind === 'air' ? 'Flying to ' : 'Sailing to ') + (label || placeName(dest));
-  $('j-sub').textContent = kind === 'air' ? 'Fasten your seatbelt.' : 'Enjoy the sea breeze.';
+  $('j-vehicle').innerHTML = kind === 'air' ? PLANE_SVG : kind === 'road' ? CAR_SVG : SHIP_SVG; $('j-vehicle').style.animation = 'none'; void $('j-vehicle').offsetWidth; $('j-vehicle').style.animation = '';
+  $('j-text').textContent = (kind === 'air' ? 'Flying to ' : kind === 'road' ? 'Driving to ' : 'Sailing to ') + (label || placeName(dest));
+  $('j-sub').textContent = kind === 'air' ? 'Fasten your seatbelt.' : kind === 'road' ? 'Watch the country change.' : 'Enjoy the sea breeze.';
   j.hidden = false; chime([330, 392, 494], .3);
   const version=++journeyVersion,sourceWorld=worldData,sourceGen=state._cityGen;
   let back=$('j-back');if(!back){back=document.createElement('button');back.id='j-back';back.type='button';back.className='lk-btn lk-btn-ghost';back.style.cssText='position:relative;margin-top:18px;min-height:44px';back.textContent='Turn back';j.append(back);}back.hidden=false;
@@ -2817,7 +2823,7 @@ function startJourney(kind, dest, apIdx, label) {
     done=true;back.hidden=true;cleanup();journeyCancel=null;
     try {
       state._journeyGo = true; enterPlace(dest, placeName(dest)); state._journeyGo = false;
-      const g = kind === 'air' ? ((worldData.airports && worldData.airports[apIdx || 0]) || worldData.airport) : worldData.ferry;
+      const g = kind === 'air' ? ((worldData.airports && worldData.airports[apIdx || 0]) || worldData.airport) : kind === 'road' ? worldData.roadGate : worldData.ferry;
       if (g && player) { const [ax, az] = worldData.clamp ? worldData.clamp(g.arrive[0], g.arrive[1]) : g.arrive; player.x = ax; player.z = az; player.group.position.set(ax, worldData.groundY(ax, az), az); if (g.yaw !== undefined) cam.yaw = g.yaw; cam.target.set(ax, 1.5, az); }
       $('j-text').textContent = 'Welcome to ' + placeName(dest);
     } catch (e) { console.error(e); state._journeyGo = false; pushToast('The trip hit a problem. You are still where you were.'); }

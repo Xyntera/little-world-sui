@@ -2666,8 +2666,23 @@ const PLAZA_NOTCH = {
       colliders.push({ x, z, r: 5.2 }); places.push({ name: 'Elysium Harbour (Elysium Hub)', x, z: z + 8.5, r: 9 }); }
   }
   const clothingVenue=buildClothingVenue(world,colliders,places,id);
+  // Road gate (Main 10:40 corridor slice, Hub <-> Mumbai first link): POST-PASS addition - hand-probed
+  // clear sites (/tmp/rec/gateprobe.js: no collider within margin, no asphalt, no water), no RNG draws,
+  // no existing placement, road or collider touched. Decor gantry sign only (no collider of its own).
+  const RGS = ({ elysiumhub: [60, 90], mumbai: [-60, 96] })[id];
+  let roadGate = null;
+  if (RGS) {
+    roadGate = { x: RGS[0], z: RGS[1], arrive: [RGS[0], RGS[1]], r: 9 };
+    const [gx, gz] = RGS;
+    for (const dx of [-3.2, 3.2]) put(world, cyl(.16, .2, 4.6, 6, '#3a3f45'), gx + dx, .62 + 2.3, gz);
+    put(world, box(8.6, 1.7, .3, '#123f37'), gx, .62 + 4.4, gz);
+    put(world, box(8.2, 1.3, .34, '#ff8a2a', { emissive: '#ff8a2a', emissiveIntensity: .5 }), gx, .62 + 4.4, gz + .02);
+    put(world, box(3.4, .34, .4, '#ffffff', { emissive: '#ffffff', emissiveIntensity: .35 }), gx + .8, .62 + 4.4, gz + .05);
+    put(world, box(.9, .9, .4, '#ffffff', { emissive: '#ffffff', emissiveIntensity: .35 }), gx + 2.3, .62 + 4.4, gz + .05).rotation.z = Math.PI / 4;
+    places.push({ name: 'Highway gate', x: gx, z: gz, r: 9 });
+  }
   return {
-    clothingVenue,
+    clothingVenue, roadGate,
     parkRectGuard: RCUTS.length > 0, noPark: CIRC ? ((x, z) => circD(x, z) < CIRC.r1 + 2) : null, /* the roundabout island is ground, not road: keep generated parked vehicles off it */ group: world, places, colliders, itemSpots, clouds, butterflies, sky: def.sky, fog: def.fog, sun: def.sun, stage, onRoad, roadAsphalt, plaza: { x: 0, z: -26, r: 20 },
     roads: [{ ax: 'z', c: 0, from: -S, to: S }, { ax: 'x', c: 0, from: -S, to: S }, { ax: 'z', c: 40, from: -S, to: S }, { ax: 'x', c: -40, from: -S, to: S },
       { ax: 'z', c: RING, from: -RING, to: RING }, { ax: 'z', c: -RING, from: -RING, to: RING }, { ax: 'x', c: RING, from: -RING, to: RING }, { ax: 'x', c: -RING, from: -RING, to: RING }].filter(r => !(r.ax === 'z' && r.c > shoreMax)),
