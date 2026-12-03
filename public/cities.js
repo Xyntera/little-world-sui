@@ -2669,7 +2669,7 @@ const PLAZA_NOTCH = {
   // Road gate (Main 10:40 corridor slice, Hub <-> Mumbai first link): POST-PASS addition - hand-probed
   // clear sites (/tmp/rec/gateprobe.js: no collider within margin, no asphalt, no water), no RNG draws,
   // no existing placement, road or collider touched. Decor gantry sign only (no collider of its own).
-  const RGS = ({ elysiumhub: [60, 90], mumbai: [-60, 96], delhi: [-60, 90], dubai: [-60, 90], bangkok: [-60, 90], kualalumpur: [60, 90], singapore: [60, 90] })[id];
+  const RGS = ({ elysiumhub: [60, 90], mumbai: [-60, 96], delhi: [-60, 90], dubai: [-60, 90], bangkok: [-60, 90], kualalumpur: [60, 90], singapore: [60, 90], paris: [-60, 90], london: [-60, 90], amsterdam: [60, 90], berlin: [60, -90], madrid: [60, 90], lisbon: [-60, 90], rome: [-60, -20], athens: [100, -40], istanbul: [70, 90], moscow: [-60, 90] })[id]; // every site probe-verified clear of colliders/asphalt/water/clamp (batch 3 probe grid)
   let roadGate = null;
   if (RGS) {
     roadGate = { x: RGS[0], z: RGS[1], arrive: [RGS[0], RGS[1]], r: 9 };
