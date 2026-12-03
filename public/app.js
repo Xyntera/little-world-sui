@@ -3156,6 +3156,7 @@ function boot() {
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.onclick = () => { prefSet('quality', b.dataset.q); sizeRenderer(); renderSettings(); });
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.onclick = () => { prefSet('text', b.dataset.t); applyTextScale(); renderSettings(); });
   applyTextScale();
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && state.transit) { ev.preventDefault(); abortTransit(); } }); // escape hatch: Esc always turns a crossing back
   $('btn-gate').onclick = () => { if (state.transit) { abortTransit(); return; } const k = nearGate(); if (k) openGate(k); }; // 150: during a crossing the button turns the player back
   $('gate-close').onclick = closeGate;
   $('btn-games').onclick = () => setPanel('games');
