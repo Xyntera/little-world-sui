@@ -560,7 +560,7 @@ function extrasNY(world, colliders, places, R, roadAsphalt) {
         for (let k = -3; k <= 3; k++) { nm(put(world, box(.14, h, .14, '#8f98a4'), x + dx + k * .9, 1.1 + h / 2, z + dz + 3.18)); nm(put(world, box(.14, h, .14, '#8f98a4'), x + dx + k * .9, 1.1 + h / 2, z + dz - 3.18)); nm(put(world, box(.14, h, .14, '#8f98a4'), x + dx + 3.18, 1.1 + h / 2, z + dz + k * .9)); nm(put(world, box(.14, h, .14, '#8f98a4'), x + dx - 3.18, 1.1 + h / 2, z + dz + k * .9)); }
         nm(put(world, box(6.5, .5, 6.5, '#d8dce2'), x + dx, 1.1 + h + .25, z + dz));
         if (ant) nm(put(world, cyl(.08, .12, 11, 6, '#c8ccd2'), x + dx, 1.1 + h + 5.5, z + dz));
-        colliders.push({ x: x + dx, z: z + dz, hw: 3.3, hd: 3.3 }); };
+        colliders.push({ x: x + dx, z: z + dz, hw: 3.3, hd: 3.3, h: 54 }) /* twin towers: 1.1 + 41.7 body + 11 antenna */; };
       tow(-4.4, 0, 41.7, true); tow(4.4, 0, 41.5, false);
       places.push({ name: 'Twin Towers-inspired pair', x, z: z + 9.5, r: 12 }); } }
 }
@@ -1958,7 +1958,7 @@ const PLAZA_NOTCH = {
       for (let l = -S + 18; l <= S - 18; l += 24) { // lamps and staggered benches, the same deterministic no-R() pattern as the road lamps
         const ql = PS(-6.6, l);
         if (inLand(ql[0], ql[1]) && !roadAsphalt(ql[0], ql[1], 1) && Math.hypot(ql[0] - hp[0], ql[1] - hp[1]) > 6 && !colliders.some(c => Math.hypot(c.x - ql[0], c.z - ql[1]) < c.r + 1) && !places.some(pp => pp.name && Math.hypot(ql[0] - pp.x, ql[1] - pp.z) < pp.r + 2)) {
-          put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), ql[0], 2.7, ql[1]); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), ql[0], 4.9, ql[1]); colliders.push({ x: ql[0], z: ql[1], r: .45 }); }
+          put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), ql[0], 2.7, ql[1]); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), ql[0], 4.9, ql[1]); colliders.push({ x: ql[0], z: ql[1], r: .45, h: 6 }) /* lamp top 5.2 */; }
         const qb = PS(-4, l + 12);
         if (l + 12 <= S - 18 && inLand(qb[0], qb[1]) && !roadAsphalt(qb[0], qb[1], 1) && Math.hypot(qb[0] - hp[0], qb[1] - hp[1]) > 6 && !colliders.some(c => Math.hypot(c.x - qb[0], c.z - qb[1]) < c.r + 1) && !places.some(pp => pp.name && Math.hypot(qb[0] - pp.x, qb[1] - pp.z) < pp.r + 2)) {
           put(world, box(ax === 'x' ? .7 : 2.2, .5, ax === 'x' ? 2.2 : .7, '#8a6a46'), qb[0], .95, qb[1]); colliders.push({ x: qb[0], z: qb[1], r: .9 }); }
@@ -1980,7 +1980,7 @@ const PLAZA_NOTCH = {
       for (let l = -S + 18; l <= S - 18; l += 24) { // lamps and staggered benches, the pilot's deterministic pattern
         const ql = PS(-6.6, l);
         if (inLand(ql[0], ql[1]) && !roadAsphalt(ql[0], ql[1], 1) && Math.hypot(ql[0] - hp[0], ql[1] - hp[1]) > 6 && !colliders.some(c => Math.hypot(c.x - ql[0], c.z - ql[1]) < c.r + 1) && !places.some(pp => pp.name && Math.hypot(ql[0] - pp.x, ql[1] - pp.z) < pp.r + 2)) {
-          put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), ql[0], 2.7, ql[1]); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), ql[0], 4.9, ql[1]); colliders.push({ x: ql[0], z: ql[1], r: .45 }); }
+          put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), ql[0], 2.7, ql[1]); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), ql[0], 4.9, ql[1]); colliders.push({ x: ql[0], z: ql[1], r: .45, h: 6 }) /* lamp top 5.2 */; }
         const qb = PS(-4, l + 12);
         if (l + 12 <= S - 18 && inLand(qb[0], qb[1]) && !roadAsphalt(qb[0], qb[1], 1) && Math.hypot(qb[0] - hp[0], qb[1] - hp[1]) > 6 && !colliders.some(c => Math.hypot(c.x - qb[0], c.z - qb[1]) < c.r + 1) && !places.some(pp => pp.name && Math.hypot(qb[0] - pp.x, qb[1] - pp.z) < pp.r + 2)) {
           const bm = put(world, box(ax === 'x' ? .7 : 2.2, .5, ax === 'x' ? 2.2 : .7, '#8a6a46'), qb[0], .95, qb[1]); bm.rotation.y = SLOPE(l + 12); colliders.push({ x: qb[0], z: qb[1], r: .9 }); }
@@ -2038,7 +2038,7 @@ const PLAZA_NOTCH = {
       // canopy posts
       for (const [px, pz] of [[-W / 2 + .6, -D / 2 + .5], [W / 2 - .6, -D / 2 + .5], [-W / 2 + .6, D / 2 - .6], [W / 2 - .6, D / 2 - .6]]) {
         put(world, cyl(.14, .18, 5.2, 6, '#6d4426'), sx + px, top + 2.6, sz + pz);
-        colliders.push({ x: sx + px, z: sz + pz, r: .45 });
+        colliders.push({ x: sx + px, z: sz + pz, r: .45, h: Math.ceil(top + 7) }) /* stage canopy: posts 5.2, roofs to ~top+6.5 */;
       }
       // roof variants
       if (th.roof === 'gable') { const slope = .32, slabD = (D + 2.4) / 2, roofM = M(th.c1);
@@ -2077,7 +2077,7 @@ const PLAZA_NOTCH = {
           const seat = put(world, box(1.7, .16, .5, '#a9744b'), bx, 1.04, bz2, a);
           put(world, box(.16, .42, .4, '#8a5a34'), bx - Math.cos(a) * .65, .83, bz2 + Math.sin(a) * .65, a);
           put(world, box(.16, .42, .4, '#8a5a34'), bx + Math.cos(a) * .65, .83, bz2 - Math.sin(a) * .65, a);
-          seat.castShadow = false; colliders.push({ x: bx, z: bz2, r: .8 }); } }
+          seat.castShadow = false; colliders.push({ x: bx, z: bz2, r: .8, h: 2 }) /* bench back top ~1.95 */; } }
       // audience court
       put(world, box(18, .07, 11, '#d8c9a0'), sx, .655, sz + D / 2 + 6.5).castShadow = false;
       // animated light beams (swept in app.js)
@@ -2099,9 +2099,9 @@ const PLAZA_NOTCH = {
       if (onDiag(x, z, 2.5) || (ARC && inArc(x, z, ARC.hw + 2.5)) || (CIRC && circD(x, z) < CIRC.r1 + 2.5) /* circle island kept clear of furniture too */ || nearCut(x, z, 10) || !inLand(x, z) || inRiver(x, z, 2) || apBlock(x, z, 4) || Math.hypot(x, z + 26) < 23 || (hasPool && Math.abs(x - POOL.x) < POOL.hw + 4 && Math.abs(z - POOL.z) < POOL.hd + 4)) continue;
       if (Math.abs(x + 40) < 6 || Math.abs(z - 40) < 6) continue;
       if (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1.6) || places.some(p => p.name && Math.hypot(p.x - x, p.z - z) < p.r)) continue;
-      if (kind === 'tree') { const t = PALMS.has(id) ? palm(.85 + R() * .3) : leafyTree(1, def.tree); t.position.set(x, .6, z); if (!PALMS.has(id)) t.scale.setScalar(.55 + R() * .25); world.add(t); occPush(t, PALMS.has(id)); colliders.push({ x, z, r: .5 }); }
-      else if (kind === 'bench') { const alongZ = Math.abs(x) < Math.abs(z) ? false : true; put(world, box(alongZ ? .8 : 2.4, .45, alongZ ? 2.4 : .8, '#8a6a46'), x, 1.0, z); put(world, box(alongZ ? .2 : 2.4, .9, alongZ ? 2.4 : .2, '#8a6a46'), x + (alongZ ? .5 : 0), 1.5, z + (alongZ ? 0 : .5)); colliders.push({ x, z, r: 1.1 }); }
-      else { put(world, box(3.6, .2, 1.8, '#4a5560'), x, 3.2, z); for (const sx of [-1.6, 1.6]) put(world, box(.15, 2.4, .15, '#4a5560'), x + sx, 2, z - .7); put(world, box(3.4, 1.6, .1, '#bfe4ff', { emissive: '#7fb8e8', emissiveIntensity: .15 }), x, 2.1, z - .8).castShadow = false; put(world, box(2.2, .4, .8, '#8a6a46'), x, 1.1, z); colliders.push({ x, z, r: 1.8 }); }
+      if (kind === 'tree') { const t = PALMS.has(id) ? palm(.85 + R() * .3) : leafyTree(1, def.tree); t.position.set(x, .6, z); if (!PALMS.has(id)) t.scale.setScalar(.55 + R() * .25); world.add(t); occPush(t, PALMS.has(id)); colliders.push({ x, z, r: .5, h: PALMS.has(id) ? 11 : 5 }) /* leafy top ~4.3, palm top ~10.5 */; }
+      else if (kind === 'bench') { const alongZ = Math.abs(x) < Math.abs(z) ? false : true; put(world, box(alongZ ? .8 : 2.4, .45, alongZ ? 2.4 : .8, '#8a6a46'), x, 1.0, z); put(world, box(alongZ ? .2 : 2.4, .9, alongZ ? 2.4 : .2, '#8a6a46'), x + (alongZ ? .5 : 0), 1.5, z + (alongZ ? 0 : .5)); colliders.push({ x, z, r: 1.1, h: 2 }) /* bench back top ~1.95 */; }
+      else { put(world, box(3.6, .2, 1.8, '#4a5560'), x, 3.2, z); for (const sx of [-1.6, 1.6]) put(world, box(.15, 2.4, .15, '#4a5560'), x + sx, 2, z - .7); put(world, box(3.4, 1.6, .1, '#bfe4ff', { emissive: '#7fb8e8', emissiveIntensity: .15 }), x, 2.1, z - .8).castShadow = false; put(world, box(2.2, .4, .8, '#8a6a46'), x, 1.1, z); colliders.push({ x, z, r: 1.8, h: 4 }) /* stop roof top ~3.3 */; }
     }
     // crosswalk stripes either side of the main crossing and the ring crossings
     for (const [cx, cz, alongX] of [[0, 0, true], [0, 0, false], [-40, 0, false], [0, 40, true], [RING, 0, false], [-RING, 0, false], [0, RING, true], [0, -RING, true],
@@ -2140,7 +2140,7 @@ const PLAZA_NOTCH = {
       if (kind === 'park') {
         put(world, box(25, .1, 25, '#5fae5a'), cx, .66, cz).castShadow = false;
         put(world, cyl(5.5, 5.5, .12, 20, '#3fa8d8', { roughness: .15 }), cx, .72, cz + 2).castShadow = false;
-        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, r = 9 + R() * 2; const t = leafyTree(1, grass); t.position.set(cx + Math.cos(a) * r, .6, cz + Math.sin(a) * r); t.scale.setScalar(.8 + R() * .5); world.add(t); occPush(t); colliders.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, r: .7 }); }
+        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, r = 9 + R() * 2; const t = leafyTree(1, grass); t.position.set(cx + Math.cos(a) * r, .6, cz + Math.sin(a) * r); t.scale.setScalar(.8 + R() * .5); world.add(t); occPush(t); colliders.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, r: .7, h: 7 }) /* park ring trees, scale to 1.3, top ~6.5 */; }
         for (const [bx, bz] of [[-8, 2], [8, 2], [0, -8]]) { put(world, box(2.6, .5, .8, '#8a6a46'), cx + bx, 1.1, cz + bz); put(world, box(2.6, 1, .2, '#8a6a46'), cx + bx, 1.6, cz + bz - .5); }
         colliders.push({ x: cx, z: cz + 2, r: 7 });
         places.push({ name: 'City park', x: cx, z: cz, r: 20 });
@@ -2148,7 +2148,7 @@ const PLAZA_NOTCH = {
         put(world, box(25, .1, 25, '#c9bfa4'), cx, .66, cz).castShadow = false;
         for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) { const x = cx - 9 + k * 6, z = cz - 8 + row * 8, c = def.bld[(row + k) % def.bld.length];
           put(world, box(3.8, 2, 2.4, '#8a6a46'), x, 1.7, z); put(world, box(4.4, .3, 3.2, c), x, 3.4, z).rotation.z = .08; for (const sx of [-2.2, 2.2]) put(world, cyl(.1, .1, 2.8, 5, '#5a4630'), x + sx, 2, z + 1.5);
-          colliders.push({ x, z, r: 2.4 }); }
+          colliders.push({ x, z, r: 2.4, h: 4 }) /* market stall canopy top ~3.55 */; }
         places.push({ name: 'Market district', x: cx, z: cz, r: 20 });
       } else if (kind === 'sports') {
         put(world, box(25, .1, 25, '#9aa090'), cx, .66, cz).castShadow = false;
@@ -2159,7 +2159,7 @@ const PLAZA_NOTCH = {
       } else {
         put(world, cyl(12.5, 12.5, .12, 24, '#d4cdb8'), cx, .7, cz).castShadow = false;
         put(world, cyl(5, 5.4, 1.4, 16, '#bfc6cc'), cx, 1.3, cz); put(world, cyl(3.4, 3.8, 1.1, 16, '#3fa8d8', { roughness: .15 }), cx, 2.2, cz); put(world, cyl(.5, .8, 5, 8, '#bfc6cc'), cx, 3.6, cz); put(world, sph(1.1, '#bfe4ff', { emissive: '#7fb8e8', emissiveIntensity: .4 }), cx, 6.4, cz);
-        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; put(world, box(2.4, .5, .8, '#8a6a46'), cx + Math.cos(a) * 8.5, 1.1, cz + Math.sin(a) * 8.5).rotation.y = -a + Math.PI / 2; const t = leafyTree(1, grass); t.position.set(cx + Math.cos(a + .39) * 11, .6, cz + Math.sin(a + .39) * 11); t.scale.setScalar(.7); world.add(t); occPush(t); colliders.push({ x: cx + Math.cos(a + .39) * 11, z: cz + Math.sin(a + .39) * 11, r: 1.25 }); }
+        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; put(world, box(2.4, .5, .8, '#8a6a46'), cx + Math.cos(a) * 8.5, 1.1, cz + Math.sin(a) * 8.5).rotation.y = -a + Math.PI / 2; const t = leafyTree(1, grass); t.position.set(cx + Math.cos(a + .39) * 11, .6, cz + Math.sin(a + .39) * 11); t.scale.setScalar(.7); world.add(t); occPush(t); colliders.push({ x: cx + Math.cos(a + .39) * 11, z: cz + Math.sin(a + .39) * 11, r: 1.25, h: 4 }) /* scale .7 trees, top ~3.8 */; }
         colliders.push({ x: cx, z: cz, r: 5.6 });
         places.push({ name: 'Fountain square', x: cx, z: cz, r: 18 });
       }
@@ -2247,14 +2247,14 @@ const PLAZA_NOTCH = {
         const px = sx * bx, pz = sz * bz, pv = T === 'old' ? '#b9ad94' : T === 'park' ? '#9cb57e' : T === 'down' ? '#8d9299' : '#d6c08f';
         if (id === 'istanbul' && Math.abs(px + 62) < 5 && Math.abs(pz + 62) < 5) { R(); R(); R(); R(); continue; } /* Update 143: suppress the generated pavilion plaza block at the Grand Bazaar window (-62,-62) - parcel-local, ONLY this rect (Main 1:24:52: no historical-rectangle activation; generated fabric has preservation value - exactly this one block). The plaza branch's only R consumption is the shared tree-ring scale loop (4 draws): consuming exactly 4 here keeps the placement stream byte-identical (no quarter/tree/slot cascade) */
         put(world, box(room, .1, room, pv), px, .68, pz).castShadow = false;
-        if (T === 'park' && (hsh >> 2) % 2 === 0) { const rr2 = room / 2; put(world, cyl(rr2 - 1, rr2 - 1, .4, 28, '#b9ad94'), px, .85, pz).castShadow = false; put(world, cyl(rr2 - 2.2, rr2 - 2.2, .24, 28, '#3fa8d8', { roughness: .15 }), px, 1, pz).castShadow = false; /* water sits proud of the solid rim: rim top 1.05, water top 1.12 */ colliders.push({ x: px, z: pz, r: rr2 - .6 }); for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2; put(world, box(2.2, .5, .7, '#8a6a46'), px + Math.cos(an) * (rr2 + 2.2), .95, pz + Math.sin(an) * (rr2 + 2.2)).rotation.y = -an; } for (const sgn of [-1, 1]) { const t2 = leafyTree(1, def.tree); t2.position.set(px + sgn * (rr2 + 4.5), .6, pz + sgn * 2); t2.scale.setScalar(.9); world.add(t2); occPush(t2); colliders.push({ x: px + sgn * (rr2 + 4.5), z: pz + sgn * 2, r: 1.25 }); } if (!genQ.done) genQ.done = {}; const dk = sx + ',' + sz; if (!genQ.done[dk]) { genQ.done[dk] = 1; places.push({ name: 'Park pond', x: px, z: pz, r: 8 }); } continue; } /* park quarter square = pond with a stone rim, benches outside the rim and two flanking trees */
+        if (T === 'park' && (hsh >> 2) % 2 === 0) { const rr2 = room / 2; put(world, cyl(rr2 - 1, rr2 - 1, .4, 28, '#b9ad94'), px, .85, pz).castShadow = false; put(world, cyl(rr2 - 2.2, rr2 - 2.2, .24, 28, '#3fa8d8', { roughness: .15 }), px, 1, pz).castShadow = false; /* water sits proud of the solid rim: rim top 1.05, water top 1.12 */ colliders.push({ x: px, z: pz, r: rr2 - .6, h: 1.5 }) /* pond rim top 1.05, water 1.12 */; for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2; put(world, box(2.2, .5, .7, '#8a6a46'), px + Math.cos(an) * (rr2 + 2.2), .95, pz + Math.sin(an) * (rr2 + 2.2)).rotation.y = -an; } for (const sgn of [-1, 1]) { const t2 = leafyTree(1, def.tree); t2.position.set(px + sgn * (rr2 + 4.5), .6, pz + sgn * 2); t2.scale.setScalar(.9); world.add(t2); occPush(t2); colliders.push({ x: px + sgn * (rr2 + 4.5), z: pz + sgn * 2, r: 1.25, h: 5 }) /* flanking trees scale .9, top ~4.7 */; } if (!genQ.done) genQ.done = {}; const dk = sx + ',' + sz; if (!genQ.done[dk]) { genQ.done[dk] = 1; places.push({ name: 'Park pond', x: px, z: pz, r: 8 }); } continue; } /* park quarter square = pond with a stone rim, benches outside the rim and two flanking trees */
         const kindP = lay.plaza || (T === 'park' ? 'fountain' : ['fountain', 'obelisk', 'stalls', 'pavilion'][(hsh + a + c + (sx > 0 ? 1 : 0)) % 4]);
         if (kindP === 'fountain') { put(world, cyl(2.2, 2.4, .9, 14, '#bfc6cc'), px, 1.1, pz); put(world, cyl(1.6, 1.8, .7, 14, '#3fa8d8', { roughness: .15 }), px, 1.5, pz); put(world, cyl(.3, .4, 2.6, 8, '#bfc6cc'), px, 2.4, pz); put(world, sph(.55, '#bfe4ff', { emissive: '#7fb8e8', emissiveIntensity: .4 }), px, 4, pz); colliders.push({ x: px, z: pz, r: 2.6 }); }
         else if (kindP === 'obelisk') { put(world, box(3, .6, 3, '#aaa497'), px, 1, pz); put(world, box(1.4, 8, 1.4, '#d8d2c0'), px, 5, pz); put(world, cone(1, 1.6, 4, '#c9a84a'), px, 9.8, pz).rotation.y = .78; colliders.push({ x: px, z: pz, r: 1.9 }); }
         else if (kindP === 'stalls') { const cc = ['#e8553a', '#3a8ae8', '#e8c43a', '#4ab870']; for (let k = 0; k < 4; k++) { const sxk = px + (k % 2 ? 3.4 : -3.4), szk = pz + (k < 2 ? -3.2 : 3.2); put(world, box(3, .9, 1.6, '#8a6a46'), sxk, 1.15, szk); put(world, box(3.4, .25, 2.2, cc[k]), sxk, 3.1, szk); for (const dx of [-1.5, 1.5]) put(world, box(.15, 2.4, .15, '#5a4a3a'), sxk + dx, 1.9, szk); colliders.push({ x: sxk, z: szk, r: 1.5 }); } }
-        else { put(world, box(7, .4, 7, '#b8b0a0'), px, .9, pz); for (const dx of [-3, 3]) for (const dz of [-3, 3]) put(world, cyl(.3, .3, 3.6, 8, '#e4dccb'), px + dx, 2.7, pz + dz); put(world, cone(5.4, 2.2, 4, '#9a5a44'), px, 5.6, pz).rotation.y = .78; for (const dx of [-3, 3]) for (const dz of [-3, 3]) colliders.push({ x: px + dx, z: pz + dz, r: .5 }); }
+        else { put(world, box(7, .4, 7, '#b8b0a0'), px, .9, pz); for (const dx of [-3, 3]) for (const dz of [-3, 3]) put(world, cyl(.3, .3, 3.6, 8, '#e4dccb'), px + dx, 2.7, pz + dz); put(world, cone(5.4, 2.2, 4, '#9a5a44'), px, 5.6, pz).rotation.y = .78; for (const dx of [-3, 3]) for (const dz of [-3, 3]) colliders.push({ x: px + dx, z: pz + dz, r: .5, h: 7 }) /* pavilion cone top ~6.7 */; }
         colliders.push({ x: px, z: pz, r: 2.6 });
-        for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2 + .78, bxx = px + Math.cos(an) * (room / 2 - 1.6), bzz = pz + Math.sin(an) * (room / 2 - 1.6); const t = leafyTree(1, def.tree); t.position.set(bxx, .6, bzz); t.scale.setScalar(.7 + R() * .3); world.add(t); occPush(t); colliders.push({ x: bxx, z: bzz, r: 1.25 }); }
+        for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2 + .78, bxx = px + Math.cos(an) * (room / 2 - 1.6), bzz = pz + Math.sin(an) * (room / 2 - 1.6); const t = leafyTree(1, def.tree); t.position.set(bxx, .6, bzz); t.scale.setScalar(.7 + R() * .3); world.add(t); occPush(t); colliders.push({ x: bxx, z: bzz, r: 1.25, h: 6 }) /* trees scale to 1, top ~5.2 */; }
         for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2; put(world, box(2.2, .5, .7, '#8a6a46'), px + Math.cos(an) * 4.2, .95, pz + Math.sin(an) * 4.2).rotation.y = -an; }
         if (!genQ.done) genQ.done = {}; const dk = sx + ',' + sz; if (!genQ.done[dk]) { genQ.done[dk] = 1; places.push({ name: T === 'old' ? 'Old town square' : T === 'down' ? 'Plaza' : T === 'park' ? 'Garden square' : 'Promenade square', x: px, z: pz, r: 8 }); }
         continue;
@@ -2267,7 +2267,7 @@ const PLAZA_NOTCH = {
             if (stage && Math.abs(tx - stage.x) < 12 && tz - stage.z > -7 && tz - stage.z < 21) continue;
             if (hasPool && Math.abs(tx - POOL.x) < POOL.hw + 3 && Math.abs(tz - POOL.z) < POOL.hd + 3) continue;
             if (colliders.some(c2 => Math.hypot(c2.x - tx, c2.z - tz) < (c2.r || Math.max(c2.hw || 0, c2.hd || 0)) + 1.6)) continue;
-            const t = leafyTree(1, def.tree); t.position.set(tx, .6, tz); t.scale.setScalar(.75 + rr() * .5); world.add(t); occPush(t); colliders.push({ x: tx, z: tz, r: 1.25 }); planted = true; } }
+            const t = leafyTree(1, def.tree); t.position.set(tx, .6, tz); t.scale.setScalar(.75 + rr() * .5); world.add(t); occPush(t); colliders.push({ x: tx, z: tz, r: 1.25, h: 7 }) /* trees scale to 1.25, top ~6.3 */; planted = true; } }
         continue; }
       if (T === 'down') { const ww = room - 5 + R() * 2, dd2 = room - 5 + R() * 2, hh = 26 + R() * 30, dQ = Math.hypot(bx - mid, bz - mid); qCands.push({ T, x: sx * bx, z: sz * bz, w: ww, d: dd2, h: hh, hr: SKYL.has(id) ? hh * (dQ < 14 ? 1 : Math.max(.48, 1 - (dQ - 14) * .016)) : hh }); } /* R() order unchanged (w, d, h); hr is the rendered profile height, h stays the stream value */
       else if (T === 'old' && TERSET.has(id)) { const rr = seeded((hsh ^ (a * 4523 + c * 8861 + (sx > 0 ? 97 : 0) + (sz > 0 ? 31 : 0))) >>> 0); /* own RNG for the variant pick */
@@ -2414,7 +2414,7 @@ const PLAZA_NOTCH = {
         put(world, box(w + .3, .5, d + .3, ac), x, top + .25, z);
       }
     }
-    colliders.push({ x, z, r: Math.max(w, d) * .62, hw: w / 2, hd: d / 2, nb: nudgedB ? 1 : 0 }); // r stays the bounding circle for placement/camera spacing; hw/hd give physics the true box footprint; nb marks nudged placements for overlap audit
+    colliders.push({ x, z, r: Math.max(w, d) * .62, hw: w / 2, hd: d / 2, nb: nudgedB ? 1 : 0, h: Math.ceil(top + 6) }); /* roof + rooftop extras (mansard/water/kit reach ~top+3.7, dome to top+1+.38*min(w,d), thin antennae excepted) */ // r stays the bounding circle for placement/camera spacing; hw/hd give physics the true box footprint; nb marks nudged placements for overlap audit
   }
   finalizeFacades(world); // Update 162: merge collected facade elements into one mesh per material group
   // trees + lamps
@@ -2427,18 +2427,18 @@ const PLAZA_NOTCH = {
     if (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 2)) continue;
     if ((id === 'jakarta' || id === 'lagosisland') && NEWCLEAR[id] /* Update 125: lagosisland named-place clearings also suppress scattered trees (jakarta-scoped precedent extended; other cities untouched) */ && NEWCLEAR[id].some(([cx, cz, cr]) => Math.abs(x - cx) < cr && Math.abs(z - cz) < cr)) continue; /* Update 118o: scattered trees respect the jakarta named-place clearings (118n finding: one scattered tree at (13,-66) was the last fabric blocking the west-bank dry window; sydney/cairo/hongkong-scoped clearing pattern at :2003-2006 - deliberately NOT global so the other NEWCLEAR cities' accepted fabric is untouched) */
     const t = leafyTree(1, def.tree); t.position.set(x, .6, z); t.scale.setScalar(.6 + R() * .5); world.add(t); occluders.push(t);
-    colliders.push({ x, z, r: 1.25 });
+    colliders.push({ x, z, r: 1.25, h: 6 }) /* scattered trees scale to 1.1, top ~5.6 */;
   }
   for (let i = -S + 10; i < S - 6; i += 16) for (const sx of [-6.5, 6.5]) {
     if (nearCut(sx, i, 10) || !inLand(sx, i) || inRiver(sx, i, 1) || roadKeep(sx, i, .8)) continue; // posts stay off the asphalt (crossings, arm and ring bands) and out of the river band (Update 109: the sourced london/paris courses cross road arms)
-    put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), sx, 2.7, i); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), sx, 4.9, i); colliders.push({ x: sx, z: i, r: .45 });
+    put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), sx, 2.7, i); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), sx, 4.9, i); colliders.push({ x: sx, z: i, r: .45, h: 6 }) /* lamp top 5.2 */;
   }
   // same lamps on the horizontal arm, the z=40 / x=-40 arms and the ring: deterministic grid, no R() consumed;
   // roadAsphalt guard keeps posts off every road band, collider-overlap check keeps them out of buildings
   const lampAt = (lx, lz) => {
     if (nearCut(lx, lz, 10) || !inLand(lx, lz) || inRiver(lx, lz, 1) || roadKeep(lx, lz, .8)) return;
     if (colliders.some(c => Math.hypot(c.x - lx, c.z - lz) < c.r + 1)) return;
-    put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), lx, 2.7, lz); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), lx, 4.9, lz); colliders.push({ x: lx, z: lz, r: .45 });
+    put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), lx, 2.7, lz); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), lx, 4.9, lz); colliders.push({ x: lx, z: lz, r: .45, h: 6 }) /* lamp top 5.2 */;
   };
   for (let i = -S + 10; i < S - 6; i += 16) for (const sz of [-6.5, 6.5]) lampAt(i, sz);
   for (let i = -S + 10; i < S - 6; i += 16) for (const off of [-5.2, 5.2]) { lampAt(i, 40 + off); lampAt(-40 + off, i); }
@@ -2451,16 +2451,16 @@ const PLAZA_NOTCH = {
       const x = alongX ? t : side, z = alongX ? side : t;
       if (apBlock(x, z, 3) || !inLand(x, z) || inRiver(x, z, 2) || Math.hypot(x, z + 26) < 24 || Math.hypot(x, z) < 12) continue;
       if (roadKeep(x, z, pr + .5)) continue; // arms/ring/intersections too: footprint, not just centre, stays off every road
-      if (kind === 'taxi' || kind === 'rickshaw') { put(world, box(alongX ? 3.4 : 1.8, 1.1, alongX ? 1.8 : 3.4, pc), x, 1.3, z); put(world, box(alongX ? 1.8 : 1.4, .8, alongX ? 1.4 : 1.8, kind === 'taxi' ? '#222' : '#1a1a1a'), x, 2.1, z); colliders.push({ x, z, r: 1.5 }); }
-      else if (kind === 'phonebox') { put(world, box(1.1, 2.4, 1.1, pc), x, 1.8, z); put(world, box(.9, 1.2, .08, '#bfe4ff'), x, 2, z + .56); colliders.push({ x, z, r: .8 }); }
-      else if (kind === 'vending') { put(world, box(1, 2, .8, pc, { emissive: pc, emissiveIntensity: .5 }), x, 1.7, z); colliders.push({ x, z, r: .7 }); }
-      else if (kind === 'cafe') { put(world, cyl(1.5, 1.5, .1, 8, pc), x, 2.4, z); put(world, cyl(.08, .08, 1.7, 5, '#555'), x, 1.5, z); put(world, cyl(.5, .5, .1, 8, '#e8e0cf'), x + 2.2, 1.6, z); colliders.push({ x, z, r: 1.3 }); }
-      else if (kind === 'palm') { put(world, cyl(.25, .35, 5, 6, '#8a6a3a'), x, 3.1, z); put(world, sph(1.4, '#4a9a3a'), x, 6, z); colliders.push({ x, z, r: .5 }); }
+      if (kind === 'taxi' || kind === 'rickshaw') { put(world, box(alongX ? 3.4 : 1.8, 1.1, alongX ? 1.8 : 3.4, pc), x, 1.3, z); put(world, box(alongX ? 1.8 : 1.4, .8, alongX ? 1.4 : 1.8, kind === 'taxi' ? '#222' : '#1a1a1a'), x, 2.1, z); colliders.push({ x, z, r: 1.5, h: 3 }) /* parked-taxi prop top ~2.5 */; }
+      else if (kind === 'phonebox') { put(world, box(1.1, 2.4, 1.1, pc), x, 1.8, z); put(world, box(.9, 1.2, .08, '#bfe4ff'), x, 2, z + .56); colliders.push({ x, z, r: .8, h: 3.5 }) /* phonebox top ~3.0 */; }
+      else if (kind === 'vending') { put(world, box(1, 2, .8, pc, { emissive: pc, emissiveIntensity: .5 }), x, 1.7, z); colliders.push({ x, z, r: .7, h: 3 }) /* vending top ~2.7 */; }
+      else if (kind === 'cafe') { put(world, cyl(1.5, 1.5, .1, 8, pc), x, 2.4, z); put(world, cyl(.08, .08, 1.7, 5, '#555'), x, 1.5, z); put(world, cyl(.5, .5, .1, 8, '#e8e0cf'), x + 2.2, 1.6, z); colliders.push({ x, z, r: 1.3, h: 3 }) /* cafe umbrella top ~2.45 */; }
+      else if (kind === 'palm') { put(world, cyl(.25, .35, 5, 6, '#8a6a3a'), x, 3.1, z); put(world, sph(1.4, '#4a9a3a'), x, 6, z); colliders.push({ x, z, r: .5, h: 8 }) /* palm prop top ~7.4 */; }
       else if (kind === 'lantern') { // lantern pole: post + cross-arm + two hanging emissive paper lanterns (night-market streets)
         put(world, cyl(.08, .1, 3.4, 5, '#4a3a30'), x, 2.3, z);
         put(world, box(alongX ? 2.2 : .12, .12, alongX ? .12 : 2.2, '#4a3a30'), x, 3.9, z);
         for (const k of [-.7, .7]) put(world, cyl(.26, .32, .5, 8, pc, { emissive: pc, emissiveIntensity: .8 }), x + (alongX ? k : 0), 3.55, z + (alongX ? 0 : k));
-        colliders.push({ x, z, r: .5 }); }
+        colliders.push({ x, z, r: .5, h: 4.5 }) /* string-light crossbar top ~4 */; }
     } }
   // street-section pilot (row 15): pavement slabs line both sides of the arm and ring roads, breaking at
   // junction mouths, road cuts, the circle/diagonal/arc and the promenade band - gameplay arrangement after
@@ -2527,7 +2527,7 @@ const PLAZA_NOTCH = {
         let lx = px - flip * off * uz, lz = pz + flip * off * ux;
         if (!lampOK(lx, lz)) { const ax2 = px + flip * off * uz, az2 = pz - flip * off * ux; if (lampOK(ax2, az2)) { lx = ax2; lz = az2; } else continue; }
         flip = -flip;
-        put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), lx, 2.7, lz); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), lx, 4.9, lz); colliders.push({ x: lx, z: lz, r: .45 }); } }
+        put(world, cyl(.1, .12, 4.2, 5, '#3a3d44'), lx, 2.7, lz); put(world, sph(.3, '#fff2b0', { emissive: '#fff2b0', emissiveIntensity: .9 }), lx, 4.9, lz); colliders.push({ x: lx, z: lz, r: .45, h: 6 }) /* lamp top 5.2 */; } }
     /* Update 133: Tinubu RCUT rect stub treatment (126 convention) - the avenue ends AT the square: S stub cap (0,-52), N stub cap SPLIT around the Broad St band gap (x -2.6..0.0 at z -41) so the street visibly flows into the square */
     for (const [cx, cz, w2, d2] of [[0, -52.3, 11.4, 2.4], [-4.15, -40.2, 3.1, 2.4], [2.85, -40.2, 5.7, 2.4]])
       put(world, box(w2, .1, d2, plaza), cx, .67, cz).castShadow = false;
@@ -2630,7 +2630,7 @@ const PLAZA_NOTCH = {
       put(world, box(5.4, .9, .15, '#14171f'), x, 3.3, z - 2.05);
       put(world, box(4.8, .35, .2, col, glow), x, 3.3, z - 2.1).castShadow = false;
       if (label === 'Token Wall') for (let k = 0; k < 7; k++) put(world, box(.5, 1.2 + (k % 3) * .7, .5, col, glow), x - 3 + k, 2 + (k % 3) * .35, z + 3.2).castShadow = false;
-      colliders.push({ x, z, hw: 3.6, hd: 2.6 });
+      colliders.push({ x, z, hw: 3.6, hd: 2.6, h: 5 }) /* Hub station roof top ~4.53 */;
       places.push({ name: label + ' (Elysium Hub)', x, z: z + 3.5, r: 7, act });
     }
   }
