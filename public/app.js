@@ -4482,12 +4482,41 @@ const BADGE_ART = {
   5: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L3 11l1.5-1.5 5.5.8 3.4-3.8c.8-.9 2-1.4 2.9-1.2.5.1.8.5.7 1-.2.9-.9 1.9-1.8 2.6l-3.2 2.8.9 5.5-1.5 1.5-2.4-5.2z" transform="rotate(45 12 12)"/><path d="M6 18l2.5-2.5M18 6l-2.5 2.5" transform="rotate(45 12 12)"/></svg>'
 };
 const SEASON_ART = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V4.5"/><path d="M4 19.5h16"/><path d="M7.5 15.5l3.5-4 3 2.5 4.5-6"/></svg>';
+/* P2-6: read-only chain reconcile. Claimed/published state must survive a new device or cleared storage,
+   so renderBadges asks the chain (eth_call via the same-origin /ely-rpc proxy, no ethers, no wallet prompt)
+   and treats it as truth; the localStorage maps below only remember tx hashes for the explorer links. */
+const CHAIN_READ_TTL = 60000;
+let chainReadCache = { wallet: '', at: 0, data: null };
+async function chainClaimed(contract, seasonContract, wallet) {
+  if (!contract || !/^0x[0-9a-fA-F]{40}$/.test(wallet || '')) return null;
+  const key = String(wallet).toLowerCase();
+  if (chainReadCache.wallet === key && Date.now() - chainReadCache.at < CHAIN_READ_TTL) return chainReadCache.data;
+  try {
+    const addr = key.slice(2).padStart(64, '0');
+    const call = async (to, data) => {
+      const r = await fetch('/ely-rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) });
+      const j = await r.json();
+      return j && typeof j.result === 'string' && /^0x[0-9a-fA-F]{64}$/.test(j.result) ? BigInt(j.result) : 0n;
+    };
+    const SEL_TOB = '0xca9e306c', SEL_PTS = '0x4c4bd4c6', SEL_HAS = '0x28d3faed'; /* tokenOfBadge(address,uint256), pointsOf(uint256,address), hasRecord(uint256,address) */
+    const SEASON1 = ''.padStart(63, '0') + '1';
+    const claimed = {};
+    const ids = await Promise.all([1, 2, 3, 4, 5].map(id => call(contract, SEL_TOB + addr + String(id).padStart(64, '0')).catch(() => 0n)));
+    ids.forEach((t, i) => { if (t > 0n) claimed[i + 1] = t; });
+    let season = null;
+    if (seasonContract) { const [p, h] = await Promise.all([call(seasonContract, SEL_PTS + SEASON1 + addr).catch(() => 0n), call(seasonContract, SEL_HAS + SEASON1 + addr).catch(() => 0n)]); season = { points: Number(p), has: h > 0n }; }
+    const data = { claimed, season };
+    chainReadCache = { wallet: key, at: Date.now(), data };
+    return data;
+  } catch { return null; }
+}
 async function renderBadges() {
   const ul = $('badge-list'), msg = $('badge-msg'); if (!ul) return;
   ul.replaceChildren(...[1, 2, 3, 4].map(() => { const sk = document.createElement('li'); sk.className = 'lk-mintcard lk-skel'; sk.setAttribute('aria-hidden', 'true'); return sk; })); /* skeletons: no wrong-state flash while the record loads */
   let info, me = null; /* parallel fetches: the card render waits on both, so they go together */
   try { const [i, m] = await Promise.all([fetch('/api/badges/info').then(r => r.json()), state.account && state.account.playerId ? api('/players/' + state.account.playerId).then(r => r.player).catch(() => null) : Promise.resolve(null)]); info = i; me = m; } catch { return; }
   if (!info.enabled) { ul.replaceChildren(); msg.textContent = 'Badges are not open yet.'; return; }
+  const chain = await chainClaimed(info.contract, info.season, (me && me.wallet) || state.wallet); /* read-only reconcile: the chain is the truth for claimed/published, localStorage is only a cache of it (new device, cleared storage) */
   const pts = me ? (Number(me.points) || 0) : (Number(state.points) || 0);
   const TARGET = { 2: 100, 3: 500, 4: 1000 };
   const eligible = b => b.id === 1 ? Boolean(me && me.founder) : b.id === 5 ? Boolean(me && me.pilot) : pts >= (TARGET[b.id] || 0);
@@ -4495,7 +4524,8 @@ async function renderBadges() {
   let claimedMap = {}; try { claimedMap = JSON.parse(localStorage.getItem('vagroClaimed') || '{}'); } catch {} /* Dec 4: device-local record of this wallet's mints, so async passport re-renders keep the Minted state and no second tap fires a reverting tx */
   for (const b of info.badges) {
     const li = document.createElement('li');
-    const claimed = !!claimedMap[b.id], ok = eligible(b);
+    const chainTok = chain && chain.claimed[b.id]; /* on-chain mint, seen from any device */
+    const claimed = !!claimedMap[b.id] || !!chainTok, ok = eligible(b);
     li.className = 'lk-mintcard ' + (claimed ? 'claimed' : ok ? (state.walletVerified ? 'mintable' : 'needwallet') : 'locked');
     li.dataset.badge = b.id;
     const art = document.createElement('span'); art.className = 'lk-mintcard-art'; const artImg = document.createElement('img'); artImg.src = '/art/badge-' + b.id + '-256.png'; artImg.alt = ''; artImg.loading = 'lazy'; art.append(artImg); /* the real NFT card art, same image wallets show */
@@ -4503,7 +4533,7 @@ async function renderBadges() {
     const s = document.createElement('strong'); s.textContent = b.name;
     const r = document.createElement('span'); r.className = 'lk-mintcard-rule'; r.textContent = b.rule;
     txt.append(s, r);
-    if (claimed) { const link = document.createElement('a'); link.className = 'lk-mintcard-tx'; link.href = 'https://elyscan.live/tx/' + claimedMap[b.id]; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'View on Elysium'; txt.append(link); }
+    if (claimed) { const link = document.createElement('a'); link.className = 'lk-mintcard-tx'; link.href = claimedMap[b.id] ? 'https://elyscan.live/tx/' + claimedMap[b.id] : 'https://elyscan.live/token/' + info.contract + '/instance/' + chainTok; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'View on Elysium'; txt.append(link); } /* tx hash from this device when we have it, the token itself when the chain told us */
     if (!claimed && !ok && TARGET[b.id]) {
       const bar = document.createElement('span'); bar.className = 'lk-mintcard-bar';
       const fill = document.createElement('i'); fill.style.width = Math.min(100, Math.round(pts / TARGET[b.id] * 100)) + '%'; bar.append(fill);
@@ -4532,14 +4562,16 @@ async function renderBadges() {
   }
   if (info.season) {
     let pub = null; try { pub = JSON.parse(localStorage.getItem('vagroSeasonPub') || 'null'); } catch {} /* Dec 4: device-local record of the last publish; re-arms only when points grew */
-    const current = pts >= 0 && me ? Boolean(pub && (me.points || 0) > (pub.points || 0)) : false, done = Boolean(pub && me && (me.points || 0) <= (pub.points || 0));
+    const pubPts = Math.max(pub ? (pub.points || 0) : 0, chain && chain.season ? chain.season.points : 0); /* chain truth wins: a publish from another device still counts */
+    const everPub = Boolean(pub && pub.hash) || Boolean(chain && chain.season && chain.season.has);
+    const current = pts >= 0 && me ? Boolean((me.points || 0) > pubPts) : false, done = Boolean(me && everPub && (me.points || 0) <= pubPts);
     const li = document.createElement('li'); li.className = 'lk-mintcard ' + (done ? 'claimed' : state.walletVerified ? 'mintable' : 'needwallet');
     const art = document.createElement('span'); art.className = 'lk-mintcard-art'; art.innerHTML = SEASON_ART;
     const txt = document.createElement('span'); txt.className = 'lk-mintcard-txt';
     const s = document.createElement('strong'); s.textContent = 'Season 1 record';
     const r = document.createElement('span'); r.className = 'lk-mintcard-rule'; r.textContent = 'Publish your points and achievements on Elysium. Stats only, it only ever moves forward.';
     txt.append(s, r);
-    if (done) { const link = document.createElement('a'); link.className = 'lk-mintcard-tx'; link.href = 'https://elyscan.live/tx/' + pub.hash; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Published at ' + pub.points + ' points · View on Elysium'; txt.append(link); }
+    if (done) { if (pub && pub.hash && (pub.points || 0) >= (chain && chain.season ? chain.season.points : 0)) { const link = document.createElement('a'); link.className = 'lk-mintcard-tx'; link.href = 'https://elyscan.live/tx/' + pub.hash; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Published at ' + pubPts + ' points · View on Elysium'; txt.append(link); } else { const note = document.createElement('span'); note.className = 'lk-mintcard-rule'; note.textContent = 'Published at ' + pubPts + ' points.'; txt.append(note); } }
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'lk-btn lk-mintcard-mintbtn';
     if (done) { btn.textContent = 'Published \u2713'; btn.disabled = true; }
