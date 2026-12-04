@@ -1852,8 +1852,8 @@ const PLAZA_NOTCH = {
   const lm = new THREE.Group(); lm.position.set(0, .7, -26); world.add(lm);
   let lr = LM[def.landmark](lm);
   { const bb = new THREE.Box3().setFromObject(lm); const hgt = bb.max.y - bb.min.y; const cap = ({ rio: 20, newyork: 14, dubai: 20, toronto: 20, berlin: 20, seoul: 20, paris: 20, london: 20, buenosaires: 20, bangkok: 19, beijing: 20, athens: 20, nairobi: 20, jakarta: 20, madrid: 20, marrakesh: 20, lima: 20, lisbon: 20, amsterdam: 20, bogota: 20, auckland: 21, lagos: 18, stockholm: 21, kualalumpur: 20, elysiumhub: 22, moscow: 20, tokyo: 20, istanbul: 20 })[id] || 13; if (hgt > cap) { const k = cap / hgt; lm.scale.setScalar(k); lr = lr * k;
-    if (id === 'london') colliders.push({ x: 0, z: -26 + 10 * k, r: Math.hypot(8, 4) * k }); } } // clock's palace wing (local box 8x16 at z=10, running south along the bank) would otherwise clip through players past the main disc
-  colliders.push({ x: 0, z: -26, r: lr });
+    if (id === 'london') colliders.push({ x: 0, z: -26 + 10 * k, r: Math.hypot(8, 4) * k, h: 10 }); } } // palace wing roof ~10 u; clock's palace wing (local box 8x16 at z=10, running south along the bank) would otherwise clip through players past the main disc
+  colliders.push({ x: 0, z: -26, r: lr, h: 999 }); // Dec 4 air-blockage: the centre landmark reaches the sky - blocks at any altitude (was the hard-coded overRoofs exception)
   places.push({ name: null, x: 0, z: -26, r: 20 });
   if (id === 'newyork') extrasNY(world, colliders, places, R, roadAsphalt);
   // swimming pool (walkable water, slows and lowers the swimmer) + harbour for coastal cities
@@ -2686,7 +2686,7 @@ const PLAZA_NOTCH = {
         tex.needsUpdate = true; };
       rec.draw = (row) => { const was = rec.row && typeof rec.row.usd === 'number' ? rec.row.usd : null; rec.row = row; if (row && typeof row.usd === 'number' && was !== null && row.usd !== was) { rec.pulseAt = performance.now(); rec.pulseDir = row.usd - was; } rec.render(performance.now()); };
       rec.pos = [x, z]; rec.draw(null); world.userData.leds.push(rec);
-      colliders.push({ x, z, hw: 4.4, hd: 4.4 });
+      colliders.push({ x, z, hw: 4.4, hd: 4.4, h: 15 }); // Dec 4 air-blockage: tower top ~15 u - aircraft clear it above 15 instead of the old 26 fiction
       places.push({ name: '$' + sym + ' Tower (Elysium Hub)', x: x + Math.sin(face) * 5.5, z: z + Math.cos(face) * 5.5, r: 6 });
     }
   }
@@ -2698,21 +2698,21 @@ const PLAZA_NOTCH = {
       const pad = put(world, cyl(5.2, 5.2, .12, 36, '#3f8f4a'), x, .68, z); pad.castShadow = false;
       for (let k = 0; k < 8; k++) { const a = k * .785 + .3, tx = x + Math.cos(a) * 3.6, tz = z + Math.sin(a) * 3.6; const t = leafyTree(1, '#c8702a'); t.position.set(tx, .62, tz); t.scale.setScalar(.8); world.add(t); }
       put(world, cyl(2.4, 2.4, .5, 24, '#2a2f3c'), x, .9, z); put(world, cyl(1.9, 1.9, .2, 24, '#7fd6ff', { emissive: '#3aa8ff', emissiveIntensity: .7 }), x, 1.2, z).castShadow = false;
-      colliders.push({ x, z, r: 2.6 }); places.push({ name: 'Elysium Green (Elysium Hub)', x, z: z + 6, r: 9 }); }
+      colliders.push({ x, z, r: 2.6, h: 6 }); places.push({ name: 'Elysium Green (Elysium Hub)', x, z: z + 6, r: 9 }); }
     const sq = find(-1.2, 5, 36, 130);
     if (sq) { const [x, z] = sq, face = Math.atan2(0 - x, -26 - z);
       const wall = new THREE.Group(); wall.position.set(x, 0, z); wall.rotation.y = face; world.add(wall);
       put(wall, box(9, 7, .8, '#12151e'), 0, 5.1, 0);
       for (const [ox, t1, t2, col] of [[-2.2, 'ELYSIUM', 'HUB', '#ff8a2a'], [2.2, 'FLY', 'SAIL', '#6affd0']]) put(wall, textBoard([t1, t2], 4.1, 3.2, col, '#0a0c12', '#0a0c12'), ox, 5.1, .5);
       put(wall, box(9.6, .4, 1.2, '#ff8a2a', { emissive: '#ff8a2a', emissiveIntensity: .9 }), 0, 9.8, 0).castShadow = false;
-      colliders.push({ x, z, hw: 7, hd: 7 });
+      colliders.push({ x, z, hw: 7, hd: 7, h: 10 }); // billboard wall top ~10 u
       places.push({ name: 'Elysium Square billboards (Elysium Hub)', x: x + Math.sin(face) * 5, z: z + Math.cos(face) * 5, r: 7 }); }
     const pond = find(.4, 4, 30, 150);
     if (pond) { const [x, z] = pond; // Elysium Harbour: a decorative lagoon with a glowing rim and a promenade rail (visual water edge; solid, not swimmable)
       put(world, cyl(5.4, 5.4, .1, 40, '#ff8a2a', { emissive: '#ff8a2a', emissiveIntensity: .6 }), x, .66, z).castShadow = false;
       put(world, cyl(4.8, 4.8, .14, 40, '#1d5fa8', { emissive: '#14407a', emissiveIntensity: .5 }), x, .7, z).castShadow = false;
       for (let k = 0; k < 3; k++) put(world, cyl(1 + k, 1 + k, .03, 32, '#7fd6ff', { emissive: '#5fb8ff', emissiveIntensity: .35 }), x, .79 + k * .01, z).castShadow = false;
-      colliders.push({ x, z, r: 5.2 }); places.push({ name: 'Elysium Harbour (Elysium Hub)', x, z: z + 8.5, r: 9 }); }
+      colliders.push({ x, z, r: 5.2, h: 1 }); places.push({ name: 'Elysium Harbour (Elysium Hub)', x, z: z + 8.5, r: 9 }); }
   }
   const clothingVenue=buildClothingVenue(world,colliders,places,id);
   // Road gate (Main 10:40 corridor slice, Hub <-> Mumbai first link): POST-PASS addition - hand-probed
