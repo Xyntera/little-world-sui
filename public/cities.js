@@ -287,6 +287,7 @@ const LM = {
     c.beginPath();c.arc(0,0,8,0,Math.PI*2);c.fill();
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     londonDialMaterial = new THREE.MeshBasicMaterial({map:tex});
+    londonDialMaterial.userData.shared = true; // module-cached across city reloads: city teardown (disposeVehicleModel) skips shared materials/textures
     }
     const dialMat = londonDialMaterial;
     for (let k = 0; k < 4; k++) { const a=k*Math.PI/2, face=new THREE.Mesh(new THREE.CircleGeometry(1.45,32),dialMat); // 6.9 m across ~ 2.9 units

@@ -751,11 +751,15 @@ function buildVehicle(kind, color) {
 }
 const VEH_COLORS = ['#d94b3d', '#2f7fd1', '#e8b923', '#2fa86a', '#8a4fc7'];
 // Avatar, vehicle, pickup and beach-ball builders own their geometry/materials; parked models are reused until clearParked.
+const TEX_SLOTS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'bumpMap']; // envMap/lightMap excluded: scene-shared, never per-city
 function disposeVehicleModel(root) {
   if (root.userData && root.userData.sharedAssets) return; // GLB kit instances share cached geometry/materials
-  const geometries = new Set(), materials = new Set();
+  const geometries = new Set(), materials = new Set(), textures = new Set();
   root.traverse(o => { if(o.geometry)geometries.add(o.geometry); if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m)); });
-  geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose());
+  root.traverse(o => { if (o.isLight && o.castShadow && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } }); // three.js never auto-frees light shadow maps
+  for (const m of materials) { if (m.userData && m.userData.shared) { materials.delete(m); continue; } // material cached across city reloads (e.g. the London dial): leave it and its texture alone
+    for (const s of TEX_SLOTS) if (m[s]) textures.add(m[s]); } // Dec 4: dispose generated CanvasTextures too - city hops used to leak GPU textures (Hub LED towers, sign meshes) until the phone lost its GL context
+  geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose()); textures.forEach(t=>t.dispose());
 }
 function setVehicle(holder, kind, seed, existingModel=null) {
   // holder: { group (avatar), veh (vehicle group or null), vkind }
