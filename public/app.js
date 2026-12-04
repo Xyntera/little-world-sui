@@ -1565,15 +1565,16 @@ function updatePlayer(dt) {
       if (player.gas < .2 && !state.gasLowToast) { state.gasLowToast = true; pushToast('Thrust gas low. Land soon, thrust is fading.', 'fly'); }
     } else { player.gas = Math.min(1, player.gas + FLY.refill * dt); if (player.gas > .5) state.gasLowToast = false; }
   }
-  const flying = FLYK.has(player.vkind) && (player.alt || 0) > 1.5, overRoofs = false; // building heights are not modelled, so flying cars collide with every building footprint
+  const flying = FLYK.has(player.vkind) && (player.alt || 0) > 1.5, overRoofs = flying && (player.alt || 0) > 26; // above the roof line (26 u) aircraft clear the city fabric; building heights are not modelled, so below it they collide with every footprint
   // collisions
   const onBoat = player.vkind === 'boat' && worldData.boat;
   { // resolve collisions and the map edge together: overlapping colliders next to the edge could push each other back inside, so repeat a few passes and fall back to the last valid position
     const cols = onBoat ? worldData.boat.colliders : worldData.colliders, clampFn = onBoat ? worldData.boat.clamp : (!player.vkind && worldData.clampSwim ? worldData.clampSwim : worldData.clamp); // 118t: on-foot players may wade into the sea swim band; vehicles/taxis keep the dry clamp
     const pr = onBoat || !player.vkind ? .45 : ({ scooter: .8, bike: .9, bicycle: .55 }[player.vkind] || 1.35); // vehicles keep a wider body margin than pedestrians
     const scanCols = pad => !onBoat && worldData.colliderScan ? worldData.colliderScan(() => player, pad) : cols; //210 Prague static-block broad phase; order/live push position retained
-    const push = () => { if (overRoofs) return; for (const c of scanCols(pr)) {
+    const push = () => { for (const c of scanCols(pr)) {
       if (c.wallEast || c.off) continue;
+      if (overRoofs && !(c.x === 0 && c.z === -26 && (c.r || 0) > 6)) continue; // over the roof line the fabric clears; the tall centre landmark still blocks at any altitude
       if (c.hw) { // box footprint (buildings): expand by body margin and push out along the least-penetrated axis, so corners are covered as tightly as faces
         const bdx = player.x - c.x, bdz = player.z - c.z, ex = c.hw + pr, ez = c.hd + pr;
         if (Math.abs(bdx) < ex && Math.abs(bdz) < ez) {
