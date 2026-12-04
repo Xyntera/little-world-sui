@@ -992,7 +992,7 @@ async function handleApi(req, res, url, parts) {
     const m = url.pathname.match(/^\/api\/badge\/(\d+)\.json$/); const def = m && BADGE_DEFS.find(b => b.id === Number(m[1]));
     if (!def) return send(res, 404, { error: 'not found' });
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300' });
-    return res.end(JSON.stringify({ name: 'Vagro ' + def.name, description: def.rule + ' Soulbound in-game badge on Elysium. Not for sale, no value promise.', image: 'https://www.vagro.xyz/art/badge-' + def.id + '.svg', external_url: 'https://www.vagro.xyz/', attributes: [{ trait_type: 'Season', value: '1' }, { trait_type: 'Soulbound', value: 'Yes' }] }));
+    return res.end(JSON.stringify({ name: 'Vagro ' + def.name, description: def.rule + ' Soulbound in-game badge on Elysium. Not for sale, no value promise.', image: 'https://www.vagro.xyz/art/badge-' + def.id + '.png', external_url: 'https://www.vagro.xyz/', attributes: [{ trait_type: 'Season', value: '1' }, { trait_type: 'Soulbound', value: 'Yes' }] }));
   }
   if (req.method === 'GET' && url.pathname === '/api/districts') {
     return send(res, 200, { districts: DISTRICTS.map(([id, en]) => ({ id, name: en })) });

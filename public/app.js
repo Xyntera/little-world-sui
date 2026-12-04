@@ -4439,6 +4439,7 @@ const BADGE_ART = {
 const SEASON_ART = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V4.5"/><path d="M4 19.5h16"/><path d="M7.5 15.5l3.5-4 3 2.5 4.5-6"/></svg>';
 async function renderBadges() {
   const ul = $('badge-list'), msg = $('badge-msg'); if (!ul) return;
+  ul.replaceChildren(...[1, 2, 3, 4].map(() => { const sk = document.createElement('li'); sk.className = 'lk-mintcard lk-skel'; sk.setAttribute('aria-hidden', 'true'); return sk; })); /* skeletons: no wrong-state flash while the record loads */
   let info, me = null; /* parallel fetches: the card render waits on both, so they go together */
   try { const [i, m] = await Promise.all([fetch('/api/badges/info').then(r => r.json()), state.account && state.account.playerId ? api('/players/' + state.account.playerId).then(r => r.player).catch(() => null) : Promise.resolve(null)]); info = i; me = m; } catch { return; }
   if (!info.enabled) { ul.replaceChildren(); msg.textContent = 'Badges are not open yet.'; return; }
@@ -4452,11 +4453,12 @@ async function renderBadges() {
     const claimed = !!claimedMap[b.id], ok = eligible(b);
     li.className = 'lk-mintcard ' + (claimed ? 'claimed' : ok ? (state.walletVerified ? 'mintable' : 'needwallet') : 'locked');
     li.dataset.badge = b.id;
-    const art = document.createElement('span'); art.className = 'lk-mintcard-art'; art.innerHTML = BADGE_ART[b.id] || BADGE_ART[2];
+    const art = document.createElement('span'); art.className = 'lk-mintcard-art'; const artImg = document.createElement('img'); artImg.src = '/art/badge-' + b.id + '-256.png'; artImg.alt = ''; artImg.loading = 'lazy'; art.append(artImg); /* the real NFT card art, same image wallets show */
     const txt = document.createElement('span'); txt.className = 'lk-mintcard-txt';
     const s = document.createElement('strong'); s.textContent = b.name;
     const r = document.createElement('span'); r.className = 'lk-mintcard-rule'; r.textContent = b.rule;
     txt.append(s, r);
+    if (claimed) { const link = document.createElement('a'); link.className = 'lk-mintcard-tx'; link.href = 'https://elyscan.live/tx/' + claimedMap[b.id]; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'View on Elysium'; txt.append(link); }
     if (!claimed && !ok && TARGET[b.id]) {
       const bar = document.createElement('span'); bar.className = 'lk-mintcard-bar';
       const fill = document.createElement('i'); fill.style.width = Math.min(100, Math.round(pts / TARGET[b.id] * 100)) + '%'; bar.append(fill);
@@ -4484,23 +4486,30 @@ async function renderBadges() {
     li.append(art, txt, btn); ul.append(li);
   }
   if (info.season) {
-    const li = document.createElement('li'); li.className = 'lk-mintcard ' + (state.walletVerified ? 'mintable' : 'needwallet');
+    let pub = null; try { pub = JSON.parse(localStorage.getItem('vagroSeasonPub') || 'null'); } catch {} /* Dec 4: device-local record of the last publish; re-arms only when points grew */
+    const current = pts >= 0 && me ? Boolean(pub && (me.points || 0) > (pub.points || 0)) : false, done = Boolean(pub && me && (me.points || 0) <= (pub.points || 0));
+    const li = document.createElement('li'); li.className = 'lk-mintcard ' + (done ? 'claimed' : state.walletVerified ? 'mintable' : 'needwallet');
     const art = document.createElement('span'); art.className = 'lk-mintcard-art'; art.innerHTML = SEASON_ART;
     const txt = document.createElement('span'); txt.className = 'lk-mintcard-txt';
     const s = document.createElement('strong'); s.textContent = 'Season 1 record';
     const r = document.createElement('span'); r.className = 'lk-mintcard-rule'; r.textContent = 'Publish your points and achievements on Elysium. Stats only, it only ever moves forward.';
     txt.append(s, r);
+    if (done) { const link = document.createElement('a'); link.className = 'lk-mintcard-tx'; link.href = 'https://elyscan.live/tx/' + pub.hash; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Published at ' + pub.points + ' points · View on Elysium'; txt.append(link); }
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'lk-btn lk-mintcard-mintbtn';
-    btn.textContent = state.walletVerified ? 'Publish record' : 'Verify wallet'; btn.disabled = false;
-    if (!state.walletVerified) btn.onclick = async () => { await walletConnect(); renderBadges(); };
-    else btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Publishing...'; msg.textContent = 'Preparing your record...';
-      try {
-        const att = await api('/players/' + state.account.playerId + '/season/checkpoint', { method: 'POST', body: '{}' });
-        const m = await import('/badges.js'); const hash = await m.publishSeason(att, t => { msg.textContent = t; });
-        msg.textContent = 'Published ' + att.points + ' points. Transaction ' + hash.slice(0, 12) + '...';
-      } catch (e) { msg.textContent = String((e && (e.shortMessage || e.message)) || e).slice(0, 160); }
-      btn.textContent = 'Publish record'; btn.disabled = !state.walletVerified; };
+    if (done) { btn.textContent = 'Published \u2713'; btn.disabled = true; }
+    else {
+      btn.textContent = !state.walletVerified ? 'Verify wallet' : (current ? 'Publish update' : 'Publish record'); btn.disabled = false;
+      if (!state.walletVerified) btn.onclick = async () => { await walletConnect(); renderBadges(); };
+      else btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Publishing...'; msg.textContent = 'Preparing your record...';
+        try {
+          const att = await api('/players/' + state.account.playerId + '/season/checkpoint', { method: 'POST', body: '{}' });
+          const m = await import('/badges.js'); const hash = await m.publishSeason(att, t => { msg.textContent = t; });
+          try { localStorage.setItem('vagroSeasonPub', JSON.stringify({ points: att.points, hash })); } catch {}
+          renderBadges(); /* re-render from the persisted record, same race reason as badge mints */
+          msg.textContent = 'Published ' + att.points + ' points. Transaction ' + hash.slice(0, 12) + '...';
+        } catch (e) { msg.textContent = String((e && (e.shortMessage || e.message)) || e).slice(0, 160); btn.textContent = 'Publish record'; btn.disabled = !state.walletVerified; } };
+    }
     li.append(art, txt, btn); ul.append(li);
   }
 }

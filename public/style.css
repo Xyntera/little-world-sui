@@ -1049,7 +1049,8 @@ a { color: #8fd6ef; }
 #badge-list li{display:grid;gap:4px;padding:10px 12px;margin:0 0 8px}
 /* Dec 4: minting cards - emblem + state (locked/mintable/claimed) + progress + mint celebration */
 #badge-list li.lk-mintcard{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:10px;padding:12px}
-#badge-list .lk-mintcard-art{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#cfd8de;flex:none}
+#badge-list .lk-mintcard-art{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#cfd8de;flex:none;overflow:hidden}
+#badge-list .lk-mintcard-art img{width:100%;height:100%;object-fit:cover;border-radius:13px}
 #badge-list .lk-mintcard.locked .lk-mintcard-art{opacity:.35;filter:grayscale(.8)}
 #badge-list .lk-mintcard.mintable .lk-mintcard-art{color:#ffb15c;border-color:rgba(255,166,92,.55);box-shadow:0 0 18px -4px rgba(255,138,42,.55)}
 #badge-list .lk-mintcard.claimed .lk-mintcard-art{color:#ffa65c;background:rgba(255,138,42,.14);border-color:rgba(255,166,92,.6)}
