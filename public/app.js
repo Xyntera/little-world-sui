@@ -1535,7 +1535,7 @@ function updatePlayer(dt) {
     while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     player.dir += d * Math.min(1, dt * (player.vkind ? 5 : 12));
     // banking: lean the vehicle (and rider) into turns, proportional to the turn being made; two-wheelers lean most
-    { const leanK = ({ scooter: .3, bike: .3, bicycle: .25, boat: .12 })[player.vkind] || (player.vkind ? .08 : 0);
+    { const leanK = ({ scooter: .3, bike: .3, bicycle: .25, boat: .12, plane: .22, heli: .18 })[player.vkind] || (player.vkind ? .08 : 0);
       const lt = Math.max(-1, Math.min(1, d)) * leanK;
       player._lean = (player._lean || 0) + (lt - (player._lean || 0)) * Math.min(1, dt * 7); }
   }
