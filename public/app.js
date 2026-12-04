@@ -4424,36 +4424,80 @@ async function loadLaunchpad() {
   };
 })();
 
+/* Dec 4: minting as an in-game experience - emblem cards with real eligibility states (locked with progress, mintable, minted),
+   original SVG emblems, mint celebration. Eligibility mirrors server BADGE_DEFS from the player's own record. */
+const BADGE_ART = {
+  1: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-3 8.4-7 10-4-1.6-7-5.6-7-10V6z"/><path d="M12 8.2l1.2 2.4 2.6.4-1.9 1.9.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.9 2.6-.4z"/></svg>',
+  2: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>',
+  3: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v13"/><path d="M12 5.5c3.4 1.2 5.4 4 5.9 8H12z"/><path d="M12 8.5c-2.3.9-3.6 2.7-4 5h4z"/><path d="M4.5 18.5c2.3 1.6 4.7 2 7.5 2s5.2-.4 7.5-2"/></svg>',
+  4: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16"/><path d="M5 17.5L3.8 8l4.7 3.4L12 5.5l3.5 5.9L20.2 8 19 17.5z"/></svg>',
+  5: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L3 11l1.5-1.5 5.5.8 3.4-3.8c.8-.9 2-1.4 2.9-1.2.5.1.8.5.7 1-.2.9-.9 1.9-1.8 2.6l-3.2 2.8.9 5.5-1.5 1.5-2.4-5.2z" transform="rotate(45 12 12)"/><path d="M6 18l2.5-2.5M18 6l-2.5 2.5" transform="rotate(45 12 12)"/></svg>'
+};
+const SEASON_ART = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V4.5"/><path d="M4 19.5h16"/><path d="M7.5 15.5l3.5-4 3 2.5 4.5-6"/></svg>';
 async function renderBadges() {
   const ul = $('badge-list'), msg = $('badge-msg'); if (!ul) return;
-  let info; try { info = await (await fetch('/api/badges/info')).json(); } catch { return; }
+  let info, me = null; /* parallel fetches: the card render waits on both, so they go together */
+  try { const [i, m] = await Promise.all([fetch('/api/badges/info').then(r => r.json()), state.account && state.account.playerId ? api('/players/' + state.account.playerId).then(r => r.player).catch(() => null) : Promise.resolve(null)]); info = i; me = m; } catch { return; }
   if (!info.enabled) { ul.replaceChildren(); msg.textContent = 'Badges are not open yet.'; return; }
+  const pts = me ? (Number(me.points) || 0) : (Number(state.points) || 0);
+  const TARGET = { 2: 100, 3: 500, 4: 1000 };
+  const eligible = b => b.id === 1 ? Boolean(me && me.founder) : b.id === 5 ? Boolean(me && me.pilot) : pts >= (TARGET[b.id] || 0);
   ul.replaceChildren();
-  let claimedMap = {}; try { claimedMap = JSON.parse(localStorage.getItem('vagroClaimed') || '{}'); } catch {} /* Dec 4: device-local record of this wallet's claims, so async passport re-renders keep the Claimed state and no second tap fires a reverting tx */
+  let claimedMap = {}; try { claimedMap = JSON.parse(localStorage.getItem('vagroClaimed') || '{}'); } catch {} /* Dec 4: device-local record of this wallet's mints, so async passport re-renders keep the Minted state and no second tap fires a reverting tx */
   for (const b of info.badges) {
-    const li = document.createElement('li'), s = document.createElement('strong'), r = document.createElement('span'), btn = document.createElement('button');
-    s.textContent = b.name; r.textContent = b.rule; btn.type = 'button'; btn.className = 'lk-btn'; btn.textContent = claimedMap[b.id] ? 'Claimed' : (state.walletVerified ? 'Claim' : 'Verify wallet first'); btn.disabled = !!claimedMap[b.id] || !state.walletVerified;
-    btn.onclick = async () => { btn.disabled = true; msg.textContent = 'Checking eligibility...';
-      try {
-        const att = await api('/players/' + state.account.playerId + '/badges/attest', { method: 'POST', body: JSON.stringify({ badgeId: b.id }) });
-        if (att && att.error) throw new Error(att.error);
-        const m = await import('/badges.js'); const hash = await m.claimBadge(att, t => { msg.textContent = t; });
-        claimedMap[b.id] = hash; try { localStorage.setItem('vagroClaimed', JSON.stringify(claimedMap)); } catch {} renderBadges(); /* re-render from the persisted record: a passport refresh can land during the claim and rebuild the rows */ msg.textContent = 'Claimed ' + b.name + '. Transaction ' + hash.slice(0, 12) + '...';
-      } catch (e) { msg.textContent = String((e && (e.shortMessage || e.message)) || e).slice(0, 160); }
-      btn.disabled = !state.walletVerified || !!claimedMap[b.id]; };
-    li.append(s, r, btn); ul.append(li);
+    const li = document.createElement('li');
+    const claimed = !!claimedMap[b.id], ok = eligible(b);
+    li.className = 'lk-mintcard ' + (claimed ? 'claimed' : ok ? (state.walletVerified ? 'mintable' : 'needwallet') : 'locked');
+    li.dataset.badge = b.id;
+    const art = document.createElement('span'); art.className = 'lk-mintcard-art'; art.innerHTML = BADGE_ART[b.id] || BADGE_ART[2];
+    const txt = document.createElement('span'); txt.className = 'lk-mintcard-txt';
+    const s = document.createElement('strong'); s.textContent = b.name;
+    const r = document.createElement('span'); r.className = 'lk-mintcard-rule'; r.textContent = b.rule;
+    txt.append(s, r);
+    if (!claimed && !ok && TARGET[b.id]) {
+      const bar = document.createElement('span'); bar.className = 'lk-mintcard-bar';
+      const fill = document.createElement('i'); fill.style.width = Math.min(100, Math.round(pts / TARGET[b.id] * 100)) + '%'; bar.append(fill);
+      const num = document.createElement('span'); num.className = 'lk-mintcard-num'; num.textContent = pts + ' / ' + TARGET[b.id] + ' points';
+      txt.append(bar, num);
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'lk-btn lk-mintcard-mintbtn';
+    if (claimed) { btn.textContent = 'Minted \u2713'; btn.disabled = true; }
+    else if (!ok) { btn.textContent = 'Locked'; btn.disabled = true; }
+    else if (!state.walletVerified) { btn.textContent = 'Verify wallet'; btn.disabled = false; btn.onclick = async () => { await walletConnect(); renderBadges(); }; }
+    else {
+      btn.textContent = 'Mint';
+      btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Minting...'; msg.textContent = 'Checking eligibility...';
+        try {
+          const att = await api('/players/' + state.account.playerId + '/badges/attest', { method: 'POST', body: JSON.stringify({ badgeId: b.id }) });
+          if (att && att.error) throw new Error(att.error);
+          const m = await import('/badges.js'); const hash = await m.claimBadge(att, t => { msg.textContent = t; });
+          claimedMap[b.id] = hash; try { localStorage.setItem('vagroClaimed', JSON.stringify(claimedMap)); } catch {}
+          renderBadges().then(() => { const c = ul.querySelector('[data-badge="' + b.id + '"]'); if (c) c.classList.add('lk-mintcard-minted'); }); /* re-render from the persisted record: a passport refresh can land during the mint and rebuild the rows */
+          msg.textContent = 'Minted ' + b.name + '. Transaction ' + hash.slice(0, 12) + '...';
+        } catch (e) { msg.textContent = String((e && (e.shortMessage || e.message)) || e).slice(0, 160); btn.textContent = 'Mint'; }
+        btn.disabled = !state.walletVerified || !!claimedMap[b.id]; };
+    }
+    li.append(art, txt, btn); ul.append(li);
   }
   if (info.season) {
-    const li = document.createElement('li'), s = document.createElement('strong'), r = document.createElement('span'), btn = document.createElement('button');
-    s.textContent = 'Season 1 record'; r.textContent = 'Publish your points and achievements on Elysium. Stats only, it only ever moves forward.';
-    btn.type = 'button'; btn.className = 'lk-btn'; btn.textContent = state.walletVerified ? 'Publish record' : 'Verify wallet first'; btn.disabled = !state.walletVerified;
-    btn.onclick = async () => { btn.disabled = true; msg.textContent = 'Preparing your record...';
+    const li = document.createElement('li'); li.className = 'lk-mintcard ' + (state.walletVerified ? 'mintable' : 'needwallet');
+    const art = document.createElement('span'); art.className = 'lk-mintcard-art'; art.innerHTML = SEASON_ART;
+    const txt = document.createElement('span'); txt.className = 'lk-mintcard-txt';
+    const s = document.createElement('strong'); s.textContent = 'Season 1 record';
+    const r = document.createElement('span'); r.className = 'lk-mintcard-rule'; r.textContent = 'Publish your points and achievements on Elysium. Stats only, it only ever moves forward.';
+    txt.append(s, r);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'lk-btn lk-mintcard-mintbtn';
+    btn.textContent = state.walletVerified ? 'Publish record' : 'Verify wallet'; btn.disabled = false;
+    if (!state.walletVerified) btn.onclick = async () => { await walletConnect(); renderBadges(); };
+    else btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Publishing...'; msg.textContent = 'Preparing your record...';
       try {
         const att = await api('/players/' + state.account.playerId + '/season/checkpoint', { method: 'POST', body: '{}' });
         const m = await import('/badges.js'); const hash = await m.publishSeason(att, t => { msg.textContent = t; });
         msg.textContent = 'Published ' + att.points + ' points. Transaction ' + hash.slice(0, 12) + '...';
       } catch (e) { msg.textContent = String((e && (e.shortMessage || e.message)) || e).slice(0, 160); }
-      btn.disabled = !state.walletVerified; };
-    li.append(s, r, btn); ul.append(li);
+      btn.textContent = 'Publish record'; btn.disabled = !state.walletVerified; };
+    li.append(art, txt, btn); ul.append(li);
   }
 }
