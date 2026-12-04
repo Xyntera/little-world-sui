@@ -1101,6 +1101,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 .lk-emotes button.lk-on{outline:0;background:rgba(255,166,92,.25);border-color:rgba(255,166,92,.65)}
 @media (min-width:641px){.lk-emotes{left:50%;right:auto;transform:translateX(-50%);bottom:122px;flex-direction:row}}
 @media (max-width:640px){.lk-emotes{left:auto;right:8px;top:148px;bottom:auto;transform:none;flex-direction:column}}
+@media (max-height:480px) and (pointer:coarse){.lk-emotes{left:auto;right:12px;transform:none;justify-content:flex-end}} /* landscape phones: emote row stays out of the left thumb zone */
 @media (prefers-reduced-motion:reduce){.lk-emotes button{transition:none}}
 .lp-yours { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #ff8a2a; color: #1b1410; font: 700 11px/1.6 system-ui, sans-serif; vertical-align: middle; }
 /* flight HUD (user 6:03 "Fix"): gas bar above the whole button cluster, tighter flight buttons */
