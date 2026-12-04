@@ -798,7 +798,7 @@ function syncVehicle(holder) {
   holder.veh.position.set(g.position.x, g.position.y, g.position.z);
   holder.veh.rotation.y = g.rotation.y;
   const lean = holder._lean || 0; holder.veh.rotation.z = lean; g.rotation.z = lean; // bank rider and vehicle together into turns
-  if (FLYK.has(holder.vkind)) { const alt = holder.alt || 0; g.position.y += alt; holder.veh.position.y = g.position.y; holder.veh.rotation.z = lean + Math.sin(performance.now() / 500) * .03 * (alt > .3 ? 1 : 0); }
+  if (FLYK.has(holder.vkind)) { const alt = holder.alt || 0; g.position.y += alt; holder.veh.position.y = g.position.y; holder.veh.rotation.z = lean + Math.sin(performance.now() / 500) * .03 * (alt > .3 ? 1 : 0); const vv = holder._vvel || 0; holder.veh.rotation.x = Math.max(-.3, Math.min(.3, vv * .035)); } else if (holder.veh) holder.veh.rotation.x = 0; // nose follows the climb/dive, capped
   if (holder.vkind === 'plane') { const pm = holder.veh.getObjectByName('prop'); if (pm) pm.rotation.z = performance.now() / ((holder.alt || 0) > .3 || holder.moving ? 18 : 90); } // prop: fast in flight, idle tick-over on the ground
   if (holder.vkind === 'heli') { const fast = (holder.alt || 0) > .3 || holder.moving; const rm = holder.veh.getObjectByName('rotor'); if (rm) rm.rotation.y = performance.now() / (fast ? 55 : 220); const tm = holder.veh.getObjectByName('trotor'); if (tm) tm.rotation.x = performance.now() / (fast ? 30 : 130); } // rotors: fast in flight, lazy idle on the ground
   if (holder.vkind === 'scooter' || holder.vkind === 'bike') g.position.y += .45;
@@ -1557,6 +1557,7 @@ function updatePlayer(dt) {
     if (alt <= .05) { // landing: only on clear ground (never pool or water); otherwise hover
       if (safeHere) alt = 0; else { alt = Math.max(alt, 2.2); if ((was > 2.3 || dn) && Date.now() >= (state.landingToastAt || 0)) { state.landingToastAt=Date.now()+4000;pushToast('No safe place to land here (pool, water or buildings). Hovering.', 'fly'); } }
     }
+    player._vvel = dt > 0 ? (Math.min(40, Math.max(0, alt)) - was) / dt : 0;
     player.alt = Math.min(40, Math.max(0, alt));
     if (player.alt > .3) { // draining: climbing costs most, hovering a little; a reserve keeps the hover over unsafe ground
       const rate = (up && player.alt < 39.9) ? FLY.climbDrain : FLY.hoverDrain;
