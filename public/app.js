@@ -1581,11 +1581,12 @@ function updatePlayer(dt) {
         const bdx = player.x - c.x, bdz = player.z - c.z, ex = c.hw + pr, ez = c.hd + pr;
         if (Math.abs(bdx) < ex && Math.abs(bdz) < ez) {
           if (ex - Math.abs(bdx) < ez - Math.abs(bdz)) player.x = c.x + Math.sign(bdx || 1) * ex; else player.z = c.z + Math.sign(bdz || 1) * ez;
+          if (flying && !overRoofs && (state._roofToastAt || 0) < Date.now()) { state._roofToastAt = Date.now() + 7000; pushToast('Buildings block you this low. Climb past 26 m to fly over the roofs.', 'fly'); }
         }
         continue;
       }
       const dx = player.x - c.x, dz = player.z - c.z, dist = Math.hypot(dx, dz), min = c.r + pr;
-      if (dist < min && dist > .0001) { player.x = c.x + dx / dist * min; player.z = c.z + dz / dist * min; }
+      if (dist < min && dist > .0001) { player.x = c.x + dx / dist * min; player.z = c.z + dz / dist * min; if (flying && !overRoofs && (state._roofToastAt || 0) < Date.now()) { state._roofToastAt = Date.now() + 7000; pushToast('Buildings block you this low. Climb past 26 m to fly over the roofs.', 'fly'); } }
     } };
     for (let pass = 0; pass < 4; pass++) { push(); [player.x, player.z] = clampFn(player.x, player.z); }
     if (!overRoofs && player._px !== undefined && Array.from(scanCols(.3)).some(c => !c.wallEast && !c.off && (c.hw ? (Math.abs(player.x - c.x) < c.hw + .3 && Math.abs(player.z - c.z) < c.hd + .3) : Math.hypot(player.x - c.x, player.z - c.z) < c.r + .3))) { player.x = player._px; player.z = player._pz; }
