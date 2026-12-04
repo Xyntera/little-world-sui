@@ -1780,7 +1780,7 @@ function updateCamera(dt) {
         const tx = cam.target.x, tz = cam.target.z; let f = 1, rf = 1;
         // Footprint sampling is ground-only; riding uses the actual 3D occluder ray below.
         // This avoids pulling an airborne camera toward a building footprint far below it.
-        if(!vk)f=cameraFootprintFraction(tx,tz,_v.x,_v.z,!fpMode&&worldData.clothingVenue?worldData.clothingVenue.cameraColliders(player,cols):cols);
+        if(!vk)f=cameraFootprintFraction(tx,tz,_v.x,_v.z,!fpMode&&worldData.clothingVenue?worldData.clothingVenue.cameraColliders(player,cols):cols,.25,cam.target.y,_v.y); // true tops: the line clears benches and ponds overhead, buildings still block
         { const oc = worldData.occluders; if (oc && oc.length) { const seg = occSegment(cam.target, _cd.set(_v.x - tx, _v.y - cam.target.y, _v.z - tz).normalize(), dd, oc);
           if (seg && seg.fwd) rf = Math.max(1.1, seg.d - .6) / dd; // 153: pull-in only on a true forward crossing - with the target inside the occluder it would drag the camera inside too
           if (vk && seg && seg.d < dd - .3) { occXrayOn(player.veh); if (player.group.visible) occXrayOn(player.group); cam._occX = .35; } // 149+153: blocked while driving (either ray direction) -> x-ray the local vehicle + rider
