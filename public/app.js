@@ -769,6 +769,27 @@ function disposeVehicleModel(root) {
     for (const s of TEX_SLOTS) if (m[s]) textures.add(m[s]); } // Dec 4: dispose generated CanvasTextures too - city hops used to leak GPU textures (Hub LED towers, sign meshes) until the phone lost its GL context
   geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose()); textures.forEach(t=>t.dispose());
 }
+function swapToGlb(holder, built, kind) {
+  loadGlbVehicle(kind).then(model => { if (!model || holder.veh !== built || holder.vkind !== kind) return;
+    scene.remove(built); disposeVehicleModel(built);
+    model.position.copy(built.position); model.rotation.copy(built.rotation);
+    holder.veh = model; scene.add(model); mountHeadlight(holder); });
+}
+const glbQueue = new Set(); let glbPumpT = null; // P2-7: remote GLB upgrades wait for idle time and a 160 u sight range
+function deferRemoteGlb(holder, kind) { holder._glbKind = kind; glbQueue.add(holder); if (!glbPumpT) glbPumpT = setTimeout(() => { glbPumpT = null; pumpGlbQueue(); }, 1600); }
+function pumpGlbQueue() {
+  const run = () => {
+    let n = 0;
+    for (const h of [...glbQueue]) {
+      if (!h.veh || h.vkind !== h._glbKind || !GLB_VEH[h.vkind]) { glbQueue.delete(h); continue; }
+      if (Math.hypot(h.group.position.x - player.x, h.group.position.z - player.z) > 160) continue; // out of sight: a later idle pass retries
+      if (n >= 2) break; // burst cap: at most two swaps per idle tick
+      glbQueue.delete(h); n++; swapToGlb(h, h.veh, h.vkind);
+    }
+    if (glbQueue.size && !glbPumpT) glbPumpT = setTimeout(() => { glbPumpT = null; pumpGlbQueue(); }, 2500);
+  };
+  if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 }); else run();
+}
 function setVehicle(holder, kind, seed, existingModel=null) {
   // holder: { group (avatar), veh (vehicle group or null), vkind }
   if (holder === player && holder.vkind !== kind) occRestore(); // 149: x-ray clones must not outlive the driven vehicle
@@ -785,11 +806,10 @@ function setVehicle(holder, kind, seed, existingModel=null) {
     holder.veh.position.copy(holder.group.position); holder.veh.rotation.y = holder.group.rotation.y;
     scene.add(holder.veh);
     holder.group.visible = !VEH[kind].hide;
-    if (!existingModel && GLB_VEH[kind]) { const built = holder.veh; // detailed kit body replaces the placeholder when loaded
-      loadGlbVehicle(kind).then(model => { if (!model || holder.veh !== built || holder.vkind !== kind) return;
-        scene.remove(built); disposeVehicleModel(built);
-        model.position.copy(built.position); model.rotation.copy(built.rotation);
-        holder.veh = model; scene.add(model); mountHeadlight(holder); }); }
+    if (!existingModel && GLB_VEH[kind]) { // detailed kit body replaces the placeholder when loaded
+      if (holder === player) swapToGlb(holder, holder.veh, kind); // your own ride: right away
+      else deferRemoteGlb(holder, kind); // remote rides: idle-time and only when near enough to see (P2-7 join payload)
+    }
     mountHeadlight(holder);
   }
 }
@@ -3120,7 +3140,10 @@ function renderTrails() {
   }
 }
 window.addEventListener('vagro-passport-wallet', () => { if (state.panel === 'passport') renderTrails(); });
+let elysiumLoad = null; // P2-7: ethers + the Elysium panel load on first passport open, not at join
+function loadElysium() { if (!elysiumLoad) elysiumLoad = import('/elysium.js').catch(() => { elysiumLoad = null; }); return elysiumLoad; }
 function renderPassport() {
+  loadElysium();
   renderBadges();
   renderTrails();
   const got = state._passport || {}, ids = Object.keys(LANDMARK_NAMES);
