@@ -1089,3 +1089,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 #gas{left:12px;bottom:calc(84px + 3 * 58px + 12px);width:120px;height:18px;opacity:.92}
 #gas span{font-size:10px;line-height:18px}
 #ride-bar>#btn-fup,#ride-bar>#btn-fdown,#ride-bar>#btn-enter{min-width:60px;padding:10px 8px;font-size:12px}
+/* user Dec 4 10:21 "no space for joystick": free the bottom-left thumb zone while riding; stack flight controls on the right edge */
+body.lk-riding #btn-run, body.lk-riding #btn-jump, body.lk-riding #btn-sit { display: none; }
+body.lk-flying #ride-bar { flex-direction: column; flex-wrap: nowrap; right: 8px; bottom: 84px; max-width: 96px; max-height: none; align-items: flex-end; }
+body.lk-flying #gas { left: 12px; bottom: 232px; width: 104px; height: 14px; opacity: .9; }
+body.lk-flying #gas span { font-size: 9px; line-height: 14px; }
