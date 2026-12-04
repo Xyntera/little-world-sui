@@ -1111,3 +1111,6 @@ body.lk-riding #btn-run, body.lk-riding #btn-jump, body.lk-riding #btn-sit { dis
 body.lk-flying #ride-bar { flex-direction: column; flex-wrap: nowrap; right: 8px; bottom: 84px; max-width: 96px; max-height: none; align-items: flex-end; }
 body.lk-flying #gas { left: 12px; bottom: 232px; width: 104px; height: 14px; opacity: .9; }
 body.lk-flying #gas span { font-size: 9px; line-height: 14px; }
+
+/* Dec 4: launchpad live token-art preview (in-game minting UX) */
+.lp-art{width:100%;max-width:200px;height:auto;border-radius:16px;display:block;margin:8px auto;border:1px solid rgba(255,166,92,.25)}

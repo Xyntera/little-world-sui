@@ -4405,12 +4405,15 @@ async function loadLaunchpad() {
   }
   kind.onchange = prefill; prefill();
   ack.onchange = () => { go.disabled = !ack.checked; };
-  function art() { return new Promise(res => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  function drawArt(c) { const g = c.getContext('2d'); /* one painter for the live preview and the upload */
     const gr = g.createLinearGradient(0, 0, 512, 512); gr.addColorStop(0, '#1b1410'); gr.addColorStop(1, '#07090b'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
     g.strokeStyle = '#ff8a2a'; g.lineWidth = 10; g.strokeRect(24, 24, 464, 464); g.fillStyle = '#ffb15c'; g.font = '700 64px Georgia,serif'; g.textAlign = 'center';
     const words = nm.value.split(' '); const lines = []; let cur = ''; for (const wd of words) { if ((cur + ' ' + wd).trim().length > 14) { lines.push(cur); cur = wd; } else cur = (cur + ' ' + wd).trim(); } lines.push(cur);
-    lines.slice(0, 3).forEach((l, i) => g.fillText(l, 256, 210 + i * 76)); g.fillStyle = '#f3d9a4'; g.font = '28px Georgia,serif'; g.fillText('$' + sy.value, 256, 440); g.fillStyle = '#8b949b'; g.font = '18px sans-serif'; g.fillText('VAGRO', 256, 478);
-    c.toBlob(res, 'image/png'); }); }
+    lines.slice(0, 3).forEach((l, i) => g.fillText(l, 256, 210 + i * 76)); g.fillStyle = '#f3d9a4'; g.font = '28px Georgia,serif'; g.fillText('$' + sy.value, 256, 440); g.fillStyle = '#8b949b'; g.font = '18px sans-serif'; g.fillText('VAGRO', 256, 478); }
+  const artCanvas = document.getElementById('lp-art');
+  const preview = () => { if (artCanvas) drawArt(artCanvas); };
+  nm.addEventListener('input', preview); sy.addEventListener('input', preview); kind.addEventListener('change', preview); preview(); /* live token art as you type */
+  function art() { return new Promise(res => { const c = document.createElement('canvas'); c.width = c.height = 512; drawArt(c); c.toBlob(res, 'image/png'); }); }
   f.onsubmit = async e => {
     e.preventDefault(); if (!ack.checked) return; go.disabled = true; msg.textContent = 'Starting...';
     try {

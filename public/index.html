@@ -248,6 +248,7 @@ window.addEventListener('unhandledrejection', function (e) { try { localStorage.
       <label>Name<input id="lp-name" maxlength="32" required></label>
       <label>Symbol<input id="lp-symbol" maxlength="8" required></label>
       <label>What it is<input id="lp-desc" maxlength="140"></label>
+      <canvas class="lp-art" id="lp-art" width="512" height="512" aria-label="Token art preview"></canvas>
       <label class="lp-check"><input type="checkbox" id="lp-ack"> I understand this token is user-created, not endorsed by Vagro, and can lose all value.</label>
       <button type="submit" class="lk-btn lk-btn-primary" id="lp-go" disabled>Launch with my wallet</button>
       <p class="lk-sub" id="lp-msg" role="status" aria-live="polite"></p>
