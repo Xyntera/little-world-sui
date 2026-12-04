@@ -586,6 +586,14 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ---------- vehicles ---------- */
 const FLY = { minStart: .12, minThrust: .35, taperBelow: .4, climbDrain: .045, hoverDrain: .012, fall: 3.5, refill: .06, reserve: .02 };
 const VEH = { car: { speed: 15, label: 'Car', hide: true }, scooter: { speed: 10.5, label: 'Scooter', hide: false }, roadster: { speed: 20, label: 'Roadster-style car', hide: true }, supercar: { speed: 21, label: 'Wedge supercar', hide: true }, suv: { speed: 14, label: 'SUV', hide: true }, pickup: { speed: 13, label: 'Pickup truck', hide: true }, van: { speed: 12, label: 'Van', hide: true }, taxi: { speed: 13, label: 'Taxi (in-game, no fares)', hide: true, color: '#f2c21b' }, bike: { speed: 17, label: 'Sport bike', hide: false }, bicycle: { speed: 8, label: 'Bicycle', hide: false }, boat: { speed: 9, label: 'Boat', hide: false }, flyster: { speed: 20, label: 'Sky Roadster-style (fictional)', hide: true, fly: true, color: '#22d3c5' }, plane: { speed: 24, label: 'Prop plane', hide: true, fly: true, color: '#e84a3a' }, heli: { speed: 18, label: 'Helicopter', hide: true, fly: true, color: '#f2a13a' } };
+const VPHYS = { // Dec 4 arcade-car tuning (fictional): accel/brake in u/s2, drag while driving and coast drag after release in 1/s
+  car: { accel: 9, brake: 16, drag: .35, coast: .8 }, suv: { accel: 8, brake: 15, drag: .35, coast: .8 },
+  pickup: { accel: 8, brake: 15, drag: .35, coast: .8 }, van: { accel: 7.5, brake: 14, drag: .35, coast: .8 },
+  taxi: { accel: 9, brake: 16, drag: .35, coast: .8 },
+  roadster: { accel: 13, brake: 22, drag: .3, coast: .7 }, supercar: { accel: 14, brake: 24, drag: .3, coast: .7 },
+  scooter: { accel: 7, brake: 12, drag: .3, coast: .8 }, bike: { accel: 11, brake: 18, drag: .3, coast: .7 },
+  bicycle: { accel: 4.5, brake: 9, drag: .5, coast: 1.2 },
+  boat: { accel: 3, brake: 5, drag: .25, coast: .35 } }; // boats: heavy push, long glide
 const FLYK = new Set(['flyster', 'plane', 'heli']); // kinds that use the thrust-gas flight model (Dec 3: generalized from flyster-only for the prop plane + helicopter)
 function buildVehicle(kind, color) {
   const g = new THREE.Group();
@@ -1518,7 +1526,32 @@ function updatePlayer(dt) {
   const mag = Math.hypot(ix, iz);
   player.moving = mag > .12;
   if (!player.moving) player._sp = .35;
-  if (player.moving) {
+  const sinM = Math.sin(cam.yaw), cosM = Math.cos(cam.yaw);
+  const taxiDriving = player.vkind === 'taxi' && state.taxi && state.taxi.phase === 'drive';
+  // Dec 4 arcade-car physics (strong-engine pass 4): ground/water vehicles accelerate, brake harder
+  // than they accelerate, drag toward their top, and COAST on release (inertia) instead of the old
+  // instant full-speed/instant stop. Walking, ride-cabs, aircraft and sea/air crossings keep their
+  // own tuned models - unchanged.
+  const usePhys = !!player.vkind && !FLYK.has(player.vkind) && !state.transit && !taxiDriving;
+  let vx = 0, vz = 0, hasV = false;
+  if (usePhys) {
+    const ph = VPHYS[player.vkind] || VPHYS.car, top = VEH[player.vkind].speed;
+    vx = player._vx || 0; vz = player._vz || 0;
+    if (player.moving) {
+      ix /= Math.max(1, mag); iz /= Math.max(1, mag);
+      const dx = sinM * iz - cosM * ix, dz = cosM * iz + sinM * ix;
+      const rate = (vx * dx + vz * dz) < -0.5 ? ph.brake : ph.accel; // input against the motion brakes hard
+      vx += dx * rate * dt; vz += dz * rate * dt;
+      vx -= vx * Math.min(1, ph.drag * dt); vz -= vz * Math.min(1, ph.drag * dt); // aero+rolling drag caps the approach to top speed
+      const sp = Math.hypot(vx, vz); if (sp > top) { vx *= top / sp; vz *= top / sp; }
+    } else {
+      vx -= vx * Math.min(1, ph.coast * dt); vz -= vz * Math.min(1, ph.coast * dt); // released: inertia carries the roll, drag eats it
+      if (Math.hypot(vx, vz) < .15) vx = vz = 0;
+    }
+    player._vx = vx; player._vz = vz;
+    hasV = Math.hypot(vx, vz) > .0001;
+    if (hasV && !player.moving) player.moving = true; // coasting still rolls (anim, wake, presence)
+  } else if (player.moving) {
     ix /= Math.max(1, mag); iz /= Math.max(1, mag);
     const swim = !player.vkind && worldData.inSwim && worldData.inSwim(player.x, player.z); // 118t: pool OR sea swim band
     let run = player.vkind ? VEH[player.vkind].speed : swim ? 2.8 : ((keys['shift'] || state.runTouch) ? 8.4 : 5.4);
@@ -1528,11 +1561,13 @@ function updatePlayer(dt) {
       if (t.landT != null) { t._spd = Math.max(0, 1 - (t.tEl - t.landT) / 1.4); run *= t._spd; } // landing beat: ease to a stop over ~1.4s
       else { t._spd = .35 + .65 * Math.min(1, (t.tEl || 0) / 1.2); run *= t._spd; } // takeoff beat: spool up over ~1.2s
     }
-    if (player.vkind === 'taxi' && state.taxi && state.taxi.phase === 'drive' && state.taxi.crawl) run = Math.min(run, 2.5);
+    if (taxiDriving && state.taxi.crawl) run = Math.min(run, 2.5);
     // on-foot start ramp (~0.18 s) so walking eases in; top speeds are unchanged
     if (!player.vkind) { player._sp = Math.min(1, (player._sp == null ? .35 : player._sp) + dt / .18); run *= player._sp; }
-    const sin = Math.sin(cam.yaw), cos = Math.cos(cam.yaw);
-    const vx = (sin * iz - cos * ix) * run, vz = (cos * iz + sin * ix) * run;
+    vx = (sinM * iz - cosM * ix) * run; vz = (cosM * iz + sinM * ix) * run;
+    hasV = true;
+  }
+  if (hasV) {
     player._px = player.x; player._pz = player.z; player._pd = player.dir;
     player.x += vx * dt; player.z += vz * dt;
     const targetDir = Math.atan2(vx, vz);
@@ -1600,11 +1635,11 @@ function updatePlayer(dt) {
       if (dist < min && dist > .0001) { player.x = c.x + dx / dist * min; player.z = c.z + dz / dist * min; roofToast(c); }
     } };
     for (let pass = 0; pass < 4; pass++) { push(); [player.x, player.z] = clampFn(player.x, player.z); }
-    if (player._px !== undefined && Array.from(scanCols(.3)).some(c => !c.wallEast && !c.off && !airClear(c) && (c.hw ? (Math.abs(player.x - c.x) < c.hw + .3 && Math.abs(player.z - c.z) < c.hd + .3) : Math.hypot(player.x - c.x, player.z - c.z) < c.r + .3))) { player.x = player._px; player.z = player._pz; } // the stuck-revert ignores colliders the aircraft already clears
+    if (player._px !== undefined && Array.from(scanCols(.3)).some(c => !c.wallEast && !c.off && !airClear(c) && (c.hw ? (Math.abs(player.x - c.x) < c.hw + .3 && Math.abs(player.z - c.z) < c.hd + .3) : Math.hypot(player.x - c.x, player.z - c.z) < c.r + .3))) { player.x = player._px; player.z = player._pz; if (usePhys) { player._vx = 0; player._vz = 0; } } // the stuck-revert ignores colliders the aircraft already clears; a real stop kills momentum
   }
-  if (player.vkind && !onBoat && !flying && player._px !== undefined && poolBodyHit(player.x, player.z, player.dir, player.vkind)) { player.x = player._px; player.z = player._pz; player.dir = player._pd; }
+  if (player.vkind && !onBoat && !flying && player._px !== undefined && poolBodyHit(player.x, player.z, player.dir, player.vkind)) { player.x = player._px; player.z = player._pz; player.dir = player._pd;  if (usePhys) { player._vx = 0; player._vz = 0; } }
   if (player.vkind === 'taxi' && state.taxi && state.taxi.phase === 'drive' && player._px !== undefined && taxiBodyOffRoad(player.x, player.z, player.dir)) { player.x = player._px; player.z = player._pz; player.dir = player._pd; } // ride cabs: the whole swept body stays on the asphalt union - no field/kerb cutting at turns; blocked-frame probe + budgets in taxiStep keep progress or refuse honestly // revert heading too: turning in place can swing the body over water without moving the centre // whole oriented footprint stays off the water (was centre-point only: wheels/body visibly overhung the pond edge)
-  if (player.vkind && !onBoat && !flying && player._px !== undefined && onStageRect(player.x, player.z, .6) && !onStageRect(player._px, player._pz, .6)) { player.x = player._px; player.z = player._pz; } // vehicles may leave but never enter the stage platform, ramp or court
+  if (player.vkind && !onBoat && !flying && player._px !== undefined && onStageRect(player.x, player.z, .6) && !onStageRect(player._px, player._pz, .6)) { player.x = player._px; player.z = player._pz;  if (usePhys) { player._vx = 0; player._vz = 0; } } // vehicles may leave but never enter the stage platform, ramp or court
   const swimming = !player.vkind && worldData.inSwim && worldData.inSwim(player.x, player.z); // 118t: pool OR sea swim band
   if (swimming !== !!state._swim) { state._swim = swimming; if (swimming) pushToast(worldData.inSea && worldData.inSea(player.x, player.z) ? 'Swimming. Head back to the shore to get out.' : 'Swimming. Walk out any side.', 'swim', true); } // 118t: sea-specific exit hint
   player.group.position.set(player.x, worldData.groundY(player.x, player.z) - (swimming ? .45 : 0), player.z);
