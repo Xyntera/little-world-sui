@@ -7,6 +7,12 @@
  */
 'use strict';
 
+// Strong-engine pass 2 (Dec 4): a game server must not die on a stray async fault.
+// Routes and intervals are individually wrapped; these are the last-resort net so one
+// bad rejection can never drop every connected player with a dyno restart.
+process.on('unhandledRejection', (err) => { console.error('unhandledRejection:', err && err.stack || err); });
+process.on('uncaughtException', (err) => { console.error('uncaughtException:', err && err.stack || err); });
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
