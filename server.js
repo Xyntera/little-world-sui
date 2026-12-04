@@ -125,6 +125,7 @@ async function initPostgres(databaseUrl) {
       joined_at timestamptz not null default now(), last_seen bigint not null default 0, pos jsonb not null default '{}')`)
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS pos jsonb not null default '{}'`);;
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS city text not null default 'kerala'`);
+  await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS facts jsonb not null default '{}'`); // server-verified facts for badge rules (Pilot badge, Dec 4)
   // One transaction installs the score mirror and seeds it before any concurrent writer resumes.
   await pool.query(`
     ALTER TABLE players ADD COLUMN IF NOT EXISTS season_one_points integer;
@@ -200,7 +201,7 @@ async function initPostgres(databaseUrl) {
       return shows.map(row => ({ show: row, signups: byShow[row.id] || [] }));
     },
     async getPlayer(id) {
-      const r = await pool.query('SELECT id, token, name, district, city, points, look, auth, pos, joined_at AS "joinedAt", last_seen AS "lastSeen" FROM players WHERE id=$1', [id]);
+      const r = await pool.query('SELECT id, token, name, district, city, points, look, auth, pos, facts, joined_at AS "joinedAt", last_seen AS "lastSeen" FROM players WHERE id=$1', [id]);
       return r.rows[0] || null;
     },
     async putPlayer(p) {
@@ -210,6 +211,7 @@ async function initPostgres(databaseUrl) {
         [p.id, p.token, p.name, p.district, p.points, p.look, p.auth, p.joinedAt, p.lastSeen, p.pos || {}, p.city || 'kerala']);
     },
     async setToken(id, hashed, expectedOld) { await pool.query('UPDATE players SET token=$2 WHERE id=$1 AND token=$3', [id, hashed, expectedOld]); },
+    async setPlayerFact(id, key, val) { await pool.query('UPDATE players SET facts = facts || jsonb_build_object($2::text, $3::jsonb) WHERE id=$1', [id, key, JSON.stringify(val)]); },
     async founderOrder() { const r = await pool.query('SELECT id FROM players ORDER BY joined_at, id LIMIT 1000'); return r.rows.map(x => x.id); },
     async playerCount() { const r = await pool.query('SELECT count(*)::int AS n FROM players'); return r.rows[0].n; },
     async awardDrop(day, pid, reward) {
@@ -370,6 +372,7 @@ function initJson(file) {
       save();
     },
     async setToken(id, hashed, expectedOld) { const p = data.players[id]; if (p && p.token === expectedOld) { p.token = hashed; save(); } },
+    async setPlayerFact(id, key, val) { const p = data.players[id]; if (p) { p.facts = Object.assign({}, p.facts || {}, { [key]: val }); save(); } },
     async founderOrder() { return Object.values(data.players).sort((x, y) => String(x.joinedAt).localeCompare(String(y.joinedAt)) || String(x.id).localeCompare(String(y.id))).slice(0, 1000).map(p => p.id); },
     async playerCount() { return Object.keys(data.players).length; },
     async awardDrop(day, pid, reward) {
@@ -710,7 +713,7 @@ function cleanLook(raw, base) {
   return out;
 }
 function publicPlayer(p) {
-  return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, wallet: p.wallet || null, walletVerified: Boolean(p.walletVerified), joinedAt: p.joinedAt, founder: (typeof founderCache !== 'undefined' && founderCache.map.get(p.id)) || null };
+  return { id: p.id, name: p.name, district: p.district, city: p.city || 'kerala', points: Number(p.points), look: p.look, auth: p.auth, wallet: p.wallet || null, walletVerified: Boolean(p.walletVerified), joinedAt: p.joinedAt, founder: (typeof founderCache !== 'undefined' && founderCache.map.get(p.id)) || null, pilot: Boolean(p.facts && p.facts.flew) };
 }
 
 /* ---- Season 1: founder numbers, daily drop, public season board (Dec 2). Points only: no payouts, no on-chain spend. ---- */
@@ -725,7 +728,8 @@ const BADGE_DEFS = [
   { id: 1, name: 'Season 1 Founder', rule: 'Awarded to the first 1000 explorers of Season 1.', ok: (p, f) => Boolean(f) },
   { id: 2, name: 'Wayfarer', rule: 'Earn 100 points in Season 1.', ok: p => Number(p.points) >= 100 },
   { id: 3, name: 'Voyager', rule: 'Earn 500 points in Season 1.', ok: p => Number(p.points) >= 500 },
-  { id: 4, name: 'Legend', rule: 'Earn 1000 points in Season 1.', ok: p => Number(p.points) >= 1000 }
+  { id: 4, name: 'Legend', rule: 'Earn 1000 points in Season 1.', ok: p => Number(p.points) >= 1000 },
+  { id: 5, name: 'Pilot', rule: 'Fly a plane or helicopter above 10 m.', ok: p => Boolean(p.facts && p.facts.flew) }
 ];
 const attestHits = new Map();
 const hubPriceCache = { at: 0, body: null };
@@ -1388,6 +1392,7 @@ async function handleApi(req, res, url, parts) {
           }
         }
         player.pos = { x: +body.x, z: +body.z, dir: +body.dir || 0, moving: !!body.moving, veh: ['car', 'scooter', 'roadster', 'supercar', 'suv', 'pickup', 'van', 'taxi', 'bike', 'bicycle', 'boat', 'flyster', 'plane', 'heli'].includes(body.veh) ? body.veh : null /* Dec 3: plane/heli presence (aircraft ships) - other players were shown on foot while someone flew past */, pv, y: Math.max(0, Math.min(60, +body.y || 0)) };
+        if ((body.veh === 'plane' || body.veh === 'heli') && +body.y >= 10 && !(player.facts && player.facts.flew)) { player.facts = Object.assign({}, player.facts || {}, { flew: true }); store.setPlayerFact(player.id, 'flew', true).catch(() => {}); } // Pilot badge: server only records flight it can verify from presence
       }
       // legacy city:* voice memberships migrate into the single world room on ping; travel never ejects voice.
       const vCur = voiceOf.get(player.id), vWant = 'world';

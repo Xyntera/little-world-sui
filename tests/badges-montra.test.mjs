@@ -18,7 +18,7 @@ test('badge routes: info, metadata, attest refuses without a verified wallet', a
   const closed = once(child, 'exit'); t.after(async () => { child.kill(); await closed; });
   let base = ''; for await (const line of createInterface({ input: child.stdout })) { const m = line.match(/on http:\/\/localhost:(\d+) - storage:/); if (m) { base = 'http://127.0.0.1:' + m[1]; break; } }
   const info = await (await fetch(base + '/api/badges/info')).json();
-  assert.equal(info.enabled, true); assert.equal(info.badges.length, 4);
+  assert.equal(info.enabled, true); assert.equal(info.badges.length, 5); assert.ok(info.badges.some(b => b.id === 5 && b.name === 'Pilot'));
   const meta = await (await fetch(base + '/api/badge/3.json')).json(); assert.match(meta.name, /Voyager/);
   assert.equal((await fetch(base + '/api/badge/9.json')).status, 404);
   const j = await (await fetch(base + '/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Badger', adult: true, district: 'none' }) })).json();
