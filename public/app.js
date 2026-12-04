@@ -3,6 +3,7 @@ import { trailBadge } from '/trail-art.js';
 import { seasonClock } from '/season-clock.js';
 import { founderCard, shareFounderCard } from '/founder-card.js';
 import { cameraFootprintFraction } from '/camera-footprint.js';
+import { createClipRecorder, pickClipMime } from '/cliprec.js';
 import { clearVehicleExit } from '/vehicle-exit.js';
 import { createDrivePractice } from '/drive-practice.js';
 import { createFootball } from '/football.js';
@@ -3452,6 +3453,21 @@ gamesWire();
   $('btn-monsoon').onclick = () => setMonsoon(!state.monsoon);
   $('btn-ride').onclick = () => {if(document.body.classList.contains('lk-ride-open'))closeRideSheets();else openRideSheet('ride-menu');}; $('btn-calltaxi').onclick = openTaxiPanel; document.querySelectorAll('#ride-menu [data-veh]').forEach(b => { b.onclick = () => toggleRide(b.dataset.veh); });
   $('btn-mute').onclick = () => { state.muted = !state.muted; $('btn-mute').textContent = state.muted ? 'Muted' : 'Sound'; if (rainNode) rainNode.g.gain.value = state.muted ? 0 : .12; if (transitNode) transitNode.g.gain.value = state.muted ? 0 : .03; };
+
+  { const clipRec = createClipRecorder({ canvas: $('canvas'), cam, toast: pushToast }); let clipTicker = 0;
+    if (!pickClipMime()) $('btn-clip').hidden = true;
+    $('btn-clip').onclick = () => {
+      if (!clipRec.recording) {
+        const ok = clipRec.start(how => { clearInterval(clipTicker); $('btn-clip').classList.remove('lk-on'); $('btn-clip').textContent = 'Clip';
+          if (how === 'saved') pushToast('Clip saved to your device', 'clip', true);
+          else if (how === 'shared') pushToast('Clip shared', 'clip', true); });
+        if (ok) { $('btn-clip').classList.add('lk-on');
+          const ct0 = Date.now();
+          clipTicker = setInterval(() => { const left = 30 - Math.floor((Date.now() - ct0) / 1000); $('btn-clip').textContent = left > 0 ? left + 's' : 'Clip'; if (left <= 0) clearInterval(clipTicker); }, 500);
+          pushToast('Recording 30s clip - cinematic shots on', 'clip', true); }
+      } else clipRec.stop();
+    };
+    window.__lkClip = clipRec; }
   if (prefGet('muted', '0') === '1' && !state.muted) $('btn-mute').onclick();
   $('btn-full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => setPanel('none'));
