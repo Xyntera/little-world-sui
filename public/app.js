@@ -1559,6 +1559,7 @@ function updatePlayer(dt) {
       if (safeHere) alt = 0; else { alt = Math.max(alt, 2.2); if ((was > 2.3 || dn) && Date.now() >= (state.landingToastAt || 0)) { state.landingToastAt=Date.now()+4000;pushToast('No safe place to land here (pool, water or buildings). Hovering.', 'fly'); } }
     }
     player._vvel = dt > 0 ? (Math.min(40, Math.max(0, alt)) - was) / dt : 0;
+    if (!state._flewToast && alt >= 10 && (player.vkind === 'plane' || player.vkind === 'heli')) { state._flewToast = true; let seen = false; try { seen = localStorage.getItem('vagroPilot') === '1'; if (!seen) localStorage.setItem('vagroPilot', '1'); } catch (e) {} if (!seen) pushToast('Pilot badge earned - your flight was logged.', 'fly'); }
     player.alt = Math.min(40, Math.max(0, alt));
     if (player.alt > .3) { // draining: climbing costs most, hovering a little; a reserve keeps the hover over unsafe ground
       const rate = (up && player.alt < 39.9) ? FLY.climbDrain : FLY.hoverDrain;
