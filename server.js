@@ -126,6 +126,8 @@ async function initPostgres(databaseUrl) {
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS pos jsonb not null default '{}'`);;
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS city text not null default 'kerala'`);
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS facts jsonb not null default '{}'`); // server-verified facts for badge rules (Pilot badge, Dec 4)
+  await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS wallet text`); // Dec 4 chain pass: wallet link + verification must survive reloads; putPlayer never wrote them before
+  await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS wallet_verified boolean not null default false`);
   // One transaction installs the score mirror and seeds it before any concurrent writer resumes.
   await pool.query(`
     ALTER TABLE players ADD COLUMN IF NOT EXISTS season_one_points integer;
@@ -201,7 +203,7 @@ async function initPostgres(databaseUrl) {
       return shows.map(row => ({ show: row, signups: byShow[row.id] || [] }));
     },
     async getPlayer(id) {
-      const r = await pool.query('SELECT id, token, name, district, city, points, look, auth, pos, facts, joined_at AS "joinedAt", last_seen AS "lastSeen" FROM players WHERE id=$1', [id]);
+      const r = await pool.query('SELECT id, token, name, district, city, points, look, auth, pos, facts, wallet, wallet_verified AS "walletVerified", joined_at AS "joinedAt", last_seen AS "lastSeen" FROM players WHERE id=$1', [id]);
       return r.rows[0] || null;
     },
     async putPlayer(p) {
@@ -212,6 +214,7 @@ async function initPostgres(databaseUrl) {
     },
     async setToken(id, hashed, expectedOld) { await pool.query('UPDATE players SET token=$2 WHERE id=$1 AND token=$3', [id, hashed, expectedOld]); },
     async setPlayerFact(id, key, val) { await pool.query('UPDATE players SET facts = facts || jsonb_build_object($2::text, $3::jsonb) WHERE id=$1', [id, key, JSON.stringify(val)]); },
+    async setWallet(id, address, verified) { await pool.query('UPDATE players SET wallet=$2, wallet_verified=$3 WHERE id=$1', [id, address, !!verified]); },
     async founderOrder() { const r = await pool.query('SELECT id FROM players ORDER BY joined_at, id LIMIT 1000'); return r.rows.map(x => x.id); },
     async playerCount() { const r = await pool.query('SELECT count(*)::int AS n FROM players'); return r.rows[0].n; },
     async awardDrop(day, pid, reward) {
@@ -373,6 +376,7 @@ function initJson(file) {
     },
     async setToken(id, hashed, expectedOld) { const p = data.players[id]; if (p && p.token === expectedOld) { p.token = hashed; save(); } },
     async setPlayerFact(id, key, val) { const p = data.players[id]; if (p) { p.facts = Object.assign({}, p.facts || {}, { [key]: val }); save(); } },
+    async setWallet(id, address, verified) { const p = data.players[id]; if (p) { p.wallet = address; p.walletVerified = !!verified; save(); } },
     async founderOrder() { return Object.values(data.players).sort((x, y) => String(x.joinedAt).localeCompare(String(y.joinedAt)) || String(x.id).localeCompare(String(y.id))).slice(0, 1000).map(p => p.id); },
     async playerCount() { return Object.keys(data.players).length; },
     async awardDrop(day, pid, reward) {
@@ -1521,8 +1525,10 @@ async function handleApi(req, res, url, parts) {
       const address = String((body || {}).address || '');
       if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return send(res, 400, { error: 'invalid wallet address' });
       player.wallet = address.toLowerCase();
+      player.walletVerified = false; // linking a new address clears the old proof
       player.lastSeen = Date.now();
       await store.putPlayer(player);
+      await store.setWallet(player.id, player.wallet, false);
       return send(res, 200, { player: publicPlayer(player) });
     }
 
@@ -1539,6 +1545,7 @@ async function handleApi(req, res, url, parts) {
       player.walletVerified = true;
       player.lastSeen = Date.now();
       await store.putPlayer(player);
+      await store.setWallet(player.id, address, true);
       return send(res, 200, { player: publicPlayer(player) });
     }
 
