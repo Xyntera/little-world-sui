@@ -4429,17 +4429,18 @@ async function renderBadges() {
   let info; try { info = await (await fetch('/api/badges/info')).json(); } catch { return; }
   if (!info.enabled) { ul.replaceChildren(); msg.textContent = 'Badges are not open yet.'; return; }
   ul.replaceChildren();
+  let claimedMap = {}; try { claimedMap = JSON.parse(localStorage.getItem('vagroClaimed') || '{}'); } catch {} /* Dec 4: device-local record of this wallet's claims, so async passport re-renders keep the Claimed state and no second tap fires a reverting tx */
   for (const b of info.badges) {
     const li = document.createElement('li'), s = document.createElement('strong'), r = document.createElement('span'), btn = document.createElement('button');
-    s.textContent = b.name; r.textContent = b.rule; btn.type = 'button'; btn.className = 'lk-btn'; btn.textContent = state.walletVerified ? 'Claim' : 'Verify wallet first'; btn.disabled = !state.walletVerified;
+    s.textContent = b.name; r.textContent = b.rule; btn.type = 'button'; btn.className = 'lk-btn'; btn.textContent = claimedMap[b.id] ? 'Claimed' : (state.walletVerified ? 'Claim' : 'Verify wallet first'); btn.disabled = !!claimedMap[b.id] || !state.walletVerified;
     btn.onclick = async () => { btn.disabled = true; msg.textContent = 'Checking eligibility...';
       try {
         const att = await api('/players/' + state.account.playerId + '/badges/attest', { method: 'POST', body: JSON.stringify({ badgeId: b.id }) });
         if (att && att.error) throw new Error(att.error);
         const m = await import('/badges.js'); const hash = await m.claimBadge(att, t => { msg.textContent = t; });
-        msg.textContent = 'Claimed ' + b.name + '. Transaction ' + hash.slice(0, 12) + '...';
+        claimedMap[b.id] = hash; try { localStorage.setItem('vagroClaimed', JSON.stringify(claimedMap)); } catch {} renderBadges(); /* re-render from the persisted record: a passport refresh can land during the claim and rebuild the rows */ msg.textContent = 'Claimed ' + b.name + '. Transaction ' + hash.slice(0, 12) + '...';
       } catch (e) { msg.textContent = String((e && (e.shortMessage || e.message)) || e).slice(0, 160); }
-      btn.disabled = !state.walletVerified; };
+      btn.disabled = !state.walletVerified || !!claimedMap[b.id]; };
     li.append(s, r, btn); ul.append(li);
   }
   if (info.season) {
