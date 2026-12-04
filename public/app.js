@@ -630,8 +630,9 @@ function buildVehicle(kind, color) {
     add(new THREE.BoxGeometry(.14, 1.1, .9), color, m => m.position.set(0, 1.85, -2.15)); // tail fin
     add(new THREE.BoxGeometry(2.6, .12, .9), color, m => m.position.set(0, 1.45, -2.15)); // stabilizer
     add(new THREE.BoxGeometry(.5, .16, .3), '#d8d8d8', m => m.position.set(0, 1.55, -2.6)); // tailcone light housing
-    for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(.12, .5, .12), '#8a8f98', m => m.position.set(sx * .55, .35, 1.2)); add(new THREE.BoxGeometry(.12, .5, .12), '#8a8f98', m => m.position.set(sx * .55, .35, -1.0)); } // gear legs
-    wheel(-.55, .18, 1.2, .22); wheel(.55, .18, 1.2, .22); wheel(0, .16, 2.3, .18); // tricycle gear
+    { const gear = new THREE.Group(); gear.name = 'gear'; g.add(gear); // tricycle gear: tucks away in flight
+      for (const sx of [-1, 1]) for (const zz of [1.2, -1.0]) gear.attach(add(new THREE.BoxGeometry(.12, .5, .12), '#8a8f98', m => m.position.set(sx * .55, .35, zz))); // gear legs
+      for (const [wx, wy, wz, wr] of [[-.55, .18, 1.2, .22], [.55, .18, 1.2, .22], [0, .16, 2.3, .18]]) gear.attach(wheel(wx, wy, wz, wr)); }
     add(new THREE.CylinderGeometry(.12, .12, .3, 8), '#2a2d34', m => { m.rotation.x = Math.PI / 2; m.position.set(0, .95, 2.9); }); // prop hub
     const prop = add(new THREE.BoxGeometry(.16, 2.2, .05), '#3a3f4a', m => m.position.set(0, .95, 3.02)); prop.name = 'prop';
     const prop2 = add(new THREE.BoxGeometry(.16, 2.2, .05), '#3a3f4a', m => { m.position.set(0, .95, 3.02); m.rotation.z = Math.PI / 2; });
@@ -799,7 +800,7 @@ function syncVehicle(holder) {
   holder.veh.rotation.y = g.rotation.y;
   const lean = holder._lean || 0; holder.veh.rotation.z = lean; g.rotation.z = lean; // bank rider and vehicle together into turns
   if (FLYK.has(holder.vkind)) { const alt = holder.alt || 0; g.position.y += alt; holder.veh.position.y = g.position.y; holder.veh.rotation.z = lean + Math.sin(performance.now() / 500) * .03 * (alt > .3 ? 1 : 0); const vv = holder._vvel || 0; holder.veh.rotation.x = Math.max(-.3, Math.min(.3, vv * .035)); } else if (holder.veh) holder.veh.rotation.x = 0; // nose follows the climb/dive, capped
-  if (holder.vkind === 'plane') { const pm = holder.veh.getObjectByName('prop'); if (pm) pm.rotation.z = performance.now() / ((holder.alt || 0) > .3 || holder.moving ? 18 : 90); } // prop: fast in flight, idle tick-over on the ground
+  if (holder.vkind === 'plane') { const pm = holder.veh.getObjectByName('prop'); if (pm) pm.rotation.z = performance.now() / ((holder.alt || 0) > .3 || holder.moving ? 18 : 90); const gr = holder.veh.getObjectByName('gear'); if (gr) gr.visible = (holder.alt || 0) < 2; } // prop: fast in flight, idle tick-over on the ground; gear tucks away above 2 u
   if (holder.vkind === 'heli') { const fast = (holder.alt || 0) > .3 || holder.moving; const rm = holder.veh.getObjectByName('rotor'); if (rm) rm.rotation.y = performance.now() / (fast ? 55 : 220); const tm = holder.veh.getObjectByName('trotor'); if (tm) tm.rotation.x = performance.now() / (fast ? 30 : 130); } // rotors: fast in flight, lazy idle on the ground
   if (holder.vkind === 'scooter' || holder.vkind === 'bike') g.position.y += .45;
   if (holder.vkind === 'bicycle') g.position.y += .5;
