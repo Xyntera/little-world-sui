@@ -1132,3 +1132,8 @@ body.lk-photo #photo-bar { display: flex; visibility: visible; pointer-events: a
 #panel-settings .st-seg button, #panel-settings .st-seg > button, #st-help { min-height: 44px; }
 .lk-panel .lk-close { width: 44px; height: 44px; }
 #points-pill { position: relative; } #points-pill::after { content: ''; position: absolute; inset: -8px -6px; } /* invisible hit area: pill looks the same, tap target grows to 44px */
+
+/* #35 recording indicator: small pulsing red REC dot, bottom centre, while a clip records (the Clip button lives in a menu that closes) */
+body.lk-recording::after { content: 'REC'; position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 60; pointer-events: none; padding: 3px 9px 3px 20px; border-radius: 999px; background: rgba(0,0,0,.55) radial-gradient(circle at 10px 50%, #ff3b30 0 4px, transparent 5px) no-repeat; color: #fff; font: 700 11px/1.2 system-ui, sans-serif; letter-spacing: .08em; animation: lk-recdot 1s ease-in-out infinite; }
+@keyframes lk-recdot { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { body.lk-recording::after { animation: none; } }

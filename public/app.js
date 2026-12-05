@@ -3510,10 +3510,10 @@ gamesWire();
       addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.repeat && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) honk(); }); }
     $('btn-clip').onclick = () => {
       if (!clipRec.recording) {
-        const clipLen = Number(prefGet('cliplen', '30')) || 30; const ok = clipRec.start(how => { clearInterval(clipTicker); $('btn-clip').classList.remove('lk-on'); $('btn-clip').textContent = 'Clip';
+        const clipLen = Number(prefGet('cliplen', '30')) || 30; const ok = clipRec.start(how => { clearInterval(clipTicker); $('btn-clip').classList.remove('lk-on'); document.body.classList.remove('lk-recording'); $('btn-clip').textContent = 'Clip';
           if (how === 'saved') pushToast('Clip saved to your device', 'clip', true);
           else if (how === 'shared') pushToast('Clip shared', 'clip', true); }, clipLen * 1000);
-        if (ok) { $('btn-clip').classList.add('lk-on');
+        if (ok) { $('btn-clip').classList.add('lk-on'); document.body.classList.add('lk-recording');
           const ct0 = Date.now();
           clipTicker = setInterval(() => { const left = clipLen - Math.floor((Date.now() - ct0) / 1000); $('btn-clip').textContent = left > 0 ? left + 's' : 'Clip'; if (left <= 0) clearInterval(clipTicker); }, 500);
           pushToast('Recording ' + clipLen + 's clip - cinematic shots on', 'clip', true); }
