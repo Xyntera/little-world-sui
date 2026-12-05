@@ -2205,7 +2205,7 @@ function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
   if(state.graphicsDown||renderer.getContext().isContextLost())return;
   perfTick(t);
-  updatePlayer(dt);
+  { const n = Math.min(3, Math.ceil(dt / .02)), h = dt / n; for (let i = 0; i < n; i++) updatePlayer(h); } /* slow frames (under 50fps) are split into equal sub-steps of at most 20ms, so a hitch cannot make a vehicle tunnel or turn differently than at full speed; 60fps+ frames stay a single step (no judder) */
   updateCamera(dt);
   updateRemotes(dt);
   updateBalls(dt); // 118v
