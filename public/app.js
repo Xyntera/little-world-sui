@@ -326,6 +326,7 @@ function prefSet(k, v) { try { localStorage.setItem('vagro.pref.' + k, v); } cat
 function applyTextScale() { document.documentElement.style.setProperty('--ui-scale', prefGet('text', '1')); document.documentElement.style.fontSize = (Number(prefGet('text', '1')) * 100) + '%'; }
 function renderSettings() {
   const q = prefGet('quality', 'auto'), t = prefGet('text', '1'), ds = prefGet('dragspeed', '1');
+  { const cs = prefGet('clipstyle', 'cine'); document.querySelectorAll('#panel-settings [data-cs]').forEach(b => b.classList.toggle('is-on', b.dataset.cs === cs)); }
   { const cl = prefGet('cliplen', '30'); document.querySelectorAll('#panel-settings [data-cl]').forEach(b => b.classList.toggle('is-on', b.dataset.cl === cl)); }
   document.querySelectorAll('#panel-settings [data-ds]').forEach(b => b.classList.toggle('is-on', b.dataset.ds === ds));
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.classList.toggle('is-on', b.dataset.q === q));
@@ -3399,6 +3400,7 @@ function boot() {
   $('st-hints').onclick = () => { prefSet('hints', prefGet('hints', 'off') === 'on' ? 'off' : 'on'); renderSettings(); };
   $('st-help').onclick = () => setPanel('help');
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.onclick = () => { prefSet('quality', b.dataset.q); sizeRenderer(); renderSettings(); });
+  document.querySelectorAll('#panel-settings [data-cs]').forEach(b => b.onclick = () => { prefSet('clipstyle', b.dataset.cs); renderSettings(); });
   document.querySelectorAll('#panel-settings [data-cl]').forEach(b => b.onclick = () => { prefSet('cliplen', b.dataset.cl); renderSettings(); });
   document.querySelectorAll('#panel-settings [data-ds]').forEach(b => b.onclick = () => { prefSet('dragspeed', b.dataset.ds); renderSettings(); });
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.onclick = () => { prefSet('text', b.dataset.t); applyTextScale(); renderSettings(); });
@@ -3512,7 +3514,7 @@ gamesWire();
       if (!clipRec.recording) {
         const clipLen = Number(prefGet('cliplen', '30')) || 30; const ok = clipRec.start(how => { clearInterval(clipTicker); $('btn-clip').classList.remove('lk-on'); document.body.classList.remove('lk-recording'); $('btn-clip').textContent = 'Clip';
           if (how === 'saved') pushToast('Clip saved to your device', 'clip', true);
-          else if (how === 'shared') pushToast('Clip shared', 'clip', true); }, clipLen * 1000);
+          else if (how === 'shared') pushToast('Clip shared', 'clip', true); }, clipLen * 1000, prefGet('clipstyle', 'cine'));
         if (ok) { $('btn-clip').classList.add('lk-on'); document.body.classList.add('lk-recording');
           const ct0 = Date.now();
           clipTicker = setInterval(() => { const left = clipLen - Math.floor((Date.now() - ct0) / 1000); $('btn-clip').textContent = left > 0 ? left + 's' : 'Clip'; if (left <= 0) clearInterval(clipTicker); }, 500);

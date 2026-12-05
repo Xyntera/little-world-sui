@@ -20,14 +20,15 @@ export function pickClipMime() {
 export function clipShotAt(ms) { return SHOTS[Math.floor(ms / SHOT_MS) % SHOTS.length]; } /* cycles, so 60s clips keep changing shots */
 
 export function createClipRecorder({ canvas, cam, toast }) {
-  let rec = null, chunks = [], mime = '', t0 = -1, raf = 0, saved = null, done = null, watchdog = 0, clipMs = CLIP_MS;
+  let rec = null, chunks = [], mime = '', t0 = -1, raf = 0, saved = null, done = null, watchdog = 0, clipMs = CLIP_MS, style = 'cine';
   function restore() { if (saved) { cam.yaw = saved.yaw; cam.pitch = saved.pitch; cam.dist = saved.dist; saved = null; } }
   function direct(ts) {
     if (!rec) return;
     if (t0 < 0) t0 = ts; // rAF frame clock, not Date.now: wall-clock jumps (headless captures, sleep) must not cut the clip short
     const el = ts - t0;
     if (el >= clipMs) return stop();
-    const s = clipShotAt(el);
+    if (style === 'steady') { raf = requestAnimationFrame(direct); return; } /* steady: the camera stays where the player has it */
+    const s = style === 'orbit' ? SHOTS[0] : clipShotAt(el);
     cam.yaw += s.yawRate / 60;
     cam.pitch += (s.pitch - cam.pitch) * .04;
     cam.dist += (s.dist - cam.dist) * .04;
@@ -54,8 +55,9 @@ export function createClipRecorder({ canvas, cam, toast }) {
   }
   return {
     get recording() { return !!rec; },
-    start(onDone, lenMs) {
+    start(onDone, lenMs, clipStyle) {
       if (rec) return false;
+      style = ['cine', 'orbit', 'steady'].includes(clipStyle) ? clipStyle : 'cine';
       clipMs = [15000, 30000, 60000].includes(lenMs) ? lenMs : CLIP_MS;
       mime = pickClipMime();
       if (!mime || !canvas.captureStream) { if (toast) toast('Clip recording is not supported on this browser', 'clip'); return false; }
