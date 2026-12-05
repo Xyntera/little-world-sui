@@ -1116,3 +1116,7 @@ body.lk-flying #gas span { font-size: 9px; line-height: 14px; }
 
 /* Dec 4: launchpad live token-art preview (in-game minting UX) */
 .lp-art{width:100%;max-width:200px;height:auto;border-radius:16px;display:block;margin:8px auto;border:1px solid rgba(255,166,92,.25)}
+
+/* list item 25: horn shows only while driving a ground vehicle, in the slot Run/Jump/Sit vacate */
+#btn-horn{display:none;min-height:44px;touch-action:none}
+body.lk-riding:not(.lk-flying) #btn-horn{display:inline-flex;align-items:center;justify-content:center}

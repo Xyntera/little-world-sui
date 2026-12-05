@@ -3477,6 +3477,9 @@ gamesWire();
 
   { const clipRec = createClipRecorder({ canvas: $('canvas'), cam, toast: pushToast }); let clipTicker = 0;
     if (!pickClipMime()) $('btn-clip').hidden = true;
+    { let hornT = 0; const honk = () => { const t = Date.now(); if (t - hornT < 350 || !player || !player.vkind || FLYK.has(player.vkind)) return; hornT = t; chime(player.vkind === 'bike' ? [1760, 1760] : [349, 440], .32, 'square'); };
+      $('btn-horn').addEventListener('pointerdown', e => { e.preventDefault(); honk(); });
+      addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.repeat && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) honk(); }); }
     $('btn-clip').onclick = () => {
       if (!clipRec.recording) {
         const ok = clipRec.start(how => { clearInterval(clipTicker); $('btn-clip').classList.remove('lk-on'); $('btn-clip').textContent = 'Clip';
