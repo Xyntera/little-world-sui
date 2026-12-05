@@ -355,7 +355,7 @@ function renderGoals() {
 function sizeRenderer() {
   const w = $('stage').clientWidth || innerWidth, h = $('stage').clientHeight || innerHeight;
   const compact=w<=640||h<=500;
-  const q=prefGet('quality','auto'),ratio=q==='saver'?1:q==='high'?Math.min(window.devicePixelRatio||1,2.5):Math.min(window.devicePixelRatio||1,compact?1.5:2);
+  const q=prefGet('quality','auto'),ratio=q==='saver'?1:q==='high'?Math.min(window.devicePixelRatio||1,2.5):Math.min(window.devicePixelRatio||1,compact?1.5:2,q==='auto'&&state._autoCap?state._autoCap:9);
   if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -2193,7 +2193,19 @@ if (typeof location !== 'undefined' && /[?&]perf=1/.test(location.search)) {
   perfEl.style.cssText = 'position:absolute;top:44px;left:8px;z-index:40;background:rgba(11,51,44,.9);color:#f4eed6;font:12px/1.5 monospace;padding:6px 10px;border-radius:8px;pointer-events:none;white-space:pre';
   document.body.appendChild(perfEl);
 }
+let aqAcc = 0, aqN = 0, aqLast = 0, aqSlow = 0;
+function autoQuality(t) { /* auto quality: if 3 straight 2s windows run under 30fps, lower the render scale one step (never below 1, never raised again this session, so it cannot flip-flop). Only on the 'auto' setting. */
+  if (document.hidden || state.transit) { aqLast = 0; return; }
+  if (!aqLast) { aqLast = t; return; }
+  aqAcc += t - aqLast; aqLast = t; aqN++;
+  if (aqAcc < 2000) return;
+  const fps = aqN / aqAcc * 1000; aqAcc = 0; aqN = 0;
+  if (prefGet('quality', 'auto') !== 'auto') { aqSlow = 0; return; }
+  aqSlow = fps < 30 ? aqSlow + 1 : 0;
+  if (aqSlow >= 3) { aqSlow = 0; const cur = renderer.getPixelRatio(); if (cur > 1.01) { state._autoCap = Math.max(1, +(cur - .25).toFixed(2)); sizeRenderer(); } }
+}
 function perfTick(t) {
+  autoQuality(t);
   if (!perfEl) return;
   perfAcc += t - (perfLast || t); perfLast = t; perfN++;
   if (perfAcc >= 500) { const fps = Math.round(perfN / perfAcc * 1000), ri = renderer.info.render;
