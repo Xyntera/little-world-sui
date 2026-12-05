@@ -2359,6 +2359,11 @@ function setMonsoon(on) {
 /* ---------- leaderboard ---------- */
 let boardTab = 'players', boardSeq=0;
 const boardClock = seasonClock($('board-clock'), renderBoard);
+/* list item 54: keep the screen awake while playing. Needs a user gesture; re-requested after the tab returns (the browser drops the lock when hidden). Silent no-op where unsupported or refused. */
+let wakeLock = null;
+async function keepAwake() { try { if (!navigator.wakeLock || document.hidden || wakeLock) return; wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch { wakeLock = null; } }
+addEventListener('pointerdown', () => { if (state.stage === 'play') keepAwake(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.stage === 'play') keepAwake(); });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state.panel === 'board' && boardTab === 'players') renderBoard();
 });
