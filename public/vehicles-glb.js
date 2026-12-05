@@ -13,7 +13,14 @@ export const GLB_VEH = FILES;
 export function loadGlbVehicle(kind) {
   const file = FILES[kind];
   if (!file) return Promise.resolve(null);
-  if (!cache.has(kind)) cache.set(kind, new Promise(res => loader.load('/art/vehicles/' + file + '.glb', g => res(g.scene), undefined, () => res(null))));
+  if (!cache.has(kind)) {
+    /* asset loader retry: up to 3 tries with 0.8s then 2s backoff; a final failure is NOT cached for the session, so the next spawn tries again (the code-drawn fallback car shows meanwhile) */
+    const once = () => new Promise(res => loader.load('/art/vehicles/' + file + '.glb', g => res(g.scene), undefined, () => res(null)));
+    cache.set(kind, (async () => {
+      for (const wait of [0, 800, 2000]) { if (wait) await new Promise(r => setTimeout(r, wait)); const g = await once(); if (g) return g; }
+      cache.delete(kind); return null;
+    })());
+  }
   return cache.get(kind).then(src => {
     if (!src) return null;
     const wrap = new THREE.Group();
