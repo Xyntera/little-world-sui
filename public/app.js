@@ -2872,7 +2872,16 @@ function loadCity(id) {
   if (state.taxi) cancelTaxi();
   if (player && player.pk) setVehicle(player, null, 0);
   clearParked();
-  worldData = applyDuskGrade(id === 'kerala' ? buildWorld(scene) : buildCity(scene, id));
+  const _kids = new Set(scene.children);
+  try { worldData = applyDuskGrade(id === 'kerala' ? buildWorld(scene) : buildCity(scene, id)); }
+  catch (err) { /* fault containment: a broken city builder must not leave an empty scene. Drop whatever it half-added, then fall back to the Hub (or rethrow if the Hub itself fails) */
+    console.error('city build failed', id, err);
+    for (const c of [...scene.children]) if (!_kids.has(c)) { scene.remove(c); disposeVehicleModel(c); }
+    worldData = null;
+    if (id === 'elysiumhub' || id === 'kerala') throw err;
+    pushToast('That city could not load. Taking you to the Hub.', null, true);
+    return loadCity('elysiumhub');
+  }
   if (!state.monsoon) { scene.background.set(worldData.sky || DUSK_SKY); scene.fog.color.set(worldData.fog || DUSK_FOG); }
   sun.color.set(worldData.sun ? worldData.sun[0] : '#ffc98f'); sun.intensity = state.monsoon ? .8 : (worldData.sun ? worldData.sun[1] : 1.72); // per-city climate tint (design inspiration), monsoon override preserved
   if (id === 'kerala') {
