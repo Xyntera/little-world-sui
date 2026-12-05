@@ -2273,6 +2273,7 @@ function loop(t) {
   stageTick(dt);
   footballTick(dt);drivePracticeTick(dt);clothingVenueTick();
   renderer.render(scene, camera);
+  if (state._snapCb) { const cb = state._snapCb; state._snapCb = null; try { renderer.domElement.toBlob(cb, 'image/png'); } catch { cb(null); } } /* photo mode: read the canvas in the same task as the render, no preserveDrawingBuffer needed */
 }
 
 /* ---------- landmark arrival moment (client-side only; no points, no persistence, no sharing) ---------- */
@@ -3483,6 +3484,21 @@ gamesWire();
   $('btn-ride').onclick = () => {if(document.body.classList.contains('lk-ride-open'))closeRideSheets();else openRideSheet('ride-menu');}; $('btn-calltaxi').onclick = openTaxiPanel; document.querySelectorAll('#ride-menu [data-veh]').forEach(b => { b.onclick = () => toggleRide(b.dataset.veh); });
   $('btn-mute').onclick = () => { state.muted = !state.muted; $('btn-mute').textContent = state.muted ? 'Muted' : 'Sound'; if (rainNode) rainNode.g.gain.value = state.muted ? 0 : .12; if (transitNode) transitNode.g.gain.value = state.muted ? 0 : .03; };
 
+  { /* list item 34: photo mode */
+    const bar = document.createElement('div'); bar.id = 'photo-bar';
+    const shut = document.createElement('button'); shut.id = 'btn-shutter'; shut.type = 'button'; shut.setAttribute('aria-label', 'Take photo');
+    const done = document.createElement('button'); done.id = 'btn-photo-exit'; done.type = 'button'; done.textContent = 'Done';
+    bar.append(shut, done); $('stage').append(bar);
+    const setPhoto = on => { document.body.classList.toggle('lk-photo', on); if (on) { try { setPanel('none'); } catch { /* no panel open */ } const m = $('mmenu'); if (m) m.hidden = true; } };
+    $('btn-photo').onclick = () => setPhoto(true);
+    done.onclick = () => setPhoto(false);
+    shut.onclick = () => { state._snapCb = async blob => {
+      if (!blob) { pushToast('Could not take the photo', 'photo', true); return; }
+      const file = new File([blob], 'vagro-photo.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Vagro' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      const url = URL.createObjectURL(blob), l = document.createElement('a'); l.href = url; l.download = file.name; l.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      pushToast('Photo saved to your device', 'photo', true); }; };
+  }
   { const clipRec = createClipRecorder({ canvas: $('canvas'), cam, toast: pushToast }); let clipTicker = 0;
     if (!pickClipMime()) $('btn-clip').hidden = true;
     { let hornT = 0; const honk = () => { const t = Date.now(); if (t - hornT < 350 || !player || !player.vkind || FLYK.has(player.vkind)) return; hornT = t; chime(player.vkind === 'bike' ? [1760, 1760] : [349, 440], .32, 'square'); };

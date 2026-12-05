@@ -1120,3 +1120,10 @@ body.lk-flying #gas span { font-size: 9px; line-height: 14px; }
 /* list item 25: horn shows only while driving a ground vehicle, in the slot Run/Jump/Sit vacate */
 #btn-horn{display:none;min-height:44px;touch-action:none}
 body.lk-riding:not(.lk-flying) #btn-horn{display:inline-flex;align-items:center;justify-content:center}
+
+/* list item 34: photo mode hides every HUD layer except the shutter bar, so a picture is just the scene */
+body.lk-photo #play > :not(#stage), body.lk-photo #stage > :not(canvas):not(#photo-bar), body.lk-photo #toasts, body.lk-photo .lk-emotes, body.lk-photo .lk-goal, body.lk-photo .lk-hud { visibility: hidden !important; pointer-events: none !important; }
+#photo-bar { display: none; position: absolute; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 60; justify-content: center; align-items: center; gap: 26px; }
+body.lk-photo #photo-bar { display: flex; visibility: visible; pointer-events: auto; }
+#btn-shutter { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; background: rgba(248,165,89,.92); box-shadow: 0 0 0 3px rgba(7,9,11,.55); }
+#btn-photo-exit { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid rgba(255,255,255,.35); background: rgba(7,9,11,.7); color: #fff; font-weight: 600; }
