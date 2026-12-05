@@ -148,7 +148,11 @@ const put = (parent, mesh, x, y, z, ry) => { mesh.position.set(x, y, z); if (ry)
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- text board (canvas texture) ---------- */
+const boardCache = new Map(); /* one texture+material per distinct board, reused across city reloads: re-created boards leaked one GPU texture per Hub visit (three keeps a stale source refcount), shared materials are skipped by the city teardown */
 function textBoard(lines, w, h, bg, fg, sub) {
+  const key = JSON.stringify([lines, w, h, bg, fg, sub]);
+  const hit = boardCache.get(key);
+  if (hit) return new THREE.Mesh(new THREE.BoxGeometry(w, h, .3), hit);
   const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w);
   const g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
@@ -159,7 +163,8 @@ function textBoard(lines, w, h, bg, fg, sub) {
   g.fillText(big, c.width / 2, small ? c.height * .38 : c.height / 2, c.width - 60);
   if (small) { g.font = 'bold 64px system-ui, sans-serif'; g.fillStyle = sub || '#ffd98a'; g.fillText(small, c.width / 2, c.height * .74, c.width - 60); }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Mesh(new THREE.BoxGeometry(w, h, .3), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 }));
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .85 }); mat.userData.shared = true; boardCache.set(key, mat);
+  return new THREE.Mesh(new THREE.BoxGeometry(w, h, .3), mat);
 }
 
 function signboard(parent, en, ml, x, z, ry) {
