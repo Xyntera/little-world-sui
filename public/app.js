@@ -2362,6 +2362,8 @@ function setMonsoon(on) {
 /* ---------- leaderboard ---------- */
 let boardTab = 'players', boardSeq=0;
 const boardClock = seasonClock($('board-clock'), renderBoard);
+/* list item 43: a tiny haptic tick on HUD and ride buttons (Android; iPhone Safari has no vibrate and ignores it). Skipped for reduced-motion users and when sound-off is not relevant: it is only 8ms. */
+addEventListener('pointerdown', e => { try { if (!navigator.vibrate || !e.isTrusted || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return; const t = e.target && e.target.closest && e.target.closest('button.lk-icon, button.lk-ridebtn, #btn-enter, #btn-shutter'); if (t && !t.disabled) navigator.vibrate(8); } catch { /* haptics are optional */ } }, { passive: true });
 /* list item 54: keep the screen awake while playing. Needs a user gesture; re-requested after the tab returns (the browser drops the lock when hidden). Silent no-op where unsupported or refused. */
 let wakeLock = null;
 async function keepAwake() { try { if (!navigator.wakeLock || document.hidden || wakeLock) return; wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch { wakeLock = null; } }
