@@ -1137,3 +1137,7 @@ body.lk-photo #photo-bar { display: flex; visibility: visible; pointer-events: a
 body.lk-recording::after { content: 'REC'; position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 60; pointer-events: none; padding: 3px 9px 3px 20px; border-radius: 999px; background: rgba(0,0,0,.55) radial-gradient(circle at 10px 50%, #ff3b30 0 4px, transparent 5px) no-repeat; color: #fff; font: 700 11px/1.2 system-ui, sans-serif; letter-spacing: .08em; animation: lk-recdot 1s ease-in-out infinite; }
 @keyframes lk-recdot { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { body.lk-recording::after { animation: none; } }
+
+/* #40 recent places chips in the travel panel */
+.lk-recent { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
+.lk-recent button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,138,76,.55); background: rgba(255,138,76,.12); color: #ffd9c2; font: 600 14px system-ui, sans-serif; cursor: pointer; }

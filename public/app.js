@@ -2929,6 +2929,7 @@ function enterPlace(id, name) {
   if (state.journey && !state._journeyGo) return;
   if (id !== state.city) { loadCity(id); pushToast('Welcome to ' + name, null, true); chime([392, 523, 659], .35); }
   try { localStorage.setItem('lk.lastCity', id); } catch {}
+  try { const rc = JSON.parse(localStorage.getItem('vagro.pref.recent') || '[]').filter(x => x !== id && x !== 'elysiumhub'); if (id !== 'elysiumhub') rc.unshift(id); localStorage.setItem('vagro.pref.recent', JSON.stringify(rc.slice(0, 4))); } catch {}
   setPanel('none');
 }
 
@@ -3131,6 +3132,13 @@ async function renderTravel() {
     li.appendChild(b); list.appendChild(li);
   }
   const search = $('travel-search'), status = $('travel-results');
+  { /* #40 recent places: up to 3 chips of the last places visited, hidden when there are none */
+    $('travel-recent')?.remove(); let rc = []; try { rc = JSON.parse(localStorage.getItem('vagro.pref.recent') || '[]'); } catch {}
+    rc = rc.filter(id => id !== state.city && rows.some(r => r.id === id)).slice(0, 3);
+    if (rc.length) { const bar = document.createElement('div'); bar.id = 'travel-recent'; bar.className = 'lk-recent'; bar.setAttribute('aria-label', 'Recent places');
+      for (const id of rc) { const r = rows.find(x => x.id === id), b = document.createElement('button'); b.type = 'button'; b.textContent = r.name; b.onclick = () => enterPlace(r.id, r.name); bar.appendChild(b); }
+      $('travel-search').after(bar); }
+  }
   const applySearch = () => {
     const query = search.value.trim().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
     const words = query.split(/\s+/).filter(Boolean), shown = new Set();
