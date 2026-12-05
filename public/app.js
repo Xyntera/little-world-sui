@@ -325,7 +325,8 @@ function prefGet(k, d) { try { return localStorage.getItem('vagro.pref.' + k) ||
 function prefSet(k, v) { try { localStorage.setItem('vagro.pref.' + k, v); } catch { /* private mode: setting lasts this session only */ } }
 function applyTextScale() { document.documentElement.style.setProperty('--ui-scale', prefGet('text', '1')); document.documentElement.style.fontSize = (Number(prefGet('text', '1')) * 100) + '%'; }
 function renderSettings() {
-  const q = prefGet('quality', 'auto'), t = prefGet('text', '1');
+  const q = prefGet('quality', 'auto'), t = prefGet('text', '1'), ds = prefGet('dragspeed', '1');
+  document.querySelectorAll('#panel-settings [data-ds]').forEach(b => b.classList.toggle('is-on', b.dataset.ds === ds));
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.classList.toggle('is-on', b.dataset.q === q));
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.classList.toggle('is-on', b.dataset.t === t));
   const hb = $('st-hints'); if (hb) { const on = prefGet('hints', 'off') === 'on'; hb.textContent = on ? 'On' : 'Off'; hb.setAttribute('aria-pressed', String(on)); hb.classList.toggle('is-on', on); }
@@ -1501,8 +1502,9 @@ function bindInput() {
       // Ignore nearly coincident starts rather than amplify tiny tracking changes.
       if(pinch.gap>=18&&gap>=8)cam.dist=clamp(pinch.dist*pinch.gap/gap,4.5,15);
     }else if (drag && e.pointerId === drag.id) {
-      cam.yaw -= (e.clientX - drag.x) * .0052;
-      cam.pitch = cam.fp && !(player && player.vkind) ? clamp(cam.pitch + (e.clientY - drag.y) * .003, -1.25, 1.25) : clamp(cam.pitch + (e.clientY - drag.y) * .003, .12, 1.1);
+      const dsp = Number(prefGet('dragspeed', '1')) || 1; /* list item 56: camera drag speed setting */
+      cam.yaw -= (e.clientX - drag.x) * .0052 * dsp;
+      cam.pitch = cam.fp && !(player && player.vkind) ? clamp(cam.pitch + (e.clientY - drag.y) * .003 * dsp, -1.25, 1.25) : clamp(cam.pitch + (e.clientY - drag.y) * .003 * dsp, .12, 1.1);
       drag.x = e.clientX; drag.y = e.clientY;
     } else if (joy && e.pointerId === joy.id) {
       joy.dx = clamp((e.clientX - joy.x0) / 46, -1, 1);
@@ -3393,6 +3395,7 @@ function boot() {
   $('st-hints').onclick = () => { prefSet('hints', prefGet('hints', 'off') === 'on' ? 'off' : 'on'); renderSettings(); };
   $('st-help').onclick = () => setPanel('help');
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.onclick = () => { prefSet('quality', b.dataset.q); sizeRenderer(); renderSettings(); });
+  document.querySelectorAll('#panel-settings [data-ds]').forEach(b => b.onclick = () => { prefSet('dragspeed', b.dataset.ds); renderSettings(); });
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.onclick = () => { prefSet('text', b.dataset.t); applyTextScale(); renderSettings(); });
   applyTextScale();
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && state.transit) { ev.preventDefault(); abortTransit(); } }); // escape hatch: Esc always turns a crossing back
