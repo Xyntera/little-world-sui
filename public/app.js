@@ -326,6 +326,7 @@ function prefSet(k, v) { try { localStorage.setItem('vagro.pref.' + k, v); } cat
 function applyTextScale() { document.documentElement.style.setProperty('--ui-scale', prefGet('text', '1')); document.documentElement.style.fontSize = (Number(prefGet('text', '1')) * 100) + '%'; }
 function renderSettings() {
   const q = prefGet('quality', 'auto'), t = prefGet('text', '1'), ds = prefGet('dragspeed', '1');
+  { const cl = prefGet('cliplen', '30'); document.querySelectorAll('#panel-settings [data-cl]').forEach(b => b.classList.toggle('is-on', b.dataset.cl === cl)); }
   document.querySelectorAll('#panel-settings [data-ds]').forEach(b => b.classList.toggle('is-on', b.dataset.ds === ds));
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.classList.toggle('is-on', b.dataset.q === q));
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.classList.toggle('is-on', b.dataset.t === t));
@@ -3398,6 +3399,7 @@ function boot() {
   $('st-hints').onclick = () => { prefSet('hints', prefGet('hints', 'off') === 'on' ? 'off' : 'on'); renderSettings(); };
   $('st-help').onclick = () => setPanel('help');
   document.querySelectorAll('#panel-settings [data-q]').forEach(b => b.onclick = () => { prefSet('quality', b.dataset.q); sizeRenderer(); renderSettings(); });
+  document.querySelectorAll('#panel-settings [data-cl]').forEach(b => b.onclick = () => { prefSet('cliplen', b.dataset.cl); renderSettings(); });
   document.querySelectorAll('#panel-settings [data-ds]').forEach(b => b.onclick = () => { prefSet('dragspeed', b.dataset.ds); renderSettings(); });
   document.querySelectorAll('#panel-settings [data-t]').forEach(b => b.onclick = () => { prefSet('text', b.dataset.t); applyTextScale(); renderSettings(); });
   applyTextScale();
@@ -3508,13 +3510,13 @@ gamesWire();
       addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.repeat && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) honk(); }); }
     $('btn-clip').onclick = () => {
       if (!clipRec.recording) {
-        const ok = clipRec.start(how => { clearInterval(clipTicker); $('btn-clip').classList.remove('lk-on'); $('btn-clip').textContent = 'Clip';
+        const clipLen = Number(prefGet('cliplen', '30')) || 30; const ok = clipRec.start(how => { clearInterval(clipTicker); $('btn-clip').classList.remove('lk-on'); $('btn-clip').textContent = 'Clip';
           if (how === 'saved') pushToast('Clip saved to your device', 'clip', true);
-          else if (how === 'shared') pushToast('Clip shared', 'clip', true); });
+          else if (how === 'shared') pushToast('Clip shared', 'clip', true); }, clipLen * 1000);
         if (ok) { $('btn-clip').classList.add('lk-on');
           const ct0 = Date.now();
-          clipTicker = setInterval(() => { const left = 30 - Math.floor((Date.now() - ct0) / 1000); $('btn-clip').textContent = left > 0 ? left + 's' : 'Clip'; if (left <= 0) clearInterval(clipTicker); }, 500);
-          pushToast('Recording 30s clip - cinematic shots on', 'clip', true); }
+          clipTicker = setInterval(() => { const left = clipLen - Math.floor((Date.now() - ct0) / 1000); $('btn-clip').textContent = left > 0 ? left + 's' : 'Clip'; if (left <= 0) clearInterval(clipTicker); }, 500);
+          pushToast('Recording ' + clipLen + 's clip - cinematic shots on', 'clip', true); }
       } else clipRec.stop();
     };
     window.__lkClip = clipRec; }

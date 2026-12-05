@@ -17,16 +17,16 @@ export function pickClipMime() {
     try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* probe next */ }
   return null;
 }
-export function clipShotAt(ms) { return SHOTS[Math.min(SHOTS.length - 1, Math.floor(ms / SHOT_MS))]; }
+export function clipShotAt(ms) { return SHOTS[Math.floor(ms / SHOT_MS) % SHOTS.length]; } /* cycles, so 60s clips keep changing shots */
 
 export function createClipRecorder({ canvas, cam, toast }) {
-  let rec = null, chunks = [], mime = '', t0 = -1, raf = 0, saved = null, done = null, watchdog = 0;
+  let rec = null, chunks = [], mime = '', t0 = -1, raf = 0, saved = null, done = null, watchdog = 0, clipMs = CLIP_MS;
   function restore() { if (saved) { cam.yaw = saved.yaw; cam.pitch = saved.pitch; cam.dist = saved.dist; saved = null; } }
   function direct(ts) {
     if (!rec) return;
     if (t0 < 0) t0 = ts; // rAF frame clock, not Date.now: wall-clock jumps (headless captures, sleep) must not cut the clip short
     const el = ts - t0;
-    if (el >= CLIP_MS) return stop();
+    if (el >= clipMs) return stop();
     const s = clipShotAt(el);
     cam.yaw += s.yawRate / 60;
     cam.pitch += (s.pitch - cam.pitch) * .04;
@@ -54,8 +54,9 @@ export function createClipRecorder({ canvas, cam, toast }) {
   }
   return {
     get recording() { return !!rec; },
-    start(onDone) {
+    start(onDone, lenMs) {
       if (rec) return false;
+      clipMs = [15000, 30000, 60000].includes(lenMs) ? lenMs : CLIP_MS;
       mime = pickClipMime();
       if (!mime || !canvas.captureStream) { if (toast) toast('Clip recording is not supported on this browser', 'clip'); return false; }
       done = onDone; chunks = [];
@@ -64,7 +65,7 @@ export function createClipRecorder({ canvas, cam, toast }) {
       rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       rec.start(500); t0 = -1;
       raf = requestAnimationFrame(direct);
-      watchdog = setTimeout(stop, CLIP_MS + 1000); // wall-clock backstop: rAF pauses on throttled tabs, the clip must still end at 30s
+      watchdog = setTimeout(stop, clipMs + 1000); // wall-clock backstop: rAF pauses on throttled tabs, the clip must still end on time
       return true;
     },
     stop,
