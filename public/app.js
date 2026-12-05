@@ -3211,6 +3211,11 @@ function renderPassport() {
   }
   const tn = Object.keys(state._travFound || {}).length;
   $('passport-count').textContent = (state._founderNo ? 'Founder #' + state._founderNo + ' (first 1000 explorers). ' : '') + Object.keys(got).length + ' of ' + ids.length + ' landmark stamps' + (tn ? ' · ' + tn + ' of ' + ids.length + ' little travelers met' : '') + '. These session stamps reset when you refresh or close the game; any stamps you mint on-chain below stay on Elysium.' + (Object.keys(got).length >= ids.length ? ' Passport complete!' : '');
+  { /* #41 passport ring: orange progress ring of landmark stamps collected */
+    let ring = $('passport-ring'); if (!ring) { ring = document.createElement('div'); ring.id = 'passport-ring'; ring.className = 'lk-ring'; $('passport-count').before(ring); }
+    const n = Object.keys(got).length, tot = Math.max(1, ids.length), C = 2 * Math.PI * 34;
+    ring.innerHTML = '<svg viewBox="0 0 80 80" role="img" aria-label="' + n + ' of ' + tot + ' landmark stamps"><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7"/><circle cx="40" cy="40" r="34" fill="none" stroke="#ff8a2a" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (C * Math.min(1, n / tot)).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 40 40)"/></svg><b>' + n + '<small>/' + tot + '</small></b>';
+  }
   const list = $('passport-list'); list.innerHTML = '';
   ids.map(id => ({ id, name: (CITY_DEFS[id] || {}).name || id, lm: LANDMARK_NAMES[id] })).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => {
     const li = document.createElement('li'), d = document.createElement('div');
